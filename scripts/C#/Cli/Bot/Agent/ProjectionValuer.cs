@@ -278,7 +278,29 @@ public static class ProjectionValuer
         if (inHand && card.IsStatus)
             return PlayCard(cardId, start, faction, 0, built);
 
+        if (!inHand && start.Board.IsPlayed(state))
+        {
+            start = Activate(state, start, start.ReactionTrigger, faction, built);
+            if (start == null) return null;
+        }
         return PlaySteps(Unfinished(card, start), start, faction, 0, built);
+    }
+
+    /// <summary>
+    /// A table card's activation on a fork, as CardPlayRound.DoCard applies it live before the steps: the turn
+    /// recorded, the card revealed, a Response discarded. Without it a fork never learns the card was used,
+    /// so a once-per-turn Status or a spent Response could fire again later in the same projection.
+    /// <c>bot_record_activations=all|none|AXIS|ALLIES</c>, all by default. Null when it cannot be applied.
+    /// </summary>
+    internal static GameSituation Activate(CardState card, GameSituation situation, ChangeEvent reactedTo, Faction valuer,
+                                           List<StepOption> built)
+    {
+        if (!BotSides.Includes("bot_record_activations", "all", valuer) || card.CardLogic.CardSteps.Count == 0)
+            return situation;
+
+        ActivateReactionChangeEvent activation = new(card.Faction, card.Id, reactedTo) { IsTrigger = false };
+        built.Add(new StepOption(null, activation));
+        return situation.Board.Apply(activation, situation, cardTags: false) ? situation.After(activation) : null;
     }
 
     /// <summary>A card's steps still to run: all of them on a re-armed later turn.</summary>

@@ -56,10 +56,18 @@ public static class ReactionForecast
         foreach (FactionTeam team in new[] { first, StaticGameData.OpponentTeam(first) })
             foreach (CardState card in Candidates(window, team, valuer).ToList())
             {
-                if (used.Contains(card.Id) || !card.CardLogic.CanBeActivated(window)) continue;
+                if (used.Contains(card.Id)) continue;
+                if (!card.CardLogic.CanBeActivated(window))
+                {
+                    if (CliArgs.Verbose && UsedInProjection(card, window.Board))
+                        DebugUtilities.PrintPeer($"FORECAST repeat refused: {card.CardName} ({card.Faction}) after {changeEvent.ScriptName}");
+                    continue;
+                }
 
-                GameSituation tried = ProjectionValuer.PlaySteps(ProjectionValuer.Unfinished(card.CardLogic, window),
-                    window.WithBoard(window.Board.Fork()), card.Faction, depth + 1, built);
+                GameSituation activated = ProjectionValuer.Activate(card, window.WithBoard(window.Board.Fork()), changeEvent, valuer, built);
+                if (activated == null) continue;
+                GameSituation tried = ProjectionValuer.PlaySteps(ProjectionValuer.Unfinished(card.CardLogic, activated),
+                    activated, card.Faction, depth + 1, built);
                 if (tried == null) continue;
 
                 // Played only if its controller gains by it: our cards when they help us, theirs when they hurt us.
@@ -99,8 +107,10 @@ public static class ReactionForecast
         foreach (CardState card in blockers)
         {
             // PlaySteps skips the Block step itself: what is left is what the block costs.
-            GameSituation tried = ProjectionValuer.PlaySteps(ProjectionValuer.Unfinished(card.CardLogic, window),
-                window.WithBoard(situation.Board.Fork()), card.Faction, depth + 1, built);
+            GameSituation activated = ProjectionValuer.Activate(card, window.WithBoard(situation.Board.Fork()), changeEvent, valuer, built);
+            if (activated == null) continue;
+            GameSituation tried = ProjectionValuer.PlaySteps(ProjectionValuer.Unfinished(card.CardLogic, activated),
+                activated, card.Faction, depth + 1, built);
             if (tried == null) continue;
             if (ProjectionValuer.Value(tried.Board, card.Faction) <= ProjectionValuer.Value(best ?? through, card.Faction)) continue;
 
@@ -109,6 +119,14 @@ public static class ReactionForecast
                 DebugUtilities.PrintPeer($"FORECAST block {card.CardName} ({card.Faction}) stops {changeEvent.ScriptName}");
         }
         return best;
+    }
+
+    /// <summary>Whether a fork recorded a use of <paramref name="card"/> that the live game has not: what refuses a repeat.</summary>
+    private static bool UsedInProjection(CardState card, BoardState board)
+    {
+        BoardState live = BoardState.Live;
+        return (board.Of(card).ActivatedInTurns.Contains(board.GameTurn) && !live.Of(card).ActivatedInTurns.Contains(board.GameTurn))
+               || (board.IsDiscarded(card) && !live.IsDiscarded(card));
     }
 
     /// <summary>The team's cards on the table that the valuing faction can see and that could react to an event.</summary>
