@@ -80,7 +80,7 @@ public abstract partial class CardLogic : GodotObject, ITargetSetProvider
     });
     public bool HasExecutableCardSteps => HasExecutableCardStepsOn(BoardState.Live);
     public bool HasExecutableCardStepsOn(BoardState board) =>
-        CardSteps.Count == 0 || CardSteps.Any(step => board.Of(step).Tags.HasForAny(Tag.IsExecutable));
+        CardSteps.Count == 0 || CardSteps.Any(board.IsStepExecutable);
     public int NextStepId => HasExecutableCardSteps ? ExecutableCardSteps[0].Id : -1;
     [Signal] public delegate void CardFinishedEventHandler();
     

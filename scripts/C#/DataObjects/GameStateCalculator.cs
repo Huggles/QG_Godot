@@ -208,7 +208,7 @@ public class GameStateCalculator
                 return;
 
             List<CardStep> steps = cardState.CardLogic.CardSteps
-                .Where(step => board.Of(step).Tags.HasForAny(Tag.IsExecutable)).ToList();
+                .Where(board.IsStepExecutable).ToList();
             if (steps.Count == 0)
                 return;
             if (steps.All(step => !step.MeetAllAdvisoryConditions(situation)))

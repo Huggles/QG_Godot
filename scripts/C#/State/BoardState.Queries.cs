@@ -22,8 +22,16 @@ public sealed partial class BoardState
     public CardRecord Of(CardState card) =>
         _source != null ? card.Record : _cards.GetOrAdd(card.Id, static (_, c) => c.Record.Clone(), card);
     public StraitRecord Of(StraightState strait) => _source != null ? strait.Record : _straits[strait.ControllingCountryId];
+    /// <summary>A step's record to WRITE: on a fork, copied in from the live step first (copy-on-write). Reads use <see cref="IsStepExecutable"/>.</summary>
     public StepRecord Of(CardStep step) =>
         _source != null ? step.Record : _steps.GetOrAdd(step.Id, static (_, s) => s.Record.Clone(), step);
+
+    /// <summary>Whether <paramref name="step"/> could run on this board, read without copying it into a fork.</summary>
+    public bool IsStepExecutable(CardStep step) => ReadStep(step).Tags.HasForAny(Tag.IsExecutable);
+
+    /// <summary>A step's record for reading only: this fork's copy if it wrote one, otherwise the live step's. Never write to it.</summary>
+    private StepRecord ReadStep(CardStep step) =>
+        _source == null && _steps.TryGetValue(step.Id, out StepRecord own) ? own : step.Record;
 
     // ── Occupancy ───────────────────────────────────────────────────────────
 

@@ -30,7 +30,7 @@ public static class ShadowFork
     {
         if (!Enabled || MultiplayerSession.Instance?.Multiplayer.IsServer() != true) return null;
 
-        Pending pending = new() { Board = BoardState.Live.Fork() };
+        Pending pending = new() { Board = BoardState.Live.Fork(copyAllSteps: true) };
         try { changeEvent.Mutate(pending.Board); }
         catch (Exception e) { pending.Error = e; }
         return pending;

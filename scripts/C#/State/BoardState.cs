@@ -27,6 +27,8 @@ public sealed partial class BoardState
     // itself), and the fork then copies them in on first use, from the calculator's parallel passes.
     private readonly ConcurrentDictionary<int, CardRecord> _cards;
     private readonly Dictionary<int, StraitRecord> _straits;
+    // Copy-on-write: only the steps this fork has written. A read of any other falls through to the live
+    // step, which is what a copy taken at the fork would hold while the live board stands still.
     private readonly ConcurrentDictionary<int, StepRecord> _steps;
     private readonly Dictionary<Faction, FactionRecord> _factions;
     private readonly FlowRecord _flow;
@@ -53,7 +55,6 @@ public sealed partial class BoardState
     public CountryRecord ForCountry(int id) => _source != null ? _source.CountryStateById[id].Record : _countries[id];
     public UnitRecord ForUnit(int id) => _source != null ? _source.UnitStatesById[id].Record : _units[id];
     public CardRecord ForCard(int id) => _source != null ? _source.CardStatesById[id].Record : Of(CardState.ForId(id));
-    public StepRecord ForStep(int id) => _source != null ? _source.CardStepsById[id].Record : Of(GameSession.Current.GameState.CardStepsById[id]);
     public FactionRecord ForFaction(Faction faction) =>
         _source != null ? _source.FactionStatesByFaction[faction].Record : _factions[faction];
 
@@ -122,17 +123,21 @@ public sealed partial class BoardState
 
     // ── Fork ────────────────────────────────────────────────────────────────
 
-    /// <summary>An independent deep copy. Writes to it are invisible to this board and vice versa.</summary>
-    public BoardState Fork()
+    /// <summary>
+    /// An independent copy. Writes to it are invisible to this board and vice versa. Step records are
+    /// copy-on-write, which holds only while the live board stands still (as it does while the bot decides);
+    /// <paramref name="copyAllSteps"/> copies them up front for a fork compared after the live board moves on.
+    /// </summary>
+    public BoardState Fork(bool copyAllSteps = false)
     {
-        if (!SearchProfile.On) return ForkCore();
+        if (!SearchProfile.On) return ForkCore(copyAllSteps);
         long start = SearchProfile.Now();
-        BoardState fork = ForkCore();
+        BoardState fork = ForkCore(copyAllSteps);
         SearchProfile.Forked(start);
         return fork;
     }
 
-    private BoardState ForkCore()
+    private BoardState ForkCore(bool copyAllSteps)
     {
         if (_source == null)
             return new BoardState(
@@ -152,7 +157,9 @@ public sealed partial class BoardState
             new ConcurrentDictionary<int, CardRecord>(_source.CardStates.ToDictionary(s => s.Id, s => s.Record.Clone())),
             // Keyed by controlling country: a strait's Id is never assigned, so every one is 0.
             _source.StraightStates.ToDictionary(s => s.ControllingCountryId, s => s.Record.Clone()),
-            new ConcurrentDictionary<int, StepRecord>(_source.CardSteps.ToDictionary(s => s.Id, s => s.Record.Clone())),
+            copyAllSteps
+                ? new ConcurrentDictionary<int, StepRecord>(_source.CardSteps.ToDictionary(s => s.Id, s => s.Record.Clone()))
+                : new ConcurrentDictionary<int, StepRecord>(),
             _source.FactionStates.ToDictionary(s => s.Faction, s => s.Record.Clone()),
             new FlowRecord
             {
@@ -225,7 +232,7 @@ public sealed partial class BoardState
             lines.Add($"K{card.Id} p{Ids(r.PlayedInTurn)} a{Ids(r.ActivatedInTurns)} h{r.EnteredHandInTurn} {r.IsRevealed} {r.IsBlocked} [{Tags(r)}]");
         }
         foreach (CardStep step in live.CardSteps)
-            lines.Add($"S{step.Id} [{Tags(Of(step))}]");
+            lines.Add($"S{step.Id} [{Tags(ReadStep(step))}]");
         foreach (StraightState ss in live.StraightStates.OrderBy(s => s.ControllingCountryId))
             lines.Add($"T{ss.ControllingCountryId} [{Tags(Of(ss))}]");
         foreach (FactionState fs in live.FactionStates.OrderBy(f => (int)f.Faction))
