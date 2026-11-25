@@ -17,9 +17,13 @@ public sealed partial class BoardState
 
     public CountryRecord Of(CountryState country) => _source != null ? country.Record : _countries[country.Id];
     public UnitRecord Of(UnitState unit) => _source != null ? unit.Record : _units[unit.Id];
-    public CardRecord Of(CardState card) => _source != null ? card.Record : _cards.GetOrAdd(card.Id, _ => card.Record.Clone());
+    // Static factories with the state passed as an argument: a capturing lambda allocated a closure on
+    // every call, live board included, and the calculator makes these calls by the hundred thousand.
+    public CardRecord Of(CardState card) =>
+        _source != null ? card.Record : _cards.GetOrAdd(card.Id, static (_, c) => c.Record.Clone(), card);
     public StraitRecord Of(StraightState strait) => _source != null ? strait.Record : _straits[strait.ControllingCountryId];
-    public StepRecord Of(CardStep step) => _source != null ? step.Record : _steps.GetOrAdd(step.Id, _ => step.Record.Clone());
+    public StepRecord Of(CardStep step) =>
+        _source != null ? step.Record : _steps.GetOrAdd(step.Id, static (_, s) => s.Record.Clone(), step);
 
     // ── Occupancy ───────────────────────────────────────────────────────────
 
@@ -321,8 +325,17 @@ public sealed partial class BoardState
     /// build where it already stands — see CountryState.CanBuild for why that is not excluded.
     /// </summary>
     public bool CanBuild(Faction faction, CountryState country) =>
-        CanRecruit(faction, country) &&
-        (!IsHomeSpace(faction, country) ? HasAdjacentSuppliedUnit(faction, country) : true) &&
+        CanRecruit(faction, country) && CanBuildWhereRecruitable(faction, country, HomeSpaceOf(faction));
+
+    /// <summary>
+    /// <see cref="CanBuild(Faction, CountryState)"/> with the faction's <see cref="HomeSpaceOf"/> looked up by
+    /// the caller, once for a sweep over every country: the lookup scans the modifiers in play.
+    /// </summary>
+    public bool CanBuild(Faction faction, CountryState country, CountryState home) =>
+        CanRecruit(faction, country) && CanBuildWhereRecruitable(faction, country, home);
+
+    private bool CanBuildWhereRecruitable(Faction faction, CountryState country, CountryState home) =>
+        (home.Id != country.Id ? HasAdjacentSuppliedUnit(faction, country) : true) &&
         (country.IsSea ? HasHarbor(faction, country) : true);
 
     public int AvailableUnitCount(Faction faction, UnitType unitType)

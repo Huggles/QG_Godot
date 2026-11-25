@@ -60,9 +60,10 @@ public class GameStateCalculator
     {
         ClearTagsForFaction(board, faction, Tag.Buildable);
 
+        CountryState home = board.HomeSpaceOf(faction);
         foreach (var countryState in CountryState.AllCountryStates)
         {
-            if (board.CanBuild(faction, countryState))
+            if (board.CanBuild(faction, countryState, home))
                 board.Of(countryState).Tags.Add(Tag.Buildable, faction);
         }
     }
@@ -220,8 +221,7 @@ public class GameStateCalculator
         ClearTagsForFaction(board, faction, Tag.InSupply);
         ClearTagsForFaction(board, faction, Tag.OutOfSupply);
 
-        var pathFindingService = new PathFindingService(new PathFindingNodeDefault(board.SupplyLinkFactions(faction)), faction, board);
-        List<int> supplySourceIds = board.SupplySourceIds(faction);
+        HashSet<int> traced = SupplyReachedCountryIds(board, faction);
         List<UnitState> activeUnits = UnitState.ForIds(board.ActiveUnitIds(faction));
 
         foreach (UnitState unit in activeUnits)
@@ -230,7 +230,7 @@ public class GameStateCalculator
             bool modifierGrantsSupply = board.Modifiers<IUnitSupplyModifier>()
                 .Any(m => m.GrantsSupply(board, unit));
 
-            if (modifierGrantsSupply || record.SuppliedForTurn || CalculateSupplyForUnit(board, pathFindingService, supplySourceIds, unit, faction))
+            if (modifierGrantsSupply || record.SuppliedForTurn || CalculateSupplyForUnit(board, traced, unit, faction))
             {
                 record.Tags.Add(Tag.InSupply, faction);
             }
@@ -251,19 +251,50 @@ public class GameStateCalculator
         }
     }
 
-    private static bool CalculateSupplyForUnit(BoardState board, PathFindingService pathFinding, List<int> supplySourceIds, UnitState unit, Faction faction)
+    private static bool CalculateSupplyForUnit(BoardState board, HashSet<int> traced, UnitState unit, Faction faction)
     {
         int countryId = board.CountryOf(unit);
-        foreach (var supplyId in supplySourceIds)
-        {
-            if (pathFinding.CalculatePath(countryId, supplyId) >= 0)
-            {
-                if (unit.IsNavy)
-                    return board.HasHarbor(faction, CountryState.ForId(countryId));
-                return true;
-            }
-        }
-        return false;
+        if (!traced.Contains(countryId)) return false;
+        return !unit.IsNavy || board.HasHarbor(faction, CountryState.ForId(countryId));
+    }
+
+    /// <summary>
+    /// The spaces connected to one of the faction's supply sources through spaces holding its pieces (or a
+    /// supply-sharing country's). One flood fill answers every unit; it replaces an AStar2D per faction
+    /// and an A* search per unit and source, which only ever asked whether any path existed.
+    /// </summary>
+    private static HashSet<int> SupplyReachedCountryIds(BoardState board, Faction faction)
+    {
+        List<Faction> linkFactions = board.SupplyLinkFactions(faction);
+        HashSet<int> nodes = new();
+        foreach (CountryState country in GameSession.Current.GameState.CountryStates)
+            if (linkFactions.Any(board.UnitsIn(country).ContainsKey)) nodes.Add(country.Id);
+
+        // Undirected, as AStar2D.ConnectPoints(bidirectional) made it: an edge listed by either end counts both ways.
+        Dictionary<int, List<int>> edges = new();
+        foreach (int id in nodes)
+            foreach (int neighbour in board.AdjacentCountryIds(faction, CountryState.ForId(id)))
+                if (nodes.Contains(neighbour))
+                {
+                    AddEdge(edges, id, neighbour);
+                    AddEdge(edges, neighbour, id);
+                }
+
+        HashSet<int> reached = new();
+        Queue<int> queue = new();
+        foreach (int source in board.SupplySourceIds(faction))
+            if (nodes.Contains(source) && reached.Add(source)) queue.Enqueue(source);
+        while (queue.Count > 0)
+            if (edges.TryGetValue(queue.Dequeue(), out List<int> next))
+                foreach (int id in next)
+                    if (reached.Add(id)) queue.Enqueue(id);
+        return reached;
+    }
+
+    private static void AddEdge(Dictionary<int, List<int>> edges, int from, int to)
+    {
+        if (!edges.TryGetValue(from, out List<int> list)) edges[from] = list = new List<int>();
+        list.Add(to);
     }
 
     /// <summary>
@@ -626,11 +657,33 @@ public class GameStateCalculator
 
     private static void ClearTagsForFaction(BoardState board, Faction faction, Tag tag)
     {
-        foreach (UnitRecord unit in board.UnitRecords)
-            unit.Tags.Remove(tag, faction);
-        foreach (CountryRecord country in board.CountryRecords)
-            country.Tags.Remove(tag, faction);
-        foreach (CardRecord card in board.CardRecords)
-            card.Tags.Remove(tag, faction);
+        Holders holders = HoldersOf(tag);
+        if (holders.HasFlag(Holders.Units))
+            foreach (UnitRecord unit in board.UnitRecords)
+                unit.Tags.Remove(tag, faction);
+        if (holders.HasFlag(Holders.Countries))
+            foreach (CountryRecord country in board.CountryRecords)
+                country.Tags.Remove(tag, faction);
+        if (holders.HasFlag(Holders.Cards))
+            foreach (CardRecord card in board.CardRecords)
+                card.Tags.Remove(tag, faction);
     }
+
+    [Flags]
+    private enum Holders { Units = 1, Countries = 2, Cards = 4, All = Units | Countries | Cards }
+
+    /// <summary>
+    /// The records a calculated tag can be on, so a clear sweeps only those: the board tags never reach a
+    /// card, and sweeping every card per tag per faction was most of a fork's recalculation. Only this class
+    /// and three Status cards (Buildable/Recruitable on a country) write these tags; keep the map in step.
+    /// </summary>
+    private static Holders HoldersOf(Tag tag) => tag switch
+    {
+        Tag.Attackable => Holders.Units | Holders.Countries,
+        Tag.Buildable or Tag.Recruitable => Holders.Countries,
+        Tag.InSupply or Tag.OutOfSupply => Holders.Units,
+        Tag.IsActivatable or Tag.IsPlayed or Tag.IsAfterReaction or Tag.IsBlockReaction
+            or Tag.IsPlayable or Tag.NeedsAttention => Holders.Cards,
+        _ => Holders.All,
+    };
 }

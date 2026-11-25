@@ -64,6 +64,9 @@ public class TagContainer
             return false;
 
         int bit = Bit(faction);
+        // Read first: a no-op write still takes the cache line exclusively, and six calculator threads
+        // sweeping the same records then contend on it. Only this faction's thread writes this bit.
+        if ((Volatile.Read(ref _bits[(int)tag]) & bit) != 0) return false;
         int previous = Interlocked.Or(ref _bits[(int)tag], bit);
         if ((previous & bit) != 0) return false;
 
@@ -85,6 +88,8 @@ public class TagContainer
     public bool Remove(Tag tag, Faction faction)
     {
         int bit = Bit(faction);
+        // Read first, as in Add: most clears find the bit already unset (cards carry no board tags).
+        if ((Volatile.Read(ref _bits[(int)tag]) & bit) == 0) return false;
         int previous = Interlocked.And(ref _bits[(int)tag], ~bit);
         if ((previous & bit) == 0) return false;
 

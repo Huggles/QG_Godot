@@ -5,35 +5,6 @@ public partial class PathFindingService
 {
     private AStar2D _aStar;
 
-    /// <summary>The supply graph of <paramref name="faction"/> on <paramref name="board"/>: the countries it links, joined where it can cross.</summary>
-    public PathFindingService(IPathFindingNode nodeImplementation, Faction faction, BoardState board)
-    {
-        _aStar = new AStar2D();
-
-        // Add eligible countries as A* nodes
-        foreach (CountryState countryState in GameSession.Current.GameState.CountryStates)
-        {
-            if (nodeImplementation.CountryLinksSupplyForFaction(board, countryState.Id, faction))
-            {
-                _aStar.AddPoint(countryState.Id, Vector2.One, 1);
-            }
-        }
-
-        // Connect adjacent nodes
-        foreach (int countryId in _aStar.GetPointIds())
-        {
-            CountryState countryState = CountryState.ForId(countryId);
-
-            foreach (CountryState connectedState in board.AdjacentCountryStates(faction, countryState))
-            {
-                if (_aStar.HasPoint(connectedState.Id))
-                {
-                    _aStar.ConnectPoints(countryState.Id, connectedState.Id, bidirectional: true);
-                }
-            }
-        }
-    }
-
     /// <summary>Geographic (supply-agnostic) — includes all countries and all connections.</summary>
     public PathFindingService()
     {
