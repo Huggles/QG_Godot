@@ -125,6 +125,15 @@ public sealed partial class BoardState
     /// <summary>An independent deep copy. Writes to it are invisible to this board and vice versa.</summary>
     public BoardState Fork()
     {
+        if (!SearchProfile.On) return ForkCore();
+        long start = SearchProfile.Now();
+        BoardState fork = ForkCore();
+        SearchProfile.Forked(start);
+        return fork;
+    }
+
+    private BoardState ForkCore()
+    {
         if (_source == null)
             return new BoardState(
                 _countries.ToDictionary(kv => kv.Key, kv => kv.Value.Clone()),

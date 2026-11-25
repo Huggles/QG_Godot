@@ -477,6 +477,7 @@ public sealed class CliSimRunner
             .Set("frames", _frames)
             .Set("elapsed_ms", (int)_clock.ElapsedMilliseconds)
             .Text($"PERF  {_frames} frame(s), {_clock.ElapsedMilliseconds} ms"));
+        SearchProfile.Emit(_renderer);
 
         _session.Quit(0);
     }

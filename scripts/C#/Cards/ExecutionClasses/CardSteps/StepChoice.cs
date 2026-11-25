@@ -103,8 +103,11 @@ public abstract class StepChoice
     public static void Release(IEnumerable<StepOption> outcomes)
     {
         if (outcomes == null) return;
+        long start = SearchProfile.Now();
+        int freed = 0;
         foreach (StepOption outcome in outcomes)
-            if (outcome.Event != null && Godot.GodotObject.IsInstanceValid(outcome.Event)) outcome.Event.Free();
+            if (outcome.Event != null && Godot.GodotObject.IsInstanceValid(outcome.Event)) { outcome.Event.Free(); freed++; }
+        if (SearchProfile.On) SearchProfile.Freed(freed, start);
     }
 }
 

@@ -97,6 +97,14 @@ public static class ProjectionValuer
     /// </summary>
     public static double Value(BoardState board, Faction faction, int horizon)
     {
+        if (!SearchProfile.On) return ValueCore(board, faction, horizon);
+        long start = SearchProfile.EnterValue();
+        try { return ValueCore(board, faction, horizon); }
+        finally { SearchProfile.ExitValue(start); }
+    }
+
+    private static double ValueCore(BoardState board, Faction faction, int horizon)
+    {
         FactionTeam team = StaticGameData.FactionTeamForFaction(faction);
         FactionTeam enemy = StaticGameData.OpponentFactionTeamForFaction(faction);
         Terms terms = new(CardWorth(faction), BotSides.Includes("bot_value_status", "all", faction),

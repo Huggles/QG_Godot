@@ -21,9 +21,16 @@ public sealed partial class BoardState
     public bool Apply(ChangeEvent changeEvent, GameSituation situation, bool cardTags = true)
     {
         if (IsLive) throw new InvalidOperationException("The live board changes only through ChangeEvent.Apply().");
+        long start = SearchProfile.Now();
         try { changeEvent.Mutate(this); }
-        catch (Exception) { return false; }
+        catch (Exception)
+        {
+            if (SearchProfile.On) SearchProfile.Applied(start, SearchProfile.Now(), ok: false);
+            return false;
+        }
+        long mutated = SearchProfile.Now();
         GameStateCalculator.CalculateAll(changeEvent.RecalcScope, situation.WithBoard(this).After(changeEvent), cardTags);
+        if (SearchProfile.On) SearchProfile.Applied(start, mutated, ok: true);
         return true;
     }
 

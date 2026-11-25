@@ -327,6 +327,15 @@ public sealed class RandomInputProvider : IInputProvider
     /// </summary>
     public Decision Decide(InputRequest request)
     {
+        if (!SearchProfile.On) return DecideCore(request);
+        SearchProfile.Mark mark = SearchProfile.BeginDecision();
+        Decision decision = DecideCore(request);
+        SearchProfile.EndDecision(decision.Spec.Kind, mark);
+        return decision;
+    }
+
+    private Decision DecideCore(InputRequest request)
+    {
         InputRequestSpec spec = InputRequestSpec.For(request);
         Answered++;
 
