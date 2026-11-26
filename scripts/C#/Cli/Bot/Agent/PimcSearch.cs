@@ -8,12 +8,14 @@ using System.Threading.Tasks;
 /// <summary>
 /// Search phase 1, sample-and-average ("PIMC"): a hand card is valued by playing it in several sampled
 /// worlds rather than in the one board the bot can see. Each world deals every other faction's hidden
-/// cards afresh from what it could hold (hand and deck pooled, hand size kept). The card is played, then
-/// each faction until ours takes one cheap reply — a random card it can activate, targets picked greedily
-/// for it — and its supply step. A card's worth is its mean value over the worlds less the same worlds
-/// with no card played, on the same deals and the same reply dice.
+/// cards afresh from what it could hold (hand and deck pooled, hand size kept) and shuffles our own deck.
+/// The card is played, the rest of our turn runs (<see cref="TurnSimulator"/>: supply, VP scored, discard,
+/// draw), then each faction until ours plays a whole turn with one cheap reply — a random card it can
+/// activate, targets picked greedily for it. A card's worth is its mean value over the worlds less the
+/// same worlds with no card played, on the same deals and the same reply dice.
 ///
 /// <c>bot_pimc=all|none|AXIS|ALLIES</c>, none by default; <c>bot_pimc_worlds</c> (8) worlds per decision.
+/// <c>bot_pimc_turns=all|none|AXIS|ALLIES</c>, all by default: off, only the supply steps run and nothing is scored.
 /// Its own seeded Random, never the decision stream: the same board always samples the same worlds.
 /// </summary>
 public static class PimcSearch
@@ -54,7 +56,8 @@ public static class PimcSearch
             foreach (Faction each in StaticGameData.PlayableFactions)
                 if (FactionState.ForEnum(each) != null) ProjectionValuer.CardWorth(each);
 
-            void Search(int w) => results[w] = World(w, seed, cardIds, faction, built[w]);
+            bool turns = BotSides.Includes("bot_pimc_turns", "all", faction);
+            void Search(int w) => results[w] = World(w, seed, cardIds, faction, turns, built[w]);
             if (Threads <= 1 || worlds == 1) for (int w = 0; w < worlds; w++) Search(w);
             else
             {
@@ -87,59 +90,92 @@ public static class PimcSearch
     }
 
     /// <summary>World <paramref name="w"/>: its pass value first, then each card's value, null where it could not be played.</summary>
-    private static double?[] World(int w, int seed, IReadOnlyList<int> cardIds, Faction faction, List<StepOption> built)
+    private static double?[] World(int w, int seed, IReadOnlyList<int> cardIds, Faction faction, bool turns, List<StepOption> built)
     {
         BoardState world = Deal(faction, new Random(unchecked(seed + w * 7919)));
         int replySeed = unchecked(seed * 31 + w);
         double?[] values = new double?[cardIds.Count + 1];
-        values[0] = Play(world, -1, faction, replySeed, built);
+        values[0] = Play(world, -1, faction, replySeed, turns, built);
         if (values[0] == null) return values;
-        for (int i = 0; i < cardIds.Count; i++) values[i + 1] = Play(world, cardIds[i], faction, replySeed, built);
+        for (int i = 0; i < cardIds.Count; i++) values[i + 1] = Play(world, cardIds[i], faction, replySeed, turns, built);
         return values;
     }
 
-    /// <summary>A fork of the live board with every other faction's hand redealt from its hand and deck.</summary>
+    /// <summary>
+    /// A fork of the live board with every other faction's hand redealt from its hand and deck, and our own
+    /// deck shuffled: a draw takes the deck's top, which no player knows.
+    /// </summary>
     private static BoardState Deal(Faction faction, Random rng)
     {
         BoardState world = BoardState.Live.Fork();
         foreach (Faction other in StaticGameData.PlayableFactions)
         {
-            if (other == faction || FactionState.ForEnum(other) == null) continue;
+            if (FactionState.ForEnum(other) == null) continue;
             FactionRecord piles = world.ForFaction(other);
-            List<int> pool = piles.Hand.Concat(piles.Deck).ToList();
+            bool own = other == faction;
+            List<int> pool = own ? piles.Deck.ToList() : piles.Hand.Concat(piles.Deck).ToList();
             for (int i = pool.Count - 1; i > 0; i--)
             {
                 int j = rng.Next(i + 1);
                 (pool[i], pool[j]) = (pool[j], pool[i]);
             }
-            int handSize = piles.Hand.Count;
-            piles.Hand = pool.Take(handSize).ToList();
+            int handSize = own ? 0 : piles.Hand.Count;
+            if (!own) piles.Hand = pool.Take(handSize).ToList();
             piles.Deck = pool.Skip(handSize).ToList();
         }
         return world;
     }
 
     /// <summary>
-    /// <paramref name="world"/> after our play (none for -1), our supply step and one reply from each faction
-    /// until our next turn, valued for <paramref name="faction"/>. A card that leaves the hand is added back,
+    /// <paramref name="world"/> after our play (none for -1), the rest of our turn and one whole turn of each
+    /// faction until our next, valued for <paramref name="faction"/>. A card that leaves the hand is added back,
     /// as every play spends one. Null when the card cannot be played there.
     /// </summary>
-    private static double? Play(BoardState world, int cardId, Faction faction, int replySeed, List<StepOption> built)
+    private static double? Play(BoardState world, int cardId, Faction faction, int replySeed, bool turns, List<StepOption> built)
     {
         GameSituation start = GameSituation.Live.WithBoard(world.Fork());
-        double spent = 0;
+        bool spends = false;
         if (cardId >= 0)
         {
-            bool spends = start.Board.ForFaction(faction).Hand.Contains(cardId);
+            spends = start.Board.ForFaction(faction).Hand.Contains(cardId);
             start = ProjectionValuer.ProjectCard(cardId, start, faction, true, built);
             if (start == null) return null;
-            if (spends) spent = ProjectionValuer.CardWorth(faction);
         }
 
-        BoardState board = SupplyStep(start.Board, faction, built);
-        if (board == null) return null;
-
         Random rng = new(replySeed);
+        if (!turns)
+        {
+            BoardState after = SupplyOnlyTurns(start.Board, faction, rng, built);
+            return after == null ? null : ProjectionValuer.Value(after, faction) + (spends ? ProjectionValuer.CardWorth(faction) : 0);
+        }
+
+        BoardState board = start.Board.Fork();
+        if (!FinishTurn(board, faction, built, out bool over)) return null;
+        for (int i = 1; i < StaticGameData.PlayableFactions.Count && !over && board.CurrentFaction != faction; i++)
+        {
+            Faction next = board.CurrentFaction;
+            if (FactionState.ForEnum(next) != null)
+            {
+                if (!TurnSimulator.RunStep(board, TurnStep.START, next, TurnSimulator.StepChoices.None, built)
+                    || !TurnSimulator.RunStep(board, TurnStep.PLAY_CARD, next, TurnSimulator.StepChoices.None, built)) break;
+                board = Reply(board, next, rng, built);
+            }
+            // A turn the fork cannot finish ends the line where it stands.
+            if (!FinishTurn(board, next, built, out over)) break;
+        }
+        // Counted back in hand, not as its worth: the Draw step refilled the hand, so the valuer charges a deck card for it.
+        if (spends) board.ForFaction(faction).Hand.Add(cardId);
+        return ProjectionValuer.Value(board, faction, RoundsAfter);
+    }
+
+    /// <summary>
+    /// With <c>bot_pimc_turns</c> off, as before it: our supply step, then each faction's reply and supply step, with
+    /// nothing scored, discarded or drawn. Null when our supply step fails.
+    /// </summary>
+    private static BoardState SupplyOnlyTurns(BoardState board, Faction faction, Random rng, List<StepOption> built)
+    {
+        board = SupplyStep(board, faction, built);
+        if (board == null) return null;
         int turn = board.GameTurn;
         for (int i = 1; i < StaticGameData.PlayableFactions.Count; i++)
         {
@@ -148,36 +184,13 @@ public static class PimcSearch
             if (FactionState.ForEnum(next) == null) continue;
             BoardState at = TurnLookahead.TurnOf(board, next, built);
             if (at == null) break;
-            board = Reply(at, next, rng, built);
+            BoardState replied = Reply(at, next, rng, built);
+            board = SupplyStep(replied, next, built) ?? replied;
         }
-        return ProjectionValuer.Value(board, faction) + spent;
+        return board;
     }
 
-    /// <summary>One cheap turn for <paramref name="faction"/>: a random card it can activate (the next if one cannot be projected), then its supply step.</summary>
-    private static BoardState Reply(BoardState at, Faction faction, Random rng, List<StepOption> built)
-    {
-        GameSituation turn = GameSituation.NewTurnOn(at);
-        FactionRecord piles = at.ForFaction(faction);
-        List<int> options = CardState.ForIds(piles.Hand.Concat(piles.Status).Concat(piles.Response).ToList())
-            .Where(card => card.CardLogic != null && card.CardLogic.CanBeActivated(turn))
-            .Select(card => card.Id)
-            .ToList();
-
-        BoardState after = at;
-        while (options.Count > 0)
-        {
-            int pick = rng.Next(options.Count);
-            int cardId = options[pick];
-            options.RemoveAt(pick);
-            GameSituation played = ProjectionValuer.ProjectCard(cardId, turn.WithBoard(at.Fork()), faction, true, built);
-            if (played == null) continue;
-            after = played.Board;
-            break;
-        }
-        return SupplyStep(after, faction, built) ?? after;
-    }
-
-    /// <summary>The supply step: <paramref name="faction"/>'s units out of supply removed, on a fork when there are any. Null when a removal fails.</summary>
+    /// <summary>The supply step alone: <paramref name="faction"/>'s units out of supply removed, on a fork when there are any. Null when a removal fails.</summary>
     private static BoardState SupplyStep(BoardState board, Faction faction, List<StepOption> built)
     {
         List<int> unsupplied = board.UnsuppliedUnitIds(faction);
@@ -192,6 +205,70 @@ public static class PimcSearch
             if (!next.Apply(removal, situation, cardTags: false)) return null;
         }
         return next;
+    }
+
+    private static readonly TurnStep[] AfterPlay = [TurnStep.SUPPLY, TurnStep.VICTORY_POINT, TurnStep.DISCARD, TurnStep.DRAW];
+
+    /// <summary>
+    /// <paramref name="faction"/>'s steps after its play on <paramref name="board"/>, in place, then the move to the
+    /// next turn, or <paramref name="over"/> when the game ends with it. The Total War Air step is left out: its
+    /// choices are a player's. False when the fork refuses a step.
+    /// </summary>
+    private static bool FinishTurn(BoardState board, Faction faction, List<StepOption> built, out bool over)
+    {
+        over = false;
+        if (FactionState.ForEnum(faction) != null)
+            foreach (TurnStep step in AfterPlay)
+                if (!TurnSimulator.RunStep(board, step, faction, step == TurnStep.DISCARD ? Discards(board, faction) : TurnSimulator.StepChoices.None, built))
+                    return false;
+        over = TurnSimulator.GameEndReason(board) != null;
+        return over || TurnSimulator.RunStep(board, TurnStep.END, faction, TurnSimulator.StepChoices.None, built);
+    }
+
+    /// <summary>
+    /// The Discard step's cards: only those over the hand size, the latest taken. An optional discard is skipped, in
+    /// Total War too: its penalty falls alike on every play a world compares.
+    /// </summary>
+    private static TurnSimulator.StepChoices Discards(BoardState board, Faction faction)
+    {
+        int count = StepRules.RequiredDiscards(board, faction);
+        if (count == 0) return TurnSimulator.StepChoices.None;
+        List<int> hand = board.ForFaction(faction).Hand;
+        return TurnSimulator.StepChoices.None with { Discards = hand.Skip(hand.Count - count).ToList() };
+    }
+
+    /// <summary>
+    /// Rounds of income still to come once the searched turns are played: each faction has scored this round's
+    /// VP for real in them, so unlike <see cref="ProjectionValuer.Horizon"/> the last round adds none.
+    /// </summary>
+    private static int RoundsAfter
+    {
+        get
+        {
+            GameFlow flow = GameFlow.Instance;
+            return flow == null ? 0 : Math.Max(flow.MaxRound - flow.Round, 0);
+        }
+    }
+
+    /// <summary>One cheap play for <paramref name="faction"/>: a random card it can activate, the next if one cannot be projected.</summary>
+    private static BoardState Reply(BoardState at, Faction faction, Random rng, List<StepOption> built)
+    {
+        GameSituation turn = GameSituation.NewTurnOn(at);
+        FactionRecord piles = at.ForFaction(faction);
+        List<int> options = CardState.ForIds(piles.Hand.Concat(piles.Status).Concat(piles.Response).ToList())
+            .Where(card => card.CardLogic != null && card.CardLogic.CanBeActivated(turn))
+            .Select(card => card.Id)
+            .ToList();
+
+        while (options.Count > 0)
+        {
+            int pick = rng.Next(options.Count);
+            int cardId = options[pick];
+            options.RemoveAt(pick);
+            GameSituation played = ProjectionValuer.ProjectCard(cardId, turn.WithBoard(at.Fork()), faction, true, built);
+            if (played != null) return played.Board;
+        }
+        return at;
     }
 
     /// <summary>A seed fixed by the board as the faction sees it, so a decision always samples the same worlds.</summary>
