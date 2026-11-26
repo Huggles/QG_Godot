@@ -40,7 +40,7 @@ public static class BotSides
     public static bool Includes(string argName, string defaultWho, Faction valuer)
     {
         if (Forced.TryGetValue((argName, valuer), out bool forced)) return forced;
-        string who = Parsed.GetOrAdd(argName, name => CliArgs.Get(name, defaultWho).ToUpperInvariant());
+        string who = Parsed.GetOrAdd(argName, static (name, fallback) => CliArgs.Get(name, fallback).ToUpperInvariant(), defaultWho);
         return who switch
         {
             "ALL" => true,

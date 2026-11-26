@@ -110,18 +110,25 @@ public static class VpMath
     /// </summary>
     public static int TeamBestBuildVp(FactionTeam team, BoardState board)
     {
+        // Loops and one sort: the queries this replaced were most of what a bot valuation allocated.
         List<(Faction Member, int CountryId, int Vp)> builds = new();
+        List<CountryState> countries = CountryState.AllCountryStates;
         foreach (Faction member in StaticGameData.FactionsForTeam(team))
         {
             if (FactionState.ForEnum(member) == null) continue;
-            foreach (CountryState country in board.BuildableLand(member).Concat(board.BuildableSea(member)))
-                if (VpDeltaOfDeploy(country, member, board) is > 0 and int vp) builds.Add((member, country.Id, vp));
+            foreach (CountryState country in countries)
+                if ((board.HasTags(country, BoardState.BuildableLandTags, member) || board.HasTags(country, BoardState.BuildableSeaTags, member))
+                    && VpDeltaOfDeploy(country, member, board) is > 0 and int vp)
+                    builds.Add((member, country.Id, vp));
         }
+        if (builds.Count == 0) return 0;
 
-        HashSet<Faction> built = new();
-        HashSet<int> taken = new();
+        // Most VP first, then member and space: a key no two builds share, so the order is fixed.
+        builds.Sort(ByVpThenMemberThenCountry);
+        List<Faction> built = new();
+        List<int> taken = new();
         int total = 0;
-        foreach (var build in builds.OrderByDescending(b => b.Vp).ThenBy(b => b.Member).ThenBy(b => b.CountryId))
+        foreach (var build in builds)
             if (!built.Contains(build.Member) && !taken.Contains(build.CountryId))
             {
                 built.Add(build.Member);
@@ -130,6 +137,11 @@ public static class VpMath
             }
         return total;
     }
+
+    private static readonly Comparison<(Faction Member, int CountryId, int Vp)> ByVpThenMemberThenCountry = (a, b) =>
+        a.Vp != b.Vp ? b.Vp.CompareTo(a.Vp)
+        : a.Member != b.Member ? a.Member.CompareTo(b.Member)
+        : a.CountryId.CompareTo(b.CountryId);
 
     /// <inheritdoc cref="VpDeltaOfDeploy(CountryState, Faction, BoardState)"/>
     /// <remarks>On the live board.</remarks>
@@ -251,7 +263,9 @@ public static class VpMath
             int vp = TeamStarVpAt(country, supplied, team);
             if (vp == 0) continue;
 
-            bool threatened = enemies.Any(enemy => board.CanAttack(enemy, country));
+            bool threatened = false;
+            foreach (Faction enemy in enemies)
+                if (board.CanAttack(enemy, country)) { threatened = true; break; }
             total += vp * (horizon - (threatened ? Math.Min(threatRounds, horizon) : 0));
         }
         return total;

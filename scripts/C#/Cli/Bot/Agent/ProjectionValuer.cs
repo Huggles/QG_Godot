@@ -211,10 +211,23 @@ public static class ProjectionValuer
         foreach (int unitId in units)
         {
             if (board.CountryStateOf(UnitState.ForId(unitId)) is not { } at || !(at.IsSupply || closest.Contains(at.Id))) continue;
-            Faction first = board.UnitsIn(at).Keys.Where(f => StaticGameData.FactionTeamForFaction(f) == team).Min();
-            if (first == faction) count++;
+            if (FirstOfTeam(board.UnitsIn(at), team) == faction) count++;
         }
         return count;
+    }
+
+    /// <summary>The lowest faction of <paramref name="team"/> among <paramref name="units"/>' occupants: the one a space's piece counts for.</summary>
+    private static Faction FirstOfTeam(Dictionary<Faction, int> units, FactionTeam team)
+    {
+        Faction first = Faction.NONE;
+        bool found = false;
+        foreach (Faction occupant in units.Keys)
+            if (StaticGameData.FactionTeamForFaction(occupant) == team && (!found || occupant < first))
+            {
+                first = occupant;
+                found = true;
+            }
+        return first;
     }
 
     /// <summary>

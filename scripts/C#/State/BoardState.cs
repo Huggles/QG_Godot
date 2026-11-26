@@ -89,6 +89,8 @@ public sealed partial class BoardState
     /// <summary>The modifiers in effect: every registered one, less a card's that an IStatusIgnoreModifier card ignores right now.</summary>
     public IEnumerable<T> Modifiers<T>() where T : IModifier
     {
+        // Usually none of a kind is in play: the empty array's enumerator is shared, where a query allocated per call.
+        if (!AnyRegistered<T>()) return Array.Empty<T>();
         IEnumerable<T> registered = RegisteredModifiers<T>();
         if (!HasStatusIgnoreModifiers) return registered;
         return registered.Where(modifier => !(modifier is CardLogic card && IsIgnored(card)));
@@ -143,9 +145,9 @@ public sealed partial class BoardState
             return new BoardState(
                 _countries.ToDictionary(kv => kv.Key, kv => kv.Value.Clone()),
                 _units.ToDictionary(kv => kv.Key, kv => kv.Value.Clone()),
-                new ConcurrentDictionary<int, CardRecord>(_cards.ToDictionary(kv => kv.Key, kv => kv.Value.Clone())),
+                Copy(_cards, _cards.Count, kv => kv.Key, kv => kv.Value.Clone()),
                 _straits.ToDictionary(kv => kv.Key, kv => kv.Value.Clone()),
-                new ConcurrentDictionary<int, StepRecord>(_steps.ToDictionary(kv => kv.Key, kv => kv.Value.Clone())),
+                Copy(_steps, _steps.Count, kv => kv.Key, kv => kv.Value.Clone()),
                 _factions.ToDictionary(kv => kv.Key, kv => kv.Value.Clone()),
                 _flow.Clone(),
                 new List<IModifier>(_modifiers));
@@ -154,12 +156,12 @@ public sealed partial class BoardState
         return new BoardState(
             _source.CountryStates.ToDictionary(s => s.Id, s => s.Record.Clone()),
             _source.UnitStates.ToDictionary(s => s.Id, s => s.Record.Clone()),
-            new ConcurrentDictionary<int, CardRecord>(_source.CardStates.ToDictionary(s => s.Id, s => s.Record.Clone())),
+            Copy(_source.CardStates, _source.CardStates.Count, s => s.Id, s => s.Record.Clone()),
             // Keyed by controlling country: a strait's Id is never assigned, so every one is 0.
             _source.StraightStates.ToDictionary(s => s.ControllingCountryId, s => s.Record.Clone()),
             copyAllSteps
-                ? new ConcurrentDictionary<int, StepRecord>(_source.CardSteps.ToDictionary(s => s.Id, s => s.Record.Clone()))
-                : new ConcurrentDictionary<int, StepRecord>(),
+                ? Copy(_source.CardSteps, _source.CardSteps.Count, s => s.Id, s => s.Record.Clone())
+                : new ConcurrentDictionary<int, StepRecord>(1, 31),
             _source.FactionStates.ToDictionary(s => s.Faction, s => s.Record.Clone()),
             new FlowRecord
             {
@@ -168,6 +170,15 @@ public sealed partial class BoardState
                 CardsPlayedThisTurnStep = new Dictionary<Faction, int>(flow?.CardsPlayedThisTurnStep ?? new()),
             },
             ModifierRegistry.Snapshot());
+    }
+
+    /// <summary>A concurrent copy sized up front with one lock: grown from the default it reallocated its buckets five times per fork.</summary>
+    private static ConcurrentDictionary<int, T> Copy<TSource, T>(IEnumerable<TSource> source, int count,
+                                                                 Func<TSource, int> key, Func<TSource, T> value)
+    {
+        ConcurrentDictionary<int, T> copy = new(1, Math.Max(count, 31));
+        foreach (TSource each in source) copy[key(each)] = value(each);
+        return copy;
     }
 
     // ── Hash ────────────────────────────────────────────────────────────────
@@ -267,29 +278,39 @@ public sealed partial class BoardState
     }
 }
 
-/// <summary>The mutable part of one board object: its tags, plus whatever its subclass adds.</summary>
+/// <summary>
+/// The mutable part of one board object: its tags, plus whatever its subclass adds. A copy is made by the
+/// copy constructors, which share the tags until either side writes and build nothing to throw away:
+/// field initializers would run for a copy too, and a fork copies some four hundred records.
+/// </summary>
 public abstract class BoardRecord
 {
-    public TagContainer Tags { get; private set; } = new();
+    public TagContainer Tags { get; }
 
-    protected T CloneTagsInto<T>(T copy) where T : BoardRecord
-    {
-        copy.Tags = Tags.CloneBits();
-        return copy;
-    }
+    protected BoardRecord() => Tags = new TagContainer();
+
+    protected BoardRecord(BoardRecord source) => Tags = source.Tags.CloneBits();
 }
 
 public sealed class CountryRecord : BoardRecord
 {
-    public Dictionary<Faction, int> Units = new();
+    public Dictionary<Faction, int> Units;
 
-    public CountryRecord Clone() => CloneTagsInto(new CountryRecord { Units = new Dictionary<Faction, int>(Units) });
+    public CountryRecord() => Units = new();
+
+    private CountryRecord(CountryRecord source) : base(source) => Units = new Dictionary<Faction, int>(source.Units);
+
+    public CountryRecord Clone() => new(this);
 }
 
 public sealed class UnitRecord : BoardRecord
 {
     /// <summary>The country the unit stands in, or -1 while it is in the pool.</summary>
     public int CountryId = -1;
+
+    public UnitRecord() { }
+
+    private UnitRecord(UnitRecord source) : base(source) => CountryId = source.CountryId;
 
     public bool ImmuneForTurn
     {
@@ -303,37 +324,45 @@ public sealed class UnitRecord : BoardRecord
         set { if (value) Tags.Add(Tag.SuppliedForTurn, Faction.ALL); else Tags.Remove(Tag.SuppliedForTurn, Faction.ALL); }
     }
 
-    public UnitRecord Clone() => CloneTagsInto(new UnitRecord { CountryId = CountryId });
+    public UnitRecord Clone() => new(this);
 }
 
 public sealed class CardRecord : BoardRecord
 {
-    public List<int> PlayedInTurn = new();
-    public List<int> ActivatedInTurns = new();
+    public List<int> PlayedInTurn;
+    public List<int> ActivatedInTurns;
     /// <summary>The turn this card last entered a hand; 0 for a starting hand.</summary>
     public int EnteredHandInTurn;
     public bool IsRevealed;
     public bool IsBlocked;
 
-    public CardRecord Clone() => CloneTagsInto(new CardRecord
+    public CardRecord()
     {
-        PlayedInTurn = new List<int>(PlayedInTurn),
-        ActivatedInTurns = new List<int>(ActivatedInTurns),
-        EnteredHandInTurn = EnteredHandInTurn,
-        IsRevealed = IsRevealed,
-        IsBlocked = IsBlocked,
-    });
+        PlayedInTurn = new();
+        ActivatedInTurns = new();
+    }
+
+    private CardRecord(CardRecord source) : base(source)
+    {
+        PlayedInTurn = new List<int>(source.PlayedInTurn);
+        ActivatedInTurns = new List<int>(source.ActivatedInTurns);
+        EnteredHandInTurn = source.EnteredHandInTurn;
+        IsRevealed = source.IsRevealed;
+        IsBlocked = source.IsBlocked;
+    }
+
+    public CardRecord Clone() => new(this);
 }
 
 /// <summary>One faction's score and its five card piles.</summary>
 public sealed class FactionRecord : BoardRecord
 {
     public int Score;
-    public List<int> Deck = new();
-    public List<int> Hand = new();
-    public List<int> Discarded = new();
-    public List<int> Response = new();
-    public List<int> Status = new();
+    public List<int> Deck;
+    public List<int> Hand;
+    public List<int> Discarded;
+    public List<int> Response;
+    public List<int> Status;
 
     /// <summary>
     /// VP a bot's projection has charged this faction on a fork for something no pile shows — see
@@ -342,24 +371,39 @@ public sealed class FactionRecord : BoardRecord
     /// </summary>
     public double ProjectedCharge;
 
-    public FactionRecord Clone() => CloneTagsInto(new FactionRecord
+    public FactionRecord()
     {
-        Score = Score,
-        ProjectedCharge = ProjectedCharge,
-        Deck = new List<int>(Deck),
-        Hand = new List<int>(Hand),
-        Discarded = new List<int>(Discarded),
-        Response = new List<int>(Response),
-        Status = new List<int>(Status),
-    });
+        Deck = new(); Hand = new(); Discarded = new(); Response = new(); Status = new();
+    }
+
+    private FactionRecord(FactionRecord source) : base(source)
+    {
+        Score = source.Score;
+        ProjectedCharge = source.ProjectedCharge;
+        Deck = new List<int>(source.Deck);
+        Hand = new List<int>(source.Hand);
+        Discarded = new List<int>(source.Discarded);
+        Response = new List<int>(source.Response);
+        Status = new List<int>(source.Status);
+    }
+
+    public FactionRecord Clone() => new(this);
 }
 
 public sealed class StraitRecord : BoardRecord
 {
-    public StraitRecord Clone() => CloneTagsInto(new StraitRecord());
+    public StraitRecord() { }
+
+    private StraitRecord(StraitRecord source) : base(source) { }
+
+    public StraitRecord Clone() => new(this);
 }
 
 public sealed class StepRecord : BoardRecord
 {
-    public StepRecord Clone() => CloneTagsInto(new StepRecord());
+    public StepRecord() { }
+
+    private StepRecord(StepRecord source) : base(source) { }
+
+    public StepRecord Clone() => new(this);
 }

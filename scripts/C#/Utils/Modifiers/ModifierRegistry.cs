@@ -39,6 +39,9 @@ public static class ModifierRegistry
 
     public static IEnumerable<T> GetAll<T>() where T : IModifier => _modifiers.OfType<T>();
 
+    /// <summary>Every registered modifier, for a caller that scans without allocating. Never change it.</summary>
+    public static IReadOnlyList<IModifier> Registered => _modifiers;
+
     /// <summary>The live modifiers in registration order, copied for a forked board.</summary>
     public static List<IModifier> Snapshot() => new(_modifiers);
 

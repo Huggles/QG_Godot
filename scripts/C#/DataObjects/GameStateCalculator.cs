@@ -41,8 +41,31 @@ public class GameStateCalculator
         }
     } = true;
 
+    // The board passes below clear a tag and set it again on the live board, whose scenes restyle on the events.
+    // A fork instead writes only the tags that change (Set): its records then keep sharing their tags with the
+    // board it was copied from (TagContainer.CloneBits), where clearing and setting copied every one.
+
+    /// <summary>A fork's tag settled in one step: Add and Remove read first, so an unchanged tag is never written.</summary>
+    private static void Set(TagContainer tags, Tag tag, Faction faction, bool on)
+    {
+        if (on) tags.Add(tag, faction);
+        else tags.Remove(tag, faction);
+    }
+
     private static void CalculateAttackableForFaction(BoardState board, Faction faction)
     {
+        if (!board.IsLive)
+        {
+            HashSet<int> units = new(), countries = new();
+            foreach (int suppliedUnitId in board.SuppliedUnitIds(faction))
+                AttackOption.CollectTargets(suppliedUnitId, board, units, countries);
+            foreach (UnitState unit in GameSession.Current.GameState.UnitStates)
+                Set(board.Of(unit).Tags, Tag.Attackable, faction, units.Contains(unit.Id));
+            foreach (CountryState country in CountryState.AllCountryStates)
+                Set(board.Of(country).Tags, Tag.Attackable, faction, countries.Contains(country.Id));
+            return;
+        }
+
         ClearTagsForFaction(board, faction, Tag.Attackable);
 
         List<int> suppliedUnitIds = board.SuppliedUnitIds(faction);
@@ -58,24 +81,28 @@ public class GameStateCalculator
 
     private static void CalculateBuildableCountriesForFaction(BoardState board, Faction faction)
     {
-        ClearTagsForFaction(board, faction, Tag.Buildable);
+        bool live = board.IsLive;
+        if (live) ClearTagsForFaction(board, faction, Tag.Buildable);
 
         CountryState home = board.HomeSpaceOf(faction);
         foreach (var countryState in CountryState.AllCountryStates)
         {
-            if (board.CanBuild(faction, countryState, home))
-                board.Of(countryState).Tags.Add(Tag.Buildable, faction);
+            bool can = board.CanBuild(faction, countryState, home);
+            if (live) { if (can) board.Of(countryState).Tags.Add(Tag.Buildable, faction); }
+            else Set(board.Of(countryState).Tags, Tag.Buildable, faction, can);
         }
     }
 
     private static void CalculateRecruitableCountriesForFaction(BoardState board, Faction faction)
     {
-        ClearTagsForFaction(board, faction, Tag.Recruitable);
+        bool live = board.IsLive;
+        if (live) ClearTagsForFaction(board, faction, Tag.Recruitable);
 
         foreach (var countryState in CountryState.AllCountryStates)
         {
-            if (board.CanRecruit(faction, countryState))
-                board.Of(countryState).Tags.Add(Tag.Recruitable, faction);
+            bool can = board.CanRecruit(faction, countryState);
+            if (live) { if (can) board.Of(countryState).Tags.Add(Tag.Recruitable, faction); }
+            else Set(board.Of(countryState).Tags, Tag.Recruitable, faction, can);
         }
     }
 
@@ -127,9 +154,21 @@ public class GameStateCalculator
     private static void CalculatePlayedCardsForFaction(GameSituation situation, Faction faction)
     {
         BoardState board = situation.Board;
+        FactionRecord piles = board.ForFaction(faction);
+        if (!board.IsLive)
+        {
+            HashSet<int> played = new(piles.Status);
+            played.UnionWith(piles.Response);
+            played.UnionWith(piles.Discarded);
+            foreach (CardState pooled in situation.CardPool)
+                if (pooled.Faction == faction) played.Add(pooled.Id);
+            foreach (CardState card in GameSession.Current.GameState.CardStates)
+                Set(board.Of(card).Tags, Tag.IsPlayed, faction, played.Contains(card.Id));
+            return;
+        }
+
         ClearTagsForFaction(board, faction, Tag.IsPlayed);
 
-        FactionRecord piles = board.ForFaction(faction);
         void MarkPlayed(IEnumerable<CardState> cards) { foreach (CardState card in cards) board.Of(card).Tags.Add(Tag.IsPlayed, faction); }
 
         // STATUS and RESPONSE cards are played once they are in their permanent piles
@@ -218,8 +257,23 @@ public class GameStateCalculator
 
     private static void CalculateInSupplyForFaction(BoardState board, Faction faction)
     {
-        ClearTagsForFaction(board, faction, Tag.InSupply);
-        ClearTagsForFaction(board, faction, Tag.OutOfSupply);
+        bool live = board.IsLive;
+        if (live)
+        {
+            ClearTagsForFaction(board, faction, Tag.InSupply);
+            ClearTagsForFaction(board, faction, Tag.OutOfSupply);
+        }
+        else
+        {
+            // Every unit the loops below do not settle: another faction's, or one in the pool.
+            foreach (UnitState unit in GameSession.Current.GameState.UnitStates)
+            {
+                if (unit.Faction == faction && board.IsDeployed(unit)) continue;
+                TagContainer tags = board.Of(unit).Tags;
+                tags.Remove(Tag.InSupply, faction);
+                tags.Remove(Tag.OutOfSupply, faction);
+            }
+        }
 
         HashSet<int> traced = SupplyReachedCountryIds(board, faction);
         List<UnitState> activeUnits = UnitState.ForIds(board.ActiveUnitIds(faction));
@@ -227,17 +281,9 @@ public class GameStateCalculator
         foreach (UnitState unit in activeUnits)
         {
             UnitRecord record = board.Of(unit);
-            bool modifierGrantsSupply = board.Modifiers<IUnitSupplyModifier>()
-                .Any(m => m.GrantsSupply(board, unit));
-
-            if (modifierGrantsSupply || record.SuppliedForTurn || CalculateSupplyForUnit(board, traced, unit, faction))
-            {
-                record.Tags.Add(Tag.InSupply, faction);
-            }
-            else
-            {
-                record.Tags.Add(Tag.OutOfSupply, faction);
-            }
+            bool supplied = GrantsSupply(board, unit) || record.SuppliedForTurn || CalculateSupplyForUnit(board, traced, unit, faction);
+            record.Tags.Add(supplied ? Tag.InSupply : Tag.OutOfSupply, faction);
+            if (!live) record.Tags.Remove(supplied ? Tag.OutOfSupply : Tag.InSupply, faction);
         }
 
         // An Air Force traces no supply of its own: it is supplied when its faction's Army or Navy in
@@ -248,7 +294,16 @@ public class GameStateCalculator
             UnitRecord record = board.Of(airForce);
             bool supplied = record.SuppliedForTurn || board.HasSuppliedGroundUnit(faction, board.CountryStateOf(airForce));
             record.Tags.Add(supplied ? Tag.InSupply : Tag.OutOfSupply, faction);
+            if (!live) record.Tags.Remove(supplied ? Tag.OutOfSupply : Tag.InSupply, faction);
         }
+    }
+
+    /// <summary>Whether a card in play keeps <paramref name="unit"/> supplied, as a loop: the query allocated per unit.</summary>
+    private static bool GrantsSupply(BoardState board, UnitState unit)
+    {
+        foreach (IUnitSupplyModifier modifier in board.Modifiers<IUnitSupplyModifier>())
+            if (modifier.GrantsSupply(board, unit)) return true;
+        return false;
     }
 
     private static bool CalculateSupplyForUnit(BoardState board, HashSet<int> traced, UnitState unit, Faction faction)
@@ -268,17 +323,24 @@ public class GameStateCalculator
         List<Faction> linkFactions = board.SupplyLinkFactions(faction);
         HashSet<int> nodes = new();
         foreach (CountryState country in GameSession.Current.GameState.CountryStates)
-            if (linkFactions.Any(board.UnitsIn(country).ContainsKey)) nodes.Add(country.Id);
+        {
+            Dictionary<Faction, int> units = board.UnitsIn(country);
+            for (int i = 0; i < linkFactions.Count; i++)
+                if (units.ContainsKey(linkFactions[i])) { nodes.Add(country.Id); break; }
+        }
 
         // Undirected, as AStar2D.ConnectPoints(bidirectional) made it: an edge listed by either end counts both ways.
         Dictionary<int, List<int>> edges = new();
         foreach (int id in nodes)
-            foreach (int neighbour in board.AdjacentCountryIds(faction, CountryState.ForId(id)))
-                if (nodes.Contains(neighbour))
+        {
+            IReadOnlyList<int> adjacent = board.AdjacentIdsToRead(faction, CountryState.ForId(id));
+            for (int i = 0; i < adjacent.Count; i++)
+                if (nodes.Contains(adjacent[i]))
                 {
-                    AddEdge(edges, id, neighbour);
-                    AddEdge(edges, neighbour, id);
+                    AddEdge(edges, id, adjacent[i]);
+                    AddEdge(edges, adjacent[i], id);
                 }
+        }
 
         HashSet<int> reached = new();
         Queue<int> queue = new();
@@ -358,12 +420,14 @@ public class GameStateCalculator
 
     private static void CalculateStraightControlForFaction(BoardState board)
     {
-        // Clear old straight control tags
-        foreach (var straightState in GameSession.Current.GameState.StraightStates)
-        {
-            board.Of(straightState).Tags.RemoveForAll(Tag.AxisControlled);
-            board.Of(straightState).Tags.RemoveForAll(Tag.AlliesControlled);
-        }
+        // Clear old straight control tags: on a fork, only those that change (see Set).
+        bool live = board.IsLive;
+        if (live)
+            foreach (var straightState in GameSession.Current.GameState.StraightStates)
+            {
+                board.Of(straightState).Tags.RemoveForAll(Tag.AxisControlled);
+                board.Of(straightState).Tags.RemoveForAll(Tag.AlliesControlled);
+            }
 
         // Calculate control for each straight based on controlling country's team, unless a card in play
         // decides it (BoardState.ForcedStraitController), so the icon shows what adjacency uses.
@@ -371,6 +435,11 @@ public class GameStateCalculator
         {
             FactionTeam controllingTeam = board.ForcedStraitController(straightState)
                                           ?? board.OccupyingTeam(straightState.ControllingCountryState);
+            if (!live)
+            {
+                if (controllingTeam != FactionTeam.AXIS) board.Of(straightState).Tags.RemoveForAll(Tag.AxisControlled);
+                if (controllingTeam != FactionTeam.ALLIES) board.Of(straightState).Tags.RemoveForAll(Tag.AlliesControlled);
+            }
 
             if (controllingTeam == FactionTeam.AXIS)
                 board.Of(straightState).Tags.AddForAll(Tag.AxisControlled);

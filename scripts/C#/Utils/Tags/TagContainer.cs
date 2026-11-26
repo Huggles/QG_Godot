@@ -33,10 +33,28 @@ public class TagContainer
 
     private static readonly int AllBit = Bit(Faction.ALL);
 
-    private readonly int[] _bits = new int[TagCount];
+    // Shared with the copies CloneBits made until either side writes: a fork copies hundreds of records,
+    // and most of their tags never change before the fork is dropped. False while shared.
+    private int[] _bits;
+    private volatile bool _owned;
 
     public event Action<Tag, Faction> TagAdded;
     public event Action<Tag, Faction> TagRemoved;
+
+    /// <summary>The bits to write: a private copy first if they are shared. The bits are published before the flag.</summary>
+    private int[] Writable()
+    {
+        if (_owned) return _bits;
+        lock (this)
+        {
+            if (!_owned)
+            {
+                _bits = (int[])_bits.Clone();
+                _owned = true;
+            }
+        }
+        return _bits;
+    }
 
     /// <summary>Every set (tag, faction) bit the filter admits, for comparing two boards.</summary>
     public string Digest(Func<Tag, bool> include)
@@ -48,12 +66,20 @@ public class TagContainer
     }
 
     /// <summary>A copy of the bits with no subscribers: a forked board's tags must never drive visuals.</summary>
+    /// Shares the array: both sides stop owning it, so whichever writes next copies it first.
     public TagContainer CloneBits()
     {
-        TagContainer copy = new();
-        Array.Copy(_bits, copy._bits, TagCount);
-        return copy;
+        _owned = false;
+        return new TagContainer(_bits);
     }
+
+    public TagContainer()
+    {
+        _bits = new int[TagCount];
+        _owned = true;
+    }
+
+    private TagContainer(int[] shared) => _bits = shared;
 
     /// <summary>
     /// Adds a tag for a specific faction.
@@ -67,7 +93,7 @@ public class TagContainer
         // Read first: a no-op write still takes the cache line exclusively, and six calculator threads
         // sweeping the same records then contend on it. Only this faction's thread writes this bit.
         if ((Volatile.Read(ref _bits[(int)tag]) & bit) != 0) return false;
-        int previous = Interlocked.Or(ref _bits[(int)tag], bit);
+        int previous = Interlocked.Or(ref Writable()[(int)tag], bit);
         if ((previous & bit) != 0) return false;
 
         TagAdded?.Invoke(tag, faction);
@@ -90,7 +116,7 @@ public class TagContainer
         int bit = Bit(faction);
         // Read first, as in Add: most clears find the bit already unset (cards carry no board tags).
         if ((Volatile.Read(ref _bits[(int)tag]) & bit) == 0) return false;
-        int previous = Interlocked.And(ref _bits[(int)tag], ~bit);
+        int previous = Interlocked.And(ref Writable()[(int)tag], ~bit);
         if ((previous & bit) == 0) return false;
 
         TagRemoved?.Invoke(tag, faction);
@@ -104,7 +130,8 @@ public class TagContainer
     {
         // Exchange once, then announce what was actually cleared — the old version snapshotted the
         // faction set and called Remove per faction, which is the same set of TagRemoved events.
-        int previous = Interlocked.Exchange(ref _bits[(int)tag], 0);
+        if (Volatile.Read(ref _bits[(int)tag]) == 0) return;
+        int previous = Interlocked.Exchange(ref Writable()[(int)tag], 0);
         if (previous == 0 || TagRemoved == null) return;
 
         foreach (Faction faction in Enum.GetValues<Faction>())

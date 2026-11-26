@@ -133,7 +133,15 @@ public partial class CardState : StateObject
     // Static helpers
     public static CardState ForId(int cardId) => GameSession.Current.GameState.CardStatesById.TryGetValue(cardId, out var state) ? state : null;
     // Static helpers
-    public static List<CardState> ForIds(List<int> cardIds) => GameSession.Current.GameState.CardStatesById.Values.ToList().Where(cardState => cardIds.Contains(cardState.Id)).ToList();
+    public static List<CardState> ForIds(List<int> cardIds)
+    {
+        // In card order, as the id lookup's values were, without copying every card first.
+        List<CardState> all = GameSession.Current.GameState.CardStates;
+        List<CardState> found = new(cardIds.Count);
+        for (int i = 0; i < all.Count; i++)
+            if (cardIds.Contains(all[i].Id)) found.Add(all[i]);
+        return found;
+    }
 
     public static CardState ForName(string cardName) => GameSession.Current.GameState.CardStatesByName.Keys.Contains(cardName) ? GameSession.Current.GameState.CardStatesByName[cardName] : GameSession.Current.GameState.CardStatesByName.ToList().Find(kv => kv.Key.StartsWith(cardName)).Value;
     public static CardState ForNumber(int cardNumber)
@@ -145,8 +153,7 @@ public partial class CardState : StateObject
     
 
     public static Dictionary<int, CardState> All => GameSession.Current.GameState.CardStatesById;
-    public static Dictionary<int, CardState> AllForFaction(Faction faction) => 
-        GameSession.Current.GameState.CardStatesById.Values
-            .Where(cs => cs.Faction == faction)
-            .ToDictionary(cs => cs.Id, cs => cs);
+    /// <summary>The faction's cards by id, in card order. Shared: read it, never change it.</summary>
+    public static Dictionary<int, CardState> AllForFaction(Faction faction) =>
+        GameSession.Current.GameState.CardStatesForFaction(faction);
 }

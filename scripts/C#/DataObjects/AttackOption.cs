@@ -22,29 +22,30 @@ public sealed class AttackOption
     public static AttackOption CalculateAttackOptions(int unitId, BoardState board)
     {
         AttackOption attackOption = new AttackOption(unitId);
+        attackOption.Faction = UnitState.ForId(unitId).Faction;
+        CollectTargets(unitId, board, attackOption.AttackableUnits, attackOption.AttackableCountries);
+        return attackOption;
+    }
+
+    /// <summary>The same targets added to the caller's collections, in the same order: for a tag pass that needs no option object.</summary>
+    public static void CollectTargets(int unitId, BoardState board, ICollection<int> units, ICollection<int> countries)
+    {
         UnitState unitState = UnitState.ForId(unitId);
-        attackOption.Faction = unitState.Faction;        
         FactionTeam enemyTeam = StaticGameData.OpponentFactionTeamForFaction(unitState.Faction);
         CountryState from = CountryState.ForId(board.CountryOf(unitState));
-        foreach (CountryState countryState in board.AdjacentCountryStates(unitState.Faction, from))
+        IReadOnlyList<int> adjacent = board.AdjacentIdsToRead(unitState.Faction, from);
+        for (int i = 0; i < adjacent.Count; i++)
         {
+            CountryState countryState = CountryState.ForId(adjacent[i]);
             FactionTeam occupying = board.OccupyingTeam(countryState);
             if (occupying == enemyTeam)
             {
                 foreach (int targetUnitId in board.UnitsIn(countryState).Values)
-                {
-                    UnitState targetUnitState = UnitState.ForId(targetUnitId);
-                    if (board.ImmuneForTurn(targetUnitState) == false)
-                    {
-                        attackOption.AttackableUnits.Add(targetUnitId);
-                    }
-                }
+                    if (board.ImmuneForTurn(UnitState.ForId(targetUnitId)) == false)
+                        units.Add(targetUnitId);
             }
             if (occupying == FactionTeam.NONE)
-            {
-                attackOption.AttackableCountries.Add(countryState.Id);
-            }
+                countries.Add(countryState.Id);
         }
-        return attackOption;
     }
 }

@@ -60,7 +60,10 @@ public sealed partial class BoardState
     public bool HasHarbor(Faction faction, CountryState country)
     {
         FactionTeam team = StaticGameData.FactionTeamForFaction(faction);
-        return country.ConnectedCountryStates.Any(connected => connected.IsLand && OccupyingTeam(connected) == team);
+        List<CountryState> neighbours = country.ConnectedCountryStates;
+        for (int i = 0; i < neighbours.Count; i++)
+            if (neighbours[i].IsLand && OccupyingTeam(neighbours[i]) == team) return true;
+        return false;
     }
 
     // ── Adjacency ───────────────────────────────────────────────────────────
@@ -100,14 +103,42 @@ public sealed partial class BoardState
         return ids;
     }
 
+    /// <summary>
+    /// <see cref="AdjacentCountryIds"/> for a caller that only reads it: the map's own list, never to be changed,
+    /// when no strait borders the country and no card adds a neighbour. The tag passes ask this for every
+    /// country on every fork, and a fresh list each time was most of what they allocated.
+    /// </summary>
+    public IReadOnlyList<int> AdjacentIdsToRead(Faction faction, CountryState country) =>
+        country.ControlledByStraightStates.Count == 0 && !AnyRegistered<IAdjacencyModifier>()
+            ? country.ConnectedCountryIds
+            : AdjacentCountryIds(faction, country);
+
+    /// <summary>Whether any registered modifier is a <typeparamref name="T"/>, ignored or not, without allocating.</summary>
+    private bool AnyRegistered<T>() where T : IModifier
+    {
+        IReadOnlyList<IModifier> modifiers = _source != null ? ModifierRegistry.Registered : _modifiers;
+        for (int i = 0; i < modifiers.Count; i++)
+            if (modifiers[i] is T) return true;
+        return false;
+    }
+
     private List<int> MapAdjacentCountryIds(Faction faction, CountryState country)
     {
         List<StraightState> straits = country.ControlledByStraightStates;
         if (straits.Count == 0) return new List<int>(country.ConnectedCountryIds);
 
-        return country.ConnectedCountryStates
-            .Where(ccs => !straits.Any(ss => !IsStraitControlledBy(ss, faction) && ss.IsForIds(country.Id, ccs.Id)))
-            .Select(ccs => ccs.Id).ToList();
+        List<int> ids = new(country.ConnectedCountryIds.Count);
+        foreach (CountryState neighbour in country.ConnectedCountryStates)
+            if (!StraitBlocks(straits, faction, country, neighbour)) ids.Add(neighbour.Id);
+        return ids;
+    }
+
+    /// <summary>Whether an enemy-held strait cuts the crossing from <paramref name="country"/> to <paramref name="neighbour"/>.</summary>
+    private bool StraitBlocks(List<StraightState> straits, Faction faction, CountryState country, CountryState neighbour)
+    {
+        for (int i = 0; i < straits.Count; i++)
+            if (!IsStraitControlledBy(straits[i], faction) && straits[i].IsForIds(country.Id, neighbour.Id)) return true;
+        return false;
     }
 
     public List<CountryState> AdjacentCountryStates(Faction faction, CountryState country) =>
@@ -268,10 +299,16 @@ public sealed partial class BoardState
     /// Whether ANY adjacent unit of this faction is in supply — the question CanBuild asks. Short-circuits
     /// rather than building <see cref="AdjacentSuppliedUnits"/>: it usually resolves on the first neighbour.
     /// </summary>
-    public bool HasAdjacentSuppliedUnit(Faction faction, CountryState country) => AdjacentCountryIds(faction, country)
-        .Any(id => CountryState.ForId(id) is { } neighbour
-                   && UnitsIn(neighbour).TryGetValue(faction, out int unitId)
-                   && (UnitState.ForId(unitId) is { } unit && InSupply(unit)));
+    public bool HasAdjacentSuppliedUnit(Faction faction, CountryState country)
+    {
+        IReadOnlyList<int> ids = AdjacentIdsToRead(faction, country);
+        for (int i = 0; i < ids.Count; i++)
+            if (CountryState.ForId(ids[i]) is { } neighbour
+                && UnitsIn(neighbour).TryGetValue(faction, out int unitId)
+                && UnitState.ForId(unitId) is { } unit && InSupply(unit))
+                return true;
+        return false;
+    }
 
     /// <summary>The supply spaces a faction holds that no modifier blocks, as GameAPI.GetSupplyCountryIds lists them.</summary>
     public List<int> SupplyCountryIds(Faction faction) => SupplySpaceIds(faction, new List<Faction> { faction });
@@ -284,8 +321,11 @@ public sealed partial class BoardState
     {
         var factions = new List<Faction> { faction };
         foreach (Faction owner in StaticGameData.BoardFactions)
-            if (owner != faction && Modifiers<ISupplyShareModifier>().Any(m => m.SharesSupply(faction, owner)))
-                factions.Add(owner);
+        {
+            if (owner == faction) continue;
+            foreach (ISupplyShareModifier modifier in Modifiers<ISupplyShareModifier>())
+                if (modifier.SharesSupply(faction, owner)) { factions.Add(owner); break; }
+        }
         return factions;
     }
 
@@ -294,8 +334,10 @@ public sealed partial class BoardState
         var response = new List<int>();
         foreach (CountryState countryState in CountryState.AllCountryStates)
         {
-            if (IsSupplySpace(countryState, faction) && holders.Any(UnitsIn(countryState).ContainsKey))
-                response.Insert(0, countryState.Id);
+            if (!IsSupplySpace(countryState, faction)) continue;
+            Dictionary<Faction, int> units = UnitsIn(countryState);
+            for (int i = 0; i < holders.Count; i++)
+                if (units.ContainsKey(holders[i])) { response.Insert(0, countryState.Id); break; }
         }
         return response;
     }
@@ -305,8 +347,22 @@ public sealed partial class BoardState
     /// the map's star or an ISupplySpaceModifier card's, unless an ISupplyBlockModifier card denies it.
     /// </summary>
     public bool IsSupplySpace(CountryState country, Faction faction) =>
-        (country.IsSupply || Modifiers<ISupplySpaceModifier>().Any(m => m.AddsSupplySpace(country.Id, faction)))
-        && !Modifiers<ISupplyBlockModifier>().Any(m => m.BlocksSupply(country.Id, faction));
+        (country.IsSupply || AddsSupplySpace(country, faction)) && !BlocksSupply(country, faction);
+
+    // Loops, not queries: a lambda capturing the parameters allocated its closure on every call, card or not.
+    private bool AddsSupplySpace(CountryState country, Faction faction)
+    {
+        foreach (ISupplySpaceModifier modifier in Modifiers<ISupplySpaceModifier>())
+            if (modifier.AddsSupplySpace(country.Id, faction)) return true;
+        return false;
+    }
+
+    private bool BlocksSupply(CountryState country, Faction faction)
+    {
+        foreach (ISupplyBlockModifier modifier in Modifiers<ISupplyBlockModifier>())
+            if (modifier.BlocksSupply(country.Id, faction)) return true;
+        return false;
+    }
 
     // ── Placement ───────────────────────────────────────────────────────────
 
@@ -401,11 +457,28 @@ public sealed partial class BoardState
     public List<CountryState> CountriesWithTag(Tag tag, Faction faction) =>
         CountryState.AllCountryStates.Where(cs => Of(cs).Tags.Has(tag, faction)).ToList();
 
-    public List<CountryState> CountriesWithTags(Tag[] tags, Faction faction) =>
-        CountryState.AllCountryStates.Where(cs => tags.All(tag => Of(cs).Tags.Has(tag, faction))).ToList();
+    /// <summary>The countries carrying every one of <paramref name="tags"/> for the faction. A loop: the query made a closure per country.</summary>
+    public List<CountryState> CountriesWithTags(Tag[] tags, Faction faction)
+    {
+        List<CountryState> found = new();
+        foreach (CountryState country in CountryState.AllCountryStates)
+            if (HasTags(country, tags, faction)) found.Add(country);
+        return found;
+    }
 
-    public List<CountryState> BuildableLand(Faction faction) => CountriesWithTags(new[] { Tag.Buildable, Tag.LandCountry }, faction);
-    public List<CountryState> BuildableSea(Faction faction) => CountriesWithTags(new[] { Tag.Buildable, Tag.SeaCountry }, faction);
+    public bool HasTags(CountryState country, Tag[] tags, Faction faction)
+    {
+        TagContainer own = Of(country).Tags;
+        for (int i = 0; i < tags.Length; i++)
+            if (!own.Has(tags[i], faction)) return false;
+        return true;
+    }
+
+    public static readonly Tag[] BuildableLandTags = { Tag.Buildable, Tag.LandCountry };
+    public static readonly Tag[] BuildableSeaTags = { Tag.Buildable, Tag.SeaCountry };
+
+    public List<CountryState> BuildableLand(Faction faction) => CountriesWithTags(BuildableLandTags, faction);
+    public List<CountryState> BuildableSea(Faction faction) => CountriesWithTags(BuildableSeaTags, faction);
     public List<CountryState> RecruitableLand(Faction faction) => CountriesWithTags(new[] { Tag.Recruitable, Tag.LandCountry }, faction);
     public List<CountryState> RecruitableSea(Faction faction) => CountriesWithTags(new[] { Tag.Recruitable, Tag.SeaCountry }, faction);
     public List<CountryState> AttackableLand(Faction faction) => CountriesWithTags(new[] { Tag.Attackable, Tag.LandCountry }, faction);

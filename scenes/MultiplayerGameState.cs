@@ -97,6 +97,14 @@ public class MultiplayerGameState
 	[JsonIgnore] public Dictionary<string, CardState> CardStatesByName
 		=> _cardStatesByName.Get(CardStates, s => s.ToDictionary(cs => cs.CardData.UniqueName + cs.Id));
 
+	private readonly Lookup<Faction, Dictionary<int, CardState>> _cardStatesByFaction = new();
+	private static readonly Dictionary<int, CardState> NoCards = new();
+
+	/// <summary>One faction's cards by id, in card order; shared, so read it and never change it.</summary>
+	public Dictionary<int, CardState> CardStatesForFaction(Faction faction)
+		=> _cardStatesByFaction.Get(CardStates, s => s.GroupBy(cs => cs.Faction).ToDictionary(g => g.Key, g => g.ToDictionary(cs => cs.Id)))
+			.TryGetValue(faction, out Dictionary<int, CardState> cards) ? cards : NoCards;
+
 	[JsonIgnore] public Dictionary<int, StraightState> StraightStateById
 		=> _straightStateById.Get(StraightStates, s => s.ToDictionary(ss => ss.Id));
 
