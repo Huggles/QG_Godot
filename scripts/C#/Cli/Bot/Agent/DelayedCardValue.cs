@@ -138,7 +138,10 @@ public static class DelayedCardValue
             foreach (IGrouping<string, CardState> copies in cards.GroupBy(c => c.CardName))
             {
                 int id = copies.First().Id;
-                string key = $"own {faction} {copies.Key}";
+                // By id, not name: a hand copy spends a card and a deck copy does not, and a Response's bag (hand
+                // only) and a Status's (hand and deck) pick different copies. Mixing them made every card type
+                // look one card better with the card on the table.
+                string key = $"own {faction} {id}";
                 if (!WithoutPlays.TryGetValue(key, out BoardState tb)) WithoutPlays[key] = tb = Project(id, b, faction, WithoutBuilt)?.Board;
                 GameSituation ta = Project(id, a, faction, built);
                 if (ta == null || tb == null) continue;
