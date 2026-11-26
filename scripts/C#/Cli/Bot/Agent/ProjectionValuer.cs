@@ -11,7 +11,7 @@ using System.Runtime.CompilerServices;
 /// The value is the change in the team's lead: score gained now, plus per-turn income gained times the
 /// rounds left (<see cref="Horizon"/>), minus the same for the enemy team, plus <see cref="CardValue"/>
 /// for every card the enemy loses and minus it for every card this team loses (with <c>bot_scarcity</c>,
-/// deck cards lost count only through the shortfall). Income is supply stars
+/// a deck card lost costs <see cref="DeckCardVp"/> plus the shortfall). Income is supply stars
 /// plus Status-card VP; <c>bot_value_status=none|AXIS|ALLIES</c> drops the Status half for an A/B
 /// (it measured +17pp Axis / +6pp Allies on 2026-10-04). Events are applied to the
 /// fork by their own Mutate and the board's tags — supply included — are re-derived after each one.
@@ -129,6 +129,12 @@ public static class ProjectionValuer
     /// burning cards (four for Reallocate Resources) once the deck can no longer last the game. While
     /// the deck can, cards above the need cost only their own worth.
     /// </summary>
+    /// <summary>
+    /// With <c>bot_scarcity</c>, what a deck card lost (Free France, Wartime Production, an enemy's EW card) costs
+    /// on top of the shortfall: <c>bot_deck_card_vp</c>, 1 by default. Free, it made any extra piece worth a discard.
+    /// </summary>
+    public static double DeckCardVp => CliArgs.GetDouble("bot_deck_card_vp", 1.0);
+
     private static int Shortfall(BoardState board, Faction faction, int horizon)
     {
         FactionRecord piles = board.ForFaction(faction);
@@ -144,18 +150,19 @@ public static class ProjectionValuer
     public static double MaterialVp => CliArgs.GetDouble("bot_material_vp", 1.0);
 
     /// <summary>
-    /// <c>bot_material_mode=front</c>: a piece next to any space an enemy holds is worth all of
-    /// <see cref="MaterialVp"/>, a piece in the rear half of it. A piece on the front line is the one a battle takes and the one that
-    /// opens battles; a piece in the rear can be rebuilt at leisure. <c>flat</c>, the default, values
-    /// every piece the same.
+    /// <c>bot_material_mode</c>: <c>useful</c> (the default) counts only pieces that do something, see
+    /// <see cref="UsefulPieces"/>; <c>flat</c> every piece; <c>front</c> a piece next to an enemy fully and any other
+    /// half (measured bad for the Allies, who win by spreading out, on 2026-10-12).
     /// </summary>
-    private static bool FrontMaterial => CliArgs.Get("bot_material_mode", "flat") == "front";
+    private static string MaterialMode => CliArgs.Get("bot_material_mode", "useful");
 
     /// <summary>What <paramref name="faction"/>'s pieces on <paramref name="board"/> are worth, in units of <see cref="MaterialVp"/>.</summary>
     private static double Material(BoardState board, Faction faction)
     {
         List<int> units = board.ActiveUnitIds(faction);
-        if (!FrontMaterial) return units.Count;
+        string mode = MaterialMode;
+        if (mode == "useful") return UsefulPieces(board, faction, units);
+        if (mode != "front") return units.Count;
 
         FactionTeam enemy = StaticGameData.OpponentFactionTeamForFaction(faction);
         double total = 0;
@@ -172,6 +179,43 @@ public static class ProjectionValuer
     }
 
     /// <summary>
+    /// The pieces that stand on a supply star, or are among their team's closest pieces to a star the team does not
+    /// hold, one per space (a second team piece there adds nothing; the first faction in turn order owns it). Any
+    /// other piece (Canada behind US East) brings the team nearer nothing worth having, and counts 0.
+    /// </summary>
+    private static int UsefulPieces(BoardState board, Faction faction, List<int> units)
+    {
+        List<CountryState> map = CountryState.AllCountryStates;
+        FactionTeam team = StaticGameData.FactionTeamForFaction(faction);
+        HashSet<int> ours = new();
+        foreach (Faction member in StaticGameData.FactionsForTeam(team))
+        {
+            if (FactionState.ForEnum(member) == null) continue;
+            foreach (int unitId in board.ActiveUnitIds(member))
+                if (board.CountryStateOf(UnitState.ForId(unitId)) is { } at) ours.Add(at.Id);
+        }
+
+        HashSet<int> closest = new();
+        foreach (CountryState star in map)
+        {
+            if (star == null || !star.IsSupply || ours.Contains(star.Id)) continue;
+            int best = MapDistance.Far;
+            foreach (int id in ours) best = Math.Min(best, MapDistance.Between(id, star.Id));
+            if (best >= MapDistance.Far) continue;
+            foreach (int id in ours) if (MapDistance.Between(id, star.Id) == best) closest.Add(id);
+        }
+
+        int count = 0;
+        foreach (int unitId in units)
+        {
+            if (board.CountryStateOf(UnitState.ForId(unitId)) is not { } at || !(at.IsSupply || closest.Contains(at.Id))) continue;
+            Faction first = board.UnitsIn(at).Keys.Where(f => StaticGameData.FactionTeamForFaction(f) == team).Min();
+            if (first == faction) count++;
+        }
+        return count;
+    }
+
+    /// <summary>
     /// How much of the income a faction's best next build would add counts as income already, for
     /// <c>bot_reach=all|none|AXIS|ALLIES</c>, set by <c>bot_reach_weight</c> (0.5 by default) — see
     /// <see cref="VpMath.TeamBestBuildVp"/>. Pieces near income they could take are worth that much more
@@ -182,16 +226,22 @@ public static class ProjectionValuer
     private static double TeamDelta(BoardState board, FactionTeam team, int horizon, Terms terms)
     {
         BoardState live = BoardState.Live;
-        double score = 0, cards = 0, units = 0, shortfall = 0;
+        double score = 0, cards = 0, units = 0, shortfall = 0, deck = 0;
         foreach (Faction member in StaticGameData.FactionsForTeam(team))
         {
             if (FactionState.ForEnum(member) == null) continue;
             FactionRecord mine = board.ForFaction(member), now = live.ForFaction(member);
             score += mine.Score - now.Score - (mine.ProjectedCharge - now.ProjectedCharge);
-            // With scarcity on, a deck card lost costs only what Shortfall says: while the deck outlasts the game, losing
-            // its top cards changes no play. Hand cards lost still cost a play each; drawn ones gain nothing, as before.
-            cards += terms.Scarcity ? Math.Min(mine.Hand.Count - now.Hand.Count, 0)
-                                    : mine.Hand.Count - now.Hand.Count + mine.Deck.Count - now.Deck.Count;
+            // With scarcity on, a hand card lost costs a play and a deck card lost DeckCardVp (a draw moves one
+            // to the other and costs nothing); Shortfall adds the rest once the cards cannot last the game.
+            if (terms.Scarcity)
+            {
+                int handLost = Math.Max(now.Hand.Count - mine.Hand.Count, 0);
+                int allLost = now.Hand.Count + now.Deck.Count - mine.Hand.Count - mine.Deck.Count;
+                cards -= handLost;
+                deck += Math.Max(allLost - handLost, 0);
+            }
+            else cards += mine.Hand.Count - now.Hand.Count + mine.Deck.Count - now.Deck.Count;
             if (terms.Material != 0) units += Material(board, member) - Material(live, member);
             if (terms.Scarcity) shortfall += Shortfall(board, member, horizon) - Shortfall(live, member, horizon);
         }
@@ -200,11 +250,12 @@ public static class ProjectionValuer
         double reach = terms.Reach != 0 ? VpMath.TeamBestBuildVp(team, board) - VpMath.TeamBestBuildVp(team, live) : 0;
         if (terms.Threat > 0)
             return score + VpMath.SupplyStarVpHeld(team, board, horizon, terms.Threat) - VpMath.SupplyStarVpHeld(team, live, horizon, terms.Threat)
-                   + (status + reach * terms.Reach) * horizon + cards * terms.Card + units * terms.Material - shortfall * (terms.Card + 1);
+                   + (status + reach * terms.Reach) * horizon + cards * terms.Card + units * terms.Material - shortfall * (terms.Card + 1)
+                   - deck * DeckCardVp;
 
         int rate = VpMath.SupplyStarVpRate(team, board) - VpMath.SupplyStarVpRate(team, live) + status;
         return score + (rate + reach * terms.Reach) * horizon + cards * terms.Card + units * terms.Material
-               - shortfall * (terms.Card + 1);
+               - shortfall * (terms.Card + 1) - deck * DeckCardVp;
     }
 
     /// <summary>The value of one event on its own, with the reactions it opens; null when it cannot happen.</summary>
