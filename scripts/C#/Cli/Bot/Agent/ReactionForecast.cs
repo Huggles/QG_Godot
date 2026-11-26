@@ -31,6 +31,12 @@ public static class ReactionForecast
     /// </summary>
     private static bool Forecasts(Faction valuer) => BotSides.Includes("bot_forecast", "all", valuer);
 
+    /// <summary>
+    /// The share of a forecast own-team reaction's gain that is held back (<c>bot_forecast_discount</c>, 0.05), so the
+    /// same outcome made directly wins: Hawaii built now beats Hawaii by a Wartime Production that may not come.
+    /// </summary>
+    public static double Discount => CliArgs.GetDouble("bot_forecast_discount", 0.05);
+
     /// <summary>Who forecasts block windows; see the summary.</summary>
     private static bool ForecastsBlocks(Faction valuer) =>
         EnemyTurnValue.Measuring || BotSides.Includes("bot_enemy_turns", "none", valuer);
@@ -71,7 +77,11 @@ public static class ReactionForecast
                 if (tried == null) continue;
 
                 // Played only if its controller gains by it: our cards when they help us, theirs when they hurt us.
-                if (ProjectionValuer.Value(tried.Board, card.Faction) <= ProjectionValuer.Value(window.Board, card.Faction)) continue;
+                double gain = ProjectionValuer.Value(tried.Board, card.Faction) - ProjectionValuer.Value(window.Board, card.Faction);
+                if (gain <= 0) continue;
+                // Our own reaction is a forecast, not yet a fact: a gain through it counts a little less than the same gain made directly.
+                if (StaticGameData.FactionTeamForFaction(card.Faction) == StaticGameData.FactionTeamForFaction(valuer))
+                    tried.Board.ForFaction(card.Faction).ProjectedCharge += gain * Discount;
 
                 used.Add(card.Id);
                 window = window.WithBoard(tried.Board);
