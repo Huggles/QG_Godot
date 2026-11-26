@@ -73,6 +73,7 @@ public sealed class BotRuleEngine
     public BotAdvice Consult(BotDecision decision)
     {
         BotAdvice advice = new(decision.Options);
+        List<IBotLateRule> late = null;
 
         foreach (IBotRule rule in _rules)
         {
@@ -103,7 +104,17 @@ public sealed class BotRuleEngine
             // this prompt's totals for this rule — no running delta to track.
             stats.Vetoed += advice.VetoesBy(rule.Name);
             stats.Scored += advice.ScoresBy(rule.Name);
+            if (rule is IBotLateRule second) (late ??= new()).Add(second);
         }
+
+        // The late pass, in the same list order, for the rules consulted above: every veto is in by now.
+        if (late != null)
+            foreach (IBotLateRule rule in late)
+            {
+                advice.BeginRule(rule, _config[rule.Name].Weight);
+                Guarded(rule, _stats[rule.Name], () => { rule.ApplyLate(decision, advice); return true; });
+                advice.EndRule();
+            }
 
         if (advice.PassBy != null && _stats.TryGetValue(advice.PassBy, out BotRuleStats passer))
         {

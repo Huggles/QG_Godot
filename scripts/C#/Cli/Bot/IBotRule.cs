@@ -91,6 +91,15 @@ public interface IBotRule
 }
 
 /// <summary>
+/// A rule with a second say once every rule has spoken, when all vetoes are known: a costly valuation
+/// (a search) spends only on options still in play. It may add to its own scores; it runs as itself, at its weight.
+/// </summary>
+public interface IBotLateRule : IBotRule
+{
+    void ApplyLate(BotDecision decision, BotAdvice advice);
+}
+
+/// <summary>
 /// Where a rule writes its opinion. Indices address <see cref="BotDecision.Options"/> — the list as
 /// the game offered it, before any veto — so two rules always mean the same thing by "option 3".
 /// </summary>

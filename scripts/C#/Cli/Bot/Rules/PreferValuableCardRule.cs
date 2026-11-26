@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 
 /// <summary>
 /// When choosing which card to play or activate, prefer the one whose projected outcome is worth the
@@ -9,7 +11,7 @@ using System.Collections.Generic;
 /// 0: it neither wins nor loses on a number nobody computed. A card valued below 0 therefore ranks
 /// under it, which is the point — that card is known to cost more than it gains on the board.
 /// </summary>
-public sealed class PreferValuableCardRule : IBotRule
+public sealed class PreferValuableCardRule : IBotLateRule
 {
     public string Name => "prefer_valuable_card";
 
@@ -31,17 +33,63 @@ public sealed class PreferValuableCardRule : IBotRule
         bool line = TurnLookahead.Applies(decision.Faction);
         if (line) EnemyTurnValue.NewDecision(decision.Faction);
         bool delayed = decision.Spec.Kind == "HandCardPlay" && DelayedCardValue.Applies(decision.Faction);
+        double?[] values = new double?[decision.Options.Count];
+        double[] later = new double[decision.Options.Count];
         for (int i = 0; i < decision.Options.Count; i++)
         {
             if (decision.Options[i].Kind != CliOptionKind.Card) continue;
 
             int cardId = decision.Options[i].Id;
-            double? value = line ? TurnLookahead.ValueLine(cardId, decision.Faction) : ProjectionValuer.ValueCard(cardId, decision.Faction);
+            values[i] = line ? TurnLookahead.ValueLine(cardId, decision.Faction) : ProjectionValuer.ValueCard(cardId, decision.Faction);
             // A Status or Response card put down now pays on later turns, which the play alone does not show.
-            if (!line && delayed) DelayedCardValue.NotePlayValue(cardId, value);
-            if (!line && value != null && delayed) value += DelayedCardValue.Of(cardId, decision.Faction);
-            if (value == null) sink.Unvalued(i);
-            else if (value.Value != 0) sink.Score(i, value.Value);
+            if (!line && delayed) DelayedCardValue.NotePlayValue(cardId, values[i]);
+            if (!line && values[i] != null && delayed) later[i] = DelayedCardValue.Of(cardId, decision.Faction);
         }
+
+        for (int i = 0; i < decision.Options.Count; i++)
+        {
+            if (decision.Options[i].Kind != CliOptionKind.Card) continue;
+            if (values[i] == null) sink.Unvalued(i);
+            else if (values[i].Value + later[i] != 0) sink.Score(i, values[i].Value + later[i]);
+        }
+
+        if (decision.Spec.Kind == "HandCardPlay" && PimcSearch.Applies(decision.Faction))
+            decision.Scratch[ScratchKey] = (values, later);
+    }
+
+    private const string ScratchKey = "prefer_valuable_card.values";
+
+    /// <summary>
+    /// Sampled worlds (<see cref="PimcSearch"/>) for the <see cref="PimcSearch.Top"/> best cards no rule vetoed, by play
+    /// plus delayed value: each one's play value becomes the search's. The rest are pruned — their totals held
+    /// just under the weakest searched card's, so the choice never goes to a card the search did not look at.
+    /// </summary>
+    public void ApplyLate(BotDecision decision, BotAdvice advice)
+    {
+        if (!decision.Scratch.TryGetValue(ScratchKey, out object stashed)) return;
+        (double?[] values, double[] later) = ((double?[], double[]))stashed;
+
+        List<int> top = Enumerable.Range(0, values.Length)
+            .Where(i => values[i] != null && !advice.IsVetoed(i))
+            .OrderByDescending(i => values[i].Value + later[i]).ThenBy(i => i)
+            .Take(PimcSearch.Top).ToList();
+        if (top.Count < 2) return;
+
+        Dictionary<int, double> searched = PimcSearch.Values(top.Select(i => decision.Options[i].Id).ToList(), decision.Faction);
+        List<int> found = top.Where(i => searched.ContainsKey(decision.Options[i].Id)).ToList();
+        if (found.Count == 0) return;
+
+        // Written as differences on top of what Apply scored, so this rule's total is the new value.
+        foreach (int i in found) advice.Score(i, searched[decision.Options[i].Id] - values[i].Value);
+        double floor = found.Min(i => searched[decision.Options[i].Id] + later[i]) - 0.01;
+        for (int i = 0; i < values.Length; i++)
+            if (values[i] != null && !advice.IsVetoed(i) && !found.Contains(i) && values[i].Value + later[i] > floor)
+                advice.Score(i, floor - values[i].Value - later[i]);
+
+        if (CliArgs.Verbose)
+            DebugUtilities.PrintPeer($"PIMC RANK {decision.Faction}: " + string.Join(", ", found
+                .Select(i => (i, total: searched[decision.Options[i].Id] + later[i]))
+                .OrderByDescending(p => p.total)
+                .Select(p => $"{decision.Options[p.i].Label}={p.total:0.##}" + (later[p.i] != 0 ? $" (later {later[p.i]:0.##})" : ""))));
     }
 }
