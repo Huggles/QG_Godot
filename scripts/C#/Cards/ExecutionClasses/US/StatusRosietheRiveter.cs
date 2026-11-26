@@ -23,7 +23,7 @@ using System.Threading.Tasks;
 /// decline. StepMutatorRunner also catches StepSkippedException, so a host Skip abandons only this
 /// mutator and the normal discard step still follows.
 /// </summary>
-public partial class StatusRosietheRiveter : StatusCardLogic, IStepMutator
+public partial class StatusRosietheRiveter : StatusCardLogic, IForkableStepMutator
 {
     // No Targets() override: this moves cards from your hand to the bottom of your draw deck. It
     // touches no country and no unit, and TargetSet.Cards would name your own hand back to you.
@@ -47,8 +47,19 @@ public partial class StatusRosietheRiveter : StatusCardLogic, IStepMutator
     /// Only the owner's own Discard step, and only with something to place — an empty hand would
     /// announce the Bulletin and then ask a question with no answers.
     /// </summary>
-    public bool ShouldRun(Faction activeFaction) =>
-        activeFaction == Faction && DeckState.ForFaction(Faction).HandCardIds.Count > 0;
+    public bool ShouldRun(Faction activeFaction) => ShouldRunOn(BoardState.Live, activeFaction);
+
+    public bool ShouldRunOn(BoardState board, Faction activeFaction) =>
+        activeFaction == Faction && board.ForFaction(Faction).Hand.Count > 0;
+
+    /// <summary>The placements <see cref="Run"/> makes for <paramref name="picked"/>: at most two cards, each still in hand.</summary>
+    public List<ChangeEvent> EventsOn(BoardState board, Faction activeFaction, IReadOnlyList<int> picked) =>
+        Placed(board.ForFaction(Faction).Hand, picked)
+            .Select(cardId => (ChangeEvent)new RecycleCardChangeEvent(Faction, Faction, cardId, RecycleDestination.BottomOfDeck))
+            .ToList();
+
+    private static List<int> Placed(List<int> hand, IEnumerable<int> picked) =>
+        picked.Distinct().Where(hand.Contains).Take(MaxCards).ToList();
 
     public async Task Run(Faction activeFaction)
     {
@@ -68,11 +79,7 @@ public partial class StatusRosietheRiveter : StatusCardLogic, IStepMutator
         // Re-checked against the hand on the host rather than trusted: the answer comes off the wire,
         // and a recycle of a card this faction does not hold would be refused by
         // RecycleCardChangeEvent as an error rather than simply ignored here.
-        List<int> selectedIds = response.ResponseCardIds
-            .Distinct()
-            .Where(handIds.Contains)
-            .Take(MaxCards)
-            .ToList();
+        List<int> selectedIds = Placed(handIds, response.ResponseCardIds);
 
         // Declined — the prompt's minimum is zero, so an empty answer is a legitimate "not this turn".
         if (selectedIds.Count == 0) return;

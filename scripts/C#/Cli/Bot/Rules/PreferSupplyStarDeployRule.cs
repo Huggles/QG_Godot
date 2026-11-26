@@ -6,7 +6,7 @@ using System.Collections.Generic;
 ///
 /// **The score IS the victory-point delta.** It is not a weight chosen to rank the cases in the right
 /// order; it is <see cref="VpMath.VpDeltaOfDeploy"/>, the game's own scoring rule
-/// (<see cref="VictoryStepHandlerDefault.ScoreSupplyCountryVPs"/>) applied to the board that would exist
+/// (<see cref="StepRules.AddVictoryPoints"/>) applied to the board that would exist
 /// after this deploy. Every case below falls out of that call rather than being enumerated here:
 ///
 /// <code>

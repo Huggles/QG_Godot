@@ -50,6 +50,7 @@ public partial class GameFlow : SingletonNode<GameFlow>
             // be discarded, so any exception below it (card steps, ChangeEvent.Apply,
             // InputRequest, GameAPI) went into an unobserved Task and the loop simply stalled
             // forever with nothing logged. This is the single highest-leverage seam here.
+            TurnCheck.OnStep(gameTurnStep.TurnStep, CurrentFaction);
             Guard.FireAndForget(gameTurnStep.Handler,
                 $"TurnStep {gameTurnStep.TurnStep}", CurrentFaction, stallsLoop: true);
         }
@@ -351,23 +352,19 @@ public partial class GameFlow : SingletonNode<GameFlow>
         // Game-end check: only after the United States (the last faction of each round)
         // has just finished its turn. At this point GameTurn still holds the just-finished
         // turn, so CurrentFaction / Round describe the turn that ended.
-        if (CurrentFaction == Faction.UNITED_STATES)
+        if (StepRules.GameEndReason(BoardState.Live, MaxRound) is { } endReason)
         {
             int axis   = StaticGameData.ScoreForTeam(FactionTeam.AXIS);
             int allies = StaticGameData.ScoreForTeam(FactionTeam.ALLIES);
-            bool pointLead  = Math.Abs(axis - allies) >= DecisiveLead;
-            bool roundLimit = Round >= MaxRound;
-            if (pointLead || roundLimit)
-            {
-                GameResult result = BuildGameResult(axis, allies, pointLead ? "30-point lead" : $"Round {MaxRound} reached");
-                DebugUtilities.PrintPeer($"Game over ({result.EndReason}) — Axis {axis} / Allies {allies}, winner {result.WinningTeam}");
-                RankedRating.Settle(result, this, MultiplayerSession.Instance.GameState.GameMessages);
-                // Before BeginEndGame: a headless run quits on GameEnded. Opt-in under CLI so sim batches don't flood the saves folder.
-                if (!GameContext.IsCli || CliArgs.GetBool("save_completed"))
-                    SaveCapture.CaptureCompleted(result);
-                MultiplayerSession.Instance.Rpc(nameof(MultiplayerSession.BeginEndGame), JsonSerializer.Serialize(result));
-                return; // stop the loop: do NOT start a new turn / round
-            }
+            TurnCheck.OnGameEnd(endReason);
+            GameResult result = BuildGameResult(axis, allies, endReason);
+            DebugUtilities.PrintPeer($"Game over ({result.EndReason}) — Axis {axis} / Allies {allies}, winner {result.WinningTeam}");
+            RankedRating.Settle(result, this, MultiplayerSession.Instance.GameState.GameMessages);
+            // Before BeginEndGame: a headless run quits on GameEnded. Opt-in under CLI so sim batches don't flood the saves folder.
+            if (!GameContext.IsCli || CliArgs.GetBool("save_completed"))
+                SaveCapture.CaptureCompleted(result);
+            MultiplayerSession.Instance.Rpc(nameof(MultiplayerSession.BeginEndGame), JsonSerializer.Serialize(result));
+            return; // stop the loop: do NOT start a new turn / round
         }
 
         await new ChangeRoundChangeEvent(GameTurn + 1).Apply();
@@ -916,7 +913,7 @@ public partial class GameFlow : SingletonNode<GameFlow>
     {
         // Skipped whole while an enemy Army holds the Home space: no step opens, so its mutators and
         // "during your Victory step" cards do not run either, and its minor factions do not score.
-        if (BoardState.Live.IsHomeSpaceHeldByEnemy(CurrentFaction))
+        if (StepRules.SkipsVictoryStep(BoardState.Live, CurrentFaction))
         {
             string home = BoardState.Live.HomeSpaceOf(CurrentFaction).StaticCountryData.Label;
             await new ShowActionLabelPresentationEvent(CurrentFaction,

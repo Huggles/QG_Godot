@@ -6,7 +6,7 @@ using System.Linq;
 /// The game's own victory-point formula, exposed so the bot can value a board position and the CHANGE a
 /// candidate move would make to it.
 ///
-/// **This is a mirror of <see cref="VictoryStepHandlerDefault.ScoreSupplyCountryVPs"/> and must not drift
+/// **This is a mirror of <see cref="StepRules.AddVictoryPoints"/> and must not drift
 /// from it.** That method is the authority; if its formula changes, this file is wrong until it is
 /// changed too. Nothing here mutates state or draws from any RNG stream.
 ///

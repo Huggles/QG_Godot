@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 /// <summary>
@@ -16,7 +17,7 @@ using System.Threading.Tasks;
 /// Their text is about where the played card ENDS UP, not whether it resolves, so waiting for the
 /// step to end is what the cards actually say. Waiting also lets the CardPlayRound finish normally.
 /// </summary>
-public class MutatorRecycleAfterStep : StepMutator, IUnsavedModifier
+public class MutatorRecycleAfterStep : StepMutator, IUnsavedModifier, IForkableStepMutator
 {
     private readonly Faction _faction;
 
@@ -69,9 +70,14 @@ public class MutatorRecycleAfterStep : StepMutator, IUnsavedModifier
     /// </summary>
     public override bool IsExpired => _done || GameFlow.Instance.GameTurn > _turn;
 
-    public override bool ShouldRun(Faction activeFaction) =>
-        activeFaction == _faction
-        && DeckState.ForFaction(_faction).DiscardedCardIds.Contains(_recycledCardId);
+    public override bool ShouldRun(Faction activeFaction) => ShouldRunOn(BoardState.Live, activeFaction);
+
+    public bool ShouldRunOn(BoardState board, Faction activeFaction) =>
+        activeFaction == _faction && board.ForFaction(_faction).Discarded.Contains(_recycledCardId);
+
+    /// <summary>The one move <see cref="Run"/> makes; it asks no choice.</summary>
+    public List<ChangeEvent> EventsOn(BoardState board, Faction activeFaction, IReadOnlyList<int> picked) =>
+        [new RecycleCardChangeEvent(_faction, _faction, _recycledCardId, _destination)];
 
     public override async Task Run(Faction activeFaction)
     {

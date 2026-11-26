@@ -89,12 +89,8 @@ public static class AirForces
     /// </summary>
     public static async Task RepositionStranded(Faction faction, int countryId)
     {
-        BoardState board = BoardState.Live;
+        if (Stranded(BoardState.Live, faction, countryId) is not var (airForce, targets)) return;
         CountryState country = CountryState.ForId(countryId);
-        int airForce = board.AirForceIn(faction, country);
-        if (airForce < 0 || board.HasUnit(faction, country)) return;
-
-        List<int> targets = board.RepositionTargets(UnitState.ForId(airForce));
         if (targets.Count == 0)
         {
             await Remove(faction, airForce, UnitRemovalReason.REPOSITION_LOST);
@@ -122,6 +118,18 @@ public static class AirForces
             IsTrigger = false,
             RegisterInPool = false,
         }.Apply();
+    }
+
+    /// <summary>
+    /// <paramref name="faction"/>'s Air Force left without its Army or Navy in <paramref name="countryId"/> on
+    /// <paramref name="board"/>, and the spaces it may reposition to (none: it is lost); null when none is stranded there.
+    /// </summary>
+    public static (int AirForce, List<int> Targets)? Stranded(BoardState board, Faction faction, int countryId)
+    {
+        CountryState country = CountryState.ForId(countryId);
+        int airForce = board.AirForceIn(faction, country);
+        if (airForce < 0 || board.HasUnit(faction, country)) return null;
+        return (airForce, board.RepositionTargets(UnitState.ForId(airForce)));
     }
 
     /// <summary>

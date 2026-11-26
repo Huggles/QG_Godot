@@ -33,10 +33,7 @@ public partial class DrawStepHandlerDefault : GodotObject, IDrawStepHandler
 
     private async Task ProcessDrawStepInternal()
     {
-        DeckState deckState = DeckState.ForFaction(faction);
-        int currentHandSize = deckState.HandCardIds.Count;
-        int targetHandSize = StaticGameData.HandSize;
-        int cardsToDraw = targetHandSize - currentHandSize;
+        int cardsToDraw = StepRules.CardsToDraw(BoardState.Live, faction);
 
         if (cardsToDraw > 0)
         {

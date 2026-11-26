@@ -47,7 +47,7 @@ public partial class SupplyStepHandlerDefault : GodotObject, ISupplyStepHandler
         // calculation covers them all — no faction traces supply through another's pieces, so removing
         // one faction's units cannot change another's answer.
         bool removedAny = false;
-        foreach (Faction checkedFaction in StaticGameData.MinorsOf(this.faction).Prepend(this.faction))
+        foreach (Faction checkedFaction in StepRules.SupplyFactions(this.faction))
             removedAny |= await RemoveOutOfSupplyUnits(checkedFaction);
 
         // Give player time to see the changes
@@ -59,10 +59,7 @@ public partial class SupplyStepHandlerDefault : GodotObject, ISupplyStepHandler
     {
         // Get active units for this faction and filter for those out of supply. A unit protected this
         // turn ("do not remove that Army this turn") stays.
-        List<int> activeUnitIds = GameAPI.ActiveUnitsForFaction(checkedFaction);
-        List<UnitState> outOfSupplyUnits = UnitState.ForIds(activeUnitIds)
-            .Where(unit => !unit.InSupply && !BoardState.Live.ImmuneForTurn(unit))
-            .ToList();
+        List<UnitState> outOfSupplyUnits = UnitState.ForIds(StepRules.SupplyRemovals(BoardState.Live, checkedFaction));
 
         if (outOfSupplyUnits.Count == 0) return false;
 
@@ -75,7 +72,7 @@ public partial class SupplyStepHandlerDefault : GodotObject, ISupplyStepHandler
         foreach (var unit in outOfSupplyUnits)
         {
             // Asked again per unit: a reaction to an earlier removal may have protected or resupplied it.
-            if (unit.InSupply || BoardState.Live.ImmuneForTurn(unit) || !BoardState.Live.IsDeployed(unit)) continue;
+            if (!StepRules.IsSupplyRemoval(BoardState.Live, unit)) continue;
 
             RemoveUnitChangeEvent removeEvent = new RemoveUnitChangeEvent(
                 unit.Faction,

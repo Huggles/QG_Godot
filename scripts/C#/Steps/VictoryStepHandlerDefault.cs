@@ -35,8 +35,7 @@ public partial class VictoryStepHandlerDefault : IVictoryStepHandler
 
         vpTurnSummary.Faction = faction;
 
-        ScoreSupplyCountryVPs(faction, vpTurnSummary);
-        HandleStatusCardVictoryPoints(faction, vpTurnSummary);
+        StepRules.AddVictoryPoints(BoardState.Live, faction, vpTurnSummary);
 
         await new ScorePointsChangeEvent(vpTurnSummary).Apply();
 
@@ -46,35 +45,11 @@ public partial class VictoryStepHandlerDefault : IVictoryStepHandler
         // for one whose own Home space an enemy Army holds, as the step itself is (GameFlow.VictoryPointStep).
         foreach (Faction minor in StaticGameData.MinorsOf(faction))
         {
-            if (FactionState.ForEnum(minor).OccupiedCountryIds.Count == 0) continue;
-            if (BoardState.Live.IsHomeSpaceHeldByEnemy(minor)) continue;
+            if (!StepRules.MinorScores(BoardState.Live, minor)) continue;
 
             VPTurnSummary minorSummary = new VPTurnSummary(vpTurnSummary.TurnNumber, minor);
-            ScoreSupplyCountryVPs(minor, minorSummary);
-            HandleStatusCardVictoryPoints(minor, minorSummary);
+            StepRules.AddVictoryPoints(BoardState.Live, minor, minorSummary);
             await new ScorePointsChangeEvent(minorSummary).Apply();
-        }
-    }
-
-    public void ScoreSupplyCountryVPs(Faction scoringFaction, VPTurnSummary summary)
-    {
-        List<CountryState> occupiedCountries = CountryState.ForIds(FactionState.ForEnum(scoringFaction).OccupiedCountryIds);
-        foreach (CountryState cs in occupiedCountries)
-        {
-            // A Supply space for this faction: a card may add one (Kuibyshev) or deny one (Scorched Earth).
-            if (BoardState.Live.IsSupplySpace(cs, scoringFaction))
-            {
-                int score = Math.Max(3 - cs.Units.Keys.Count, 1);
-                VPEntry vPEntry = VPEntry.ForCountry(score, $"supply star on {cs.StaticCountryData.Label}", cs.Id);
-                summary.AddScore(vPEntry);
-            }
-        }
-    }
-    public void HandleStatusCardVictoryPoints(Faction scoringFaction, VPTurnSummary summary)
-    {
-        foreach (IVPModifier modifier in BoardState.Live.Modifiers<IVPModifier>().Where(m => m.Faction == scoringFaction))
-        {
-            summary.AddScore(modifier.AddVictoryPoints(BoardState.Live));
         }
     }
 

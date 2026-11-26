@@ -245,6 +245,7 @@ public abstract partial class ChangeEvent : GameMessage, ITargetSetProvider
         ErrorReporter.BroadcastSent = true;
         GameStateCalculator.CalculateAll(RecalcScope);
         ShadowFork.Compare(this, shadow);
+        TurnCheck.Observe(this);
         EmitSignal(SignalName.ChangeEventApplied, Id);
         EnqueueAnimations(() => AfterAnimations);
         DebugUtilities.PrintPeer($"Awaiting)");

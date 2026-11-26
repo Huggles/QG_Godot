@@ -518,6 +518,7 @@ public class GameStateCalculator
         {
             DebugUtilities.PrintPeer($"Calculating game state for all factions (scope {scope})");
             CalculatePhases(scope, situation);
+            TurnCheck.LiveRecalculated(situation);
 
             // Build the snapshot, apply it locally, and replicate it to clients as an ordered
             // RecalculateTagsMessage. Because ChangeEvent.Apply() broadcasts the change

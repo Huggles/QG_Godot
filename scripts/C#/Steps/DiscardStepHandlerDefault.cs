@@ -46,13 +46,11 @@ public partial class DiscardStepHandlerDefault : GodotObject, IDiscardStepHandle
     private async Task ProcessDiscardStepInternal()
     {
         DeckState deckState = DeckState.ForFaction(faction);
-        int handSize = deckState.HandCardIds.Count;
-        int maxHandSize = StaticGameData.HandSize;
+        int requiredDiscards = StepRules.RequiredDiscards(BoardState.Live, faction);
 
         // Only need to discard if hand size exceeds maximum
-        if (handSize > maxHandSize)
+        if (requiredDiscards > 0)
         {
-            int requiredDiscards = handSize - maxHandSize;
             await RequestDiscard(deckState, requiredDiscards, true);
         }
         else
