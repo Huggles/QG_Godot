@@ -167,6 +167,10 @@ public partial class FactionHandDisplay : Control
 		DebugUtilities.PrintPeerFinest($"Game session started, showing hand display for upcoming faction: {upcoming}");
 		if (upcoming == Faction.NONE) return;
 
+		// On the host StartGame runs before this is emitted and can open the opening discard first;
+		// a plain Show would draw an unclickable hand over it. Not followed, so the next step retries.
+		if (InputManager.CurrentCardPrompt != null || HandBrowsing.IsActive) return;
+
 		followedFaction = upcoming;
 		Show(upcoming);
 	}
