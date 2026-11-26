@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -68,8 +69,9 @@ public static class ProjectionValuer
         return worth;
     }
 
-    private static bool _pricing;
-    private static readonly Dictionary<Faction, ((int, string, int) Stamp, double Worth)> Worth = new();
+    // Per thread: one thread pricing a hand must not make another's valuations fall back to the flat price.
+    [ThreadStatic] private static bool _pricing;
+    private static readonly ConcurrentDictionary<Faction, ((int, string, int) Stamp, double Worth)> Worth = new();
 
     /// <summary>Drop cached card worths, which depend on the valuation switches.</summary>
     public static void ForgetCaches()
@@ -443,7 +445,7 @@ public static class ProjectionValuer
     /// <summary>The faction's units of this type, cheapest to lose first by its own valuation. Cached per board.</summary>
     internal static List<int> RecallOrder(Faction faction, UnitType unitType, BoardState parent, GameSituation situation)
     {
-        Dictionary<(Faction, UnitType), List<int>> known = RecallOrders.GetOrCreateValue(parent);
+        ConcurrentDictionary<(Faction, UnitType), List<int>> known = RecallOrders.GetOrCreateValue(parent);
         if (known.TryGetValue((faction, unitType), out List<int> order)) return order;
 
         List<(int Id, double Value)> ranked = new();
@@ -467,7 +469,7 @@ public static class ProjectionValuer
         return order;
     }
 
-    private static readonly ConditionalWeakTable<BoardState, Dictionary<(Faction, UnitType), List<int>>> RecallOrders = new();
+    private static readonly ConditionalWeakTable<BoardState, ConcurrentDictionary<(Faction, UnitType), List<int>>> RecallOrders = new();
 
     private const int MaxPlayDepth = 2;
 

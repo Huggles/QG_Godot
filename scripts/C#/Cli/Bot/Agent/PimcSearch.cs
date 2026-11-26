@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Runtime.ExceptionServices;
+using System.Threading.Tasks;
 
 /// <summary>
 /// Search phase 1, sample-and-average ("PIMC"): a hand card is valued by playing it in several sampled
@@ -30,30 +32,49 @@ public static class PimcSearch
                && GameSituation.Live.ReactionDepth == 0;
     }
 
+    /// <summary>
+    /// Worlds searched at once (<c>bot_pimc_threads</c>): by default one per core but one, kept for the game. 1 searches
+    /// them one after another. Never changes a pick: each world has its own dice, and they are summed in world order.
+    /// </summary>
+    public static int Threads => Math.Max(CliArgs.GetInt("bot_pimc_threads", Environment.ProcessorCount - 1), 1);
+
     /// <summary>Each card's mean gain over passing across the sampled worlds; a card no world could play is left out.</summary>
     public static Dictionary<int, double> Values(IReadOnlyList<int> cardIds, Faction faction)
     {
         Stopwatch clock = Stopwatch.StartNew();
-        int seed = Seed(faction);
-        Dictionary<int, (double Sum, int Count)> gains = cardIds.ToDictionary(id => id, _ => (0.0, 0));
+        int seed = Seed(faction), worlds = Worlds;
+        double?[][] results = new double?[worlds][];
+        List<StepOption>[] built = new List<StepOption>[worlds];
+        for (int w = 0; w < worlds; w++) built[w] = new List<StepOption>();
 
-        for (int w = 0; w < Worlds; w++)
+        try
         {
-            List<StepOption> built = new();
-            try
+            // What the worlds read but must not each compute: card worths are cached, and a cache filled on
+            // several threads at once would not be the same from one run to the next.
+            foreach (Faction each in StaticGameData.PlayableFactions)
+                if (FactionState.ForEnum(each) != null) ProjectionValuer.CardWorth(each);
+
+            void Search(int w) => results[w] = World(w, seed, cardIds, faction, built[w]);
+            if (Threads <= 1 || worlds == 1) for (int w = 0; w < worlds; w++) Search(w);
+            else
             {
-                BoardState world = Deal(faction, new Random(unchecked(seed + w * 7919)));
-                int replySeed = unchecked(seed * 31 + w);
-                double? pass = Play(world, -1, faction, replySeed, built);
-                if (pass == null) continue;
-                foreach (int cardId in cardIds)
-                    if (Play(world, cardId, faction, replySeed, built) is double value)
-                        gains[cardId] = (gains[cardId].Sum + value - pass.Value, gains[cardId].Count + 1);
+                try { Parallel.For(0, worlds, new ParallelOptions { MaxDegreeOfParallelism = Threads }, Search); }
+                catch (AggregateException e) { ExceptionDispatchInfo.Capture(e.InnerExceptions[0]).Throw(); }
             }
-            finally
-            {
-                StepChoice.Release(built);
-            }
+        }
+        finally
+        {
+            // Here, once every world is done: freeing a Godot object while another thread makes one crashes Godot.
+            foreach (List<StepOption> each in built) StepChoice.Release(each);
+        }
+
+        Dictionary<int, (double Sum, int Count)> gains = cardIds.ToDictionary(id => id, _ => (0.0, 0));
+        foreach (double?[] world in results)
+        {
+            if (world?[0] is not double pass) continue;
+            for (int i = 0; i < cardIds.Count; i++)
+                if (world[i + 1] is double value)
+                    gains[cardIds[i]] = (gains[cardIds[i]].Sum + value - pass, gains[cardIds[i]].Count + 1);
         }
 
         Dictionary<int, double> means = gains.Where(g => g.Value.Count > 0)
@@ -63,6 +84,18 @@ public static class PimcSearch
                 string.Join(", ", cardIds.Select(id => $"{CardState.ForId(id).CardName}=" +
                     (means.TryGetValue(id, out double m) ? m.ToString("0.##") : "?"))));
         return means;
+    }
+
+    /// <summary>World <paramref name="w"/>: its pass value first, then each card's value, null where it could not be played.</summary>
+    private static double?[] World(int w, int seed, IReadOnlyList<int> cardIds, Faction faction, List<StepOption> built)
+    {
+        BoardState world = Deal(faction, new Random(unchecked(seed + w * 7919)));
+        int replySeed = unchecked(seed * 31 + w);
+        double?[] values = new double?[cardIds.Count + 1];
+        values[0] = Play(world, -1, faction, replySeed, built);
+        if (values[0] == null) return values;
+        for (int i = 0; i < cardIds.Count; i++) values[i + 1] = Play(world, cardIds[i], faction, replySeed, built);
+        return values;
     }
 
     /// <summary>A fork of the live board with every other faction's hand redealt from its hand and deck.</summary>

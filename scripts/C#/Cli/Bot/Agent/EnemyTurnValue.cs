@@ -38,7 +38,10 @@ public static class EnemyTurnValue
     /// The faction measuring, while a measurement runs, else NONE. It knows its own team's hidden
     /// Responses even though the enemy whose plays are projected does not: see ReactionForecast.Candidates.
     /// </summary>
-    public static Faction MeasuringFor { get; private set; } = Faction.NONE;
+    public static Faction MeasuringFor { get => _measuringFor; private set => _measuringFor = value; }
+
+    // Per thread, so a measurement on one thread never changes how another thread's projections forecast. NONE is 0.
+    [ThreadStatic] private static Faction _measuringFor;
 
     /// <summary>Per card: the value of one enemy turn, split into its now part and its income per round.</summary>
     private static readonly Dictionary<int, (double Now, double PerRound)?> Measured = new();

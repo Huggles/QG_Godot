@@ -92,6 +92,9 @@ public static class SearchProfile
     private static double Us(long ticks, long count) => count == 0 ? 0 : ticks * 1_000_000.0 / Stopwatch.Frequency / count;
 
     /// <summary>The whole game's totals, and one line per prompt kind, most expensive first.</summary>
+    /// <summary>The process's peak working set: what a GC setting costs in memory.</summary>
+    private static long PeakMb() => Process.GetCurrentProcess().PeakWorkingSet64 / 1048576;
+
     public static void Emit(CliRenderer renderer)
     {
         if (!On) return;
@@ -105,10 +108,12 @@ public static class SearchProfile
             .Set("values", _values).Set("value_us", Math.Round(Us(_valueTicks, _values), 1))
             .Set("freed", _freed).Set("free_us", Math.Round(Us(_freeTicks, _freed), 2))
             .Set("gc", $"{GC.CollectionCount(0)}/{GC.CollectionCount(1)}/{GC.CollectionCount(2)}")
+            .Set("gc_server", System.Runtime.GCSettings.IsServerGC).Set("peak_mb", PeakMb())
             .Text($"PERF forks {_forks} @ {Us(_forkTicks, _forks):0.0}us | applies {_applies} ({_applyFails} failed) " +
                   $"mutate {Us(_mutateTicks, _applies):0.0}us + recalc {Us(_recalcTicks, _applies - _applyFails):0.0}us | " +
                   $"values {_values} @ {Us(_valueTicks, _values):0.0}us | freed {_freed} @ {Us(_freeTicks, _freed):0.00}us | " +
-                  $"~{stepsPerSec:0} fork+apply steps/s | gc0/1/2 {GC.CollectionCount(0)}/{GC.CollectionCount(1)}/{GC.CollectionCount(2)}"));
+                  $"~{stepsPerSec:0} fork+apply steps/s | gc0/1/2 {GC.CollectionCount(0)}/{GC.CollectionCount(1)}/{GC.CollectionCount(2)} " +
+                  $"{(System.Runtime.GCSettings.IsServerGC ? "server" : "workstation")} | peak {PeakMb()} MB"));
 
         lock (Gate)
             foreach ((string kind, Bucket b) in Decisions.OrderByDescending(kv => kv.Value.Ticks))
