@@ -377,6 +377,22 @@ public sealed class RandomInputProvider : IInputProvider
             Trace(spec, decision.Chosen, decision.Advice, decision.Agenda);
             if (decision.Without != null) TraceDifference(spec, decision.Chosen, decision.Advice, decision.Without, decision.Engine);
         }
+        LogSeatPick(spec, decision.Chosen, decision.Advice);
+    }
+
+    /// <summary>
+    /// For a seat with no trace (an AI seat in a GUI game): one log line per card play with the hand, each option's score
+    /// (every rule's, the search included) and the pick, so "why did the AI play that" can be read from godot.log.
+    /// </summary>
+    private void LogSeatPick(InputRequestSpec spec, List<CliOption> chosen, BotAdvice advice)
+    {
+        if (_trace != null || spec.Kind != "HandCardPlay") return;
+        FactionRecord piles = BoardState.Live.ForFaction(spec.Faction);
+        string hand = string.Join(", ", CardState.ForIds(piles.Hand.ToList()).Select(c => c.CardName));
+        string scores = string.Join(", ", advice.NonZeroScores().OrderByDescending(p => p.Value).Select(p => $"{p.Key}={p.Value:0.##}"));
+        string picked = chosen == null ? "pass" : string.Join(", ", chosen.Select(c => c.Label));
+        DebugUtilities.PrintPeer($"AI PICK {spec.Faction} round {GameFlow.Instance?.Round ?? 0}: played {picked} | hand [{hand}] | " +
+                                 $"scores [{scores}] | {advice.VetoCount} vetoed, deck {piles.Deck.Count}");
     }
 
     /// <summary>
