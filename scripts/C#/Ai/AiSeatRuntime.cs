@@ -31,10 +31,11 @@ public static class AiSeatRuntime
     /// deck running out (see ProjectionValuer). Measured in the sim at +14 and +16 points of win rate
     /// for the Allies on two deals (sim/lessons/2026-10-12-lookahead-and-unit-value.md), at about half
     /// again the thinking time. The multi-turn lookahead is left out: three to six times the time per
-    /// move, and no gain yet measured on top of these. bot_pimc (sampled worlds for the own card play,
-    /// about 0.5 s a play) is on to be tried at the table; its strength is not measured yet.
+    /// move, and no gain yet measured on top of these. The own card play is searched with bot_ismcts (a tree of
+    /// every faction's choices to our next turn, about 0.9 s a play), which takes over from bot_pimc; neither's
+    /// strength is measured yet, they were judged on example picks.
     /// </summary>
-    public static readonly string[] HardSwitches = { "bot_material", "bot_reach", "bot_card_value", "bot_scarcity", "bot_threat", "bot_pimc" };
+    public static readonly string[] HardSwitches = { "bot_material", "bot_reach", "bot_card_value", "bot_scarcity", "bot_threat", "bot_pimc", "bot_ismcts" };
 
     /// <summary>On at every difficulty: they price choices that were otherwise random (pool recalls, equal targets), not play strength.</summary>
     public static readonly string[] SeatSwitches = { "bot_fund_builds", "bot_tiebreak_nudges", "bot_delayed_cards" };
