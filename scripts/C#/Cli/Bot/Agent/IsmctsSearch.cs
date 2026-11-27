@@ -166,7 +166,7 @@ public static class IsmctsSearch
             if (!PimcSearch.FinishTurn(board, actor, lane.Built, out over)) break;
         }
 
-        double value = ProjectionValuer.Value(board, faction, Horizon(board, over), WithoutPlayed(prices, ownPlayed));
+        double value = ProjectionValuer.Value(board, faction, Horizon(board, over), ProjectionValuer.PricesAfterPlays(prices, ownPlayed, faction));
         lane.Low = Math.Min(lane.Low, value);
         lane.High = Math.Max(lane.High, value);
         FactionTeam ours = StaticGameData.FactionTeamForFaction(faction);
@@ -246,12 +246,5 @@ public static class IsmctsSearch
         GameFlow flow = GameFlow.Instance;
         if (over || flow == null) return 0;
         return Math.Max(flow.MaxRound - StaticGameData.RoundForTurn(board.GameTurn) + 1, 0);
-    }
-
-    /// <summary>The hand prices without the cards we played: a play spends one card, like the pass it is compared with.</summary>
-    private static IReadOnlyDictionary<int, double> WithoutPlayed(IReadOnlyDictionary<int, double> prices, HashSet<int> played)
-    {
-        if (prices == null || played.Count == 0) return prices;
-        return prices.Where(p => !played.Contains(p.Key)).ToDictionary(p => p.Key, p => p.Value);
     }
 }

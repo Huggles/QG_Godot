@@ -99,6 +99,24 @@ public static class ProjectionValuer
     }
 
     /// <summary>
+    /// <paramref name="prices"/> for a board on which <paramref name="faction"/> played <paramref name="played"/> from hand. With
+    /// <c>bot_play_cost</c> (none by default: it hoarded duplicate Builds) a card played for its effect costs what it tends to be worth
+    /// (<see cref="CardPotential"/>): a play must beat the card's usual worth, or the card waits for a better turn. A Status or
+    /// Response card, which goes on paying from the table, or an unmeasured card costs an average card, like any card spent.
+    /// </summary>
+    public static IReadOnlyDictionary<int, double> PricesAfterPlays(IReadOnlyDictionary<int, double> prices, IReadOnlyCollection<int> played,
+                                                                    Faction faction)
+    {
+        if (prices == null || played.Count == 0) return prices;
+        Dictionary<int, double> after = prices.Where(p => !played.Contains(p.Key)).ToDictionary(p => p.Key, p => p.Value);
+        if (!BotSides.Includes("bot_play_cost", "none", faction)) return after;
+        foreach (int id in played)
+            if (CardState.ForId(id)?.CardLogic is { IsStatus: false, IsResponse: false } && CardPotential.Of(id, faction) is double potential)
+                after[id] = potential;
+        return after;
+    }
+
+    /// <summary>
     /// The <paramref name="count"/> cards of <paramref name="faction"/>'s hand on a fork it would give up first, the
     /// cheapest by the last prices measured (a card with none at the average); null when its hand was never priced.
     /// Reads the cache only: safe on the threads a search runs on.
