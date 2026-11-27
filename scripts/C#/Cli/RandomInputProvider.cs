@@ -386,13 +386,33 @@ public sealed class RandomInputProvider : IInputProvider
     /// </summary>
     private void LogSeatPick(InputRequestSpec spec, List<CliOption> chosen, BotAdvice advice)
     {
-        if (_trace != null || spec.Kind != "HandCardPlay") return;
+        if (_trace != null) return;
+        if (spec.Kind != "HandCardPlay")
+        {
+            LogSeatChoice(spec, chosen, advice);
+            return;
+        }
         FactionRecord piles = BoardState.Live.ForFaction(spec.Faction);
         string hand = string.Join(", ", CardState.ForIds(piles.Hand.ToList()).Select(c => c.CardName));
         string scores = string.Join(", ", advice.NonZeroScores().OrderByDescending(p => p.Value).Select(p => $"{p.Key}={p.Value:0.##}"));
         string picked = chosen == null ? "pass" : string.Join(", ", chosen.Select(c => c.Label));
         DebugUtilities.PrintPeer($"AI PICK {spec.Faction} round {GameFlow.Instance?.Round ?? 0}: played {picked} | hand [{hand}] | " +
                                  $"scores [{scores}] | {advice.VetoCount} vetoed, deck {piles.Deck.Count}");
+    }
+
+    /// <summary>
+    /// Any other choice by such a seat (a build space, a battle target, discards, a reaction played): the card asking,
+    /// what was chosen and each option's score. A prompt with one option, or a reaction or optional discard passed, has
+    /// nothing to explain.
+    /// </summary>
+    private static void LogSeatChoice(InputRequestSpec spec, List<CliOption> chosen, BotAdvice advice)
+    {
+        if (spec.Options.Count + advice.VetoCount <= 1 || (chosen == null && spec.Kind is "ActivateCard" or "HandCardsDiscard")) return;
+        string origin = spec.OriginCardId >= 0 ? CardState.ForId(spec.OriginCardId)?.CardName ?? "?" : "-";
+        string scores = string.Join(", ", advice.NonZeroScores().OrderByDescending(p => p.Value).Select(p => $"{p.Key}={p.Value:0.##}"));
+        string picked = chosen == null ? "pass" : string.Join(", ", chosen.Select(c => c.Label));
+        DebugUtilities.PrintPeer($"AI CHOICE {spec.Faction} round {GameFlow.Instance?.Round ?? 0} {spec.Kind} [{origin}]: chose {picked} | " +
+                                 $"options [{string.Join(", ", spec.Options.Select(o => o.Label))}] | scores [{scores}] | {advice.VetoCount} vetoed");
     }
 
     /// <summary>
