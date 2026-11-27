@@ -16,6 +16,7 @@ using System.Threading.Tasks;
 ///
 /// <c>bot_pimc=all|none|AXIS|ALLIES</c>, none by default; <c>bot_pimc_worlds</c> (8) worlds per decision.
 /// <c>bot_pimc_turns=all|none|AXIS|ALLIES</c>, all by default: off, only the supply steps run and nothing is scored.
+/// With it, <c>bot_card_prices=all|none|AXIS|ALLIES</c>, all by default: each of our hand cards a world loses costs its own price.
 /// Its own seeded Random, never the decision stream: the same board always samples the same worlds.
 /// </summary>
 public static class PimcSearch
@@ -57,7 +58,8 @@ public static class PimcSearch
                 if (FactionState.ForEnum(each) != null) ProjectionValuer.CardWorth(each);
 
             bool turns = BotSides.Includes("bot_pimc_turns", "all", faction);
-            void Search(int w) => results[w] = World(w, seed, cardIds, faction, turns, built[w]);
+            IReadOnlyDictionary<int, double> prices = turns ? ProjectionValuer.HandPrices(faction) : null;
+            void Search(int w) => results[w] = World(w, seed, cardIds, faction, turns, prices, built[w]);
             if (Threads <= 1 || worlds == 1) for (int w = 0; w < worlds; w++) Search(w);
             else
             {
@@ -90,14 +92,14 @@ public static class PimcSearch
     }
 
     /// <summary>World <paramref name="w"/>: its pass value first, then each card's value, null where it could not be played.</summary>
-    private static double?[] World(int w, int seed, IReadOnlyList<int> cardIds, Faction faction, bool turns, List<StepOption> built)
+    private static double?[] World(int w, int seed, IReadOnlyList<int> cardIds, Faction faction, bool turns, IReadOnlyDictionary<int, double> prices, List<StepOption> built)
     {
         BoardState world = Deal(faction, new Random(unchecked(seed + w * 7919)));
         int replySeed = unchecked(seed * 31 + w);
         double?[] values = new double?[cardIds.Count + 1];
-        values[0] = Play(world, -1, faction, replySeed, turns, built);
+        values[0] = Play(world, -1, faction, replySeed, turns, prices, built);
         if (values[0] == null) return values;
-        for (int i = 0; i < cardIds.Count; i++) values[i + 1] = Play(world, cardIds[i], faction, replySeed, turns, built);
+        for (int i = 0; i < cardIds.Count; i++) values[i + 1] = Play(world, cardIds[i], faction, replySeed, turns, prices, built);
         return values;
     }
 
@@ -131,7 +133,7 @@ public static class PimcSearch
     /// faction until our next, valued for <paramref name="faction"/>. A card that leaves the hand is added back,
     /// as every play spends one. Null when the card cannot be played there.
     /// </summary>
-    private static double? Play(BoardState world, int cardId, Faction faction, int replySeed, bool turns, List<StepOption> built)
+    private static double? Play(BoardState world, int cardId, Faction faction, int replySeed, bool turns, IReadOnlyDictionary<int, double> prices, List<StepOption> built)
     {
         GameSituation start = GameSituation.Live.WithBoard(world.Fork());
         bool spends = false;
@@ -165,7 +167,7 @@ public static class PimcSearch
         }
         // Counted back in hand: every play spends one, and the valuer would charge it as a hand card lost.
         if (spends) board.ForFaction(faction).Hand.Add(cardId);
-        return ProjectionValuer.Value(board, faction, RoundsAfter);
+        return ProjectionValuer.Value(board, faction, RoundsAfter, prices);
     }
 
     /// <summary>
@@ -231,7 +233,7 @@ public static class PimcSearch
     }
 
     /// <summary>
-    /// The Discard step's cards: only those over the hand size, the latest taken. An optional discard is skipped, in
+    /// The Discard step's cards: only those over the hand size, the cheapest taken. An optional discard is skipped, in
     /// Total War too: its penalty falls alike on every play a world compares.
     /// </summary>
     private static TurnSimulator.StepChoices Discards(BoardState board, Faction faction)
@@ -239,7 +241,7 @@ public static class PimcSearch
         int count = StepRules.RequiredDiscards(board, faction);
         if (count == 0) return TurnSimulator.StepChoices.None;
         List<int> hand = board.ForFaction(faction).Hand;
-        return TurnSimulator.StepChoices.None with { Discards = hand.Skip(hand.Count - count).ToList() };
+        return TurnSimulator.StepChoices.None with { Discards = ProjectionValuer.CheapestHandCards(board, faction, count) ?? hand.Skip(hand.Count - count).ToList() };
     }
 
     /// <summary>

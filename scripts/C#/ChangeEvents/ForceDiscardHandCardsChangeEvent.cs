@@ -110,10 +110,17 @@ public partial class ForceDiscardHandCardsChangeEvent : ChangeEvent
     /// The chosen cards leave the hand. A fork asked before anyone chose — a projection — takes them
     /// off the front of the hand, the same fallback AutoDiscardOnAbort pays a released prompt with.
     /// </summary>
+    /// <summary>
+    /// The cards a bot's fork gives up when nobody chose (a projected Reallocate Resources): set by the bot to its
+    /// cheapest cards, as its live discard would pick. Null, or a null answer: the first cards in hand. Never live.
+    /// </summary>
+    public static System.Func<BoardState, Faction, int, List<int>> ForkChoice;
+
     public override void Mutate(BoardState board)
     {
         if (!SelectionResolved)
-            PreselectDiscards(board.ForFaction(TargetFaction).Hand.Take(NumberOfCards).ToList());
+            PreselectDiscards((board.IsLive ? null : ForkChoice?.Invoke(board, TargetFaction, NumberOfCards))
+                              ?? board.ForFaction(TargetFaction).Hand.Take(NumberOfCards).ToList());
         board.DiscardHandCards(TargetFaction, DiscardedCardIds);
     }
 

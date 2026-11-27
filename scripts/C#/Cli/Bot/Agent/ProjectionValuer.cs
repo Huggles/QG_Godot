@@ -22,6 +22,9 @@ using System.Runtime.CompilerServices;
 /// </summary>
 public static class ProjectionValuer
 {
+    // A projected hand discard gives up the cards this valuer prices lowest, as the bot's live discard does.
+    static ProjectionValuer() => ForceDiscardHandCardsChangeEvent.ForkChoice = CheapestHandCards;
+
     /// <summary>
     /// What one card in hand or deck is worth in VP. The one number here that is a guess rather than
     /// the scoring rule: without it every discard is free, and a card that pays two cards to battle
@@ -53,25 +56,57 @@ public static class ProjectionValuer
         if (Worth.TryGetValue(faction, out var known) && known.Stamp == stamp) return known.Worth;
 
         double worth;
+        Dictionary<int, double> prices = new();
         _pricing = true;
         try
         {
             List<int> hand = own.Hand.ToList();
-            double total = hand.Sum(id => Math.Max(ValueCard(id, faction) ?? 0, 0));
+            Dictionary<int, double?> values = hand.Distinct().ToDictionary(id => id, id => ValueCard(id, faction));
+            double total = hand.Sum(id => Math.Max(values[id] ?? 0, 0));
             worth = hand.Count == 0 ? CardValue : Math.Max(total / hand.Count, CardValue);
+            foreach ((int id, double? value) in values) prices[id] = Price(value, worth);
         }
         finally
         {
             _pricing = false;
         }
-        Worth[faction] = (stamp, worth);
+        Worth[faction] = (stamp, worth, prices);
         if (CliArgs.Verbose) DebugUtilities.PrintPeer($"CARDWORTH {faction} = {worth:0.##} over {own.Hand.Count} hand card(s)");
         return worth;
     }
 
+    /// <summary>
+    /// What giving up one hand card costs: its play value now, never less than an average card's. A card with
+    /// nothing to do this turn (a Build with no space, a Status paying later) keeps its potential for later turns.
+    /// </summary>
+    private static double Price(double? value, double worth) => Math.Max(value ?? worth, worth);
+
+    /// <summary>
+    /// Each card in <paramref name="faction"/>'s live hand priced by <see cref="Price"/>, for <c>bot_card_prices</c>;
+    /// null when cards are priced flat. Measured with <see cref="CardWorth"/>, so as cheap as it once that has run.
+    /// </summary>
+    public static IReadOnlyDictionary<int, double> HandPrices(Faction faction)
+    {
+        CardWorth(faction);
+        return BotSides.Includes("bot_card_prices", "all", faction) && Worth.TryGetValue(faction, out var known) ? known.Prices : null;
+    }
+
+    /// <summary>
+    /// The <paramref name="count"/> cards of <paramref name="faction"/>'s hand on a fork it would give up first, the
+    /// cheapest by the last prices measured (a card with none at the average); null when its hand was never priced.
+    /// Reads the cache only: safe on the threads a search runs on.
+    /// </summary>
+    public static List<int> CheapestHandCards(BoardState board, Faction faction, int count)
+    {
+        if (!Worth.TryGetValue(faction, out var known)) return null;
+        return board.ForFaction(faction).Hand
+            .OrderBy(id => known.Prices.TryGetValue(id, out double price) ? price : known.Worth)
+            .Take(count).ToList();
+    }
+
     // Per thread: one thread pricing a hand must not make another's valuations fall back to the flat price.
     [ThreadStatic] private static bool _pricing;
-    private static readonly ConcurrentDictionary<Faction, ((int, string, int) Stamp, double Worth)> Worth = new();
+    private static readonly ConcurrentDictionary<Faction, ((int, string, int) Stamp, double Worth, Dictionary<int, double> Prices)> Worth = new();
 
     /// <summary>Drop cached card worths, which depend on the valuation switches.</summary>
     public static void ForgetCaches()
@@ -97,15 +132,21 @@ public static class ProjectionValuer
     /// <see cref="Value(BoardState, Faction)"/> with income counted over <paramref name="horizon"/>
     /// rounds — fewer for a board reached on a later turn (see <see cref="TurnLookahead"/>).
     /// </summary>
-    public static double Value(BoardState board, Faction faction, int horizon)
+    public static double Value(BoardState board, Faction faction, int horizon) => Value(board, faction, horizon, null);
+
+    /// <summary>
+    /// With <paramref name="prices"/> (<see cref="HandPrices"/>), each of <paramref name="faction"/>'s own live hand
+    /// cards no longer in its hand costs its own price rather than an average card's.
+    /// </summary>
+    public static double Value(BoardState board, Faction faction, int horizon, IReadOnlyDictionary<int, double> prices)
     {
-        if (!SearchProfile.On) return ValueCore(board, faction, horizon);
+        if (!SearchProfile.On) return ValueCore(board, faction, horizon, prices);
         long start = SearchProfile.EnterValue();
-        try { return ValueCore(board, faction, horizon); }
+        try { return ValueCore(board, faction, horizon, prices); }
         finally { SearchProfile.ExitValue(start); }
     }
 
-    private static double ValueCore(BoardState board, Faction faction, int horizon)
+    private static double ValueCore(BoardState board, Faction faction, int horizon, IReadOnlyDictionary<int, double> prices)
     {
         FactionTeam team = StaticGameData.FactionTeamForFaction(faction);
         FactionTeam enemy = StaticGameData.OpponentFactionTeamForFaction(faction);
@@ -113,12 +154,14 @@ public static class ProjectionValuer
                           BotSides.Includes("bot_material", "none", faction) ? MaterialVp : 0,
                           BotSides.Includes("bot_reach", "none", faction) ? ReachWeight : 0,
                           BotSides.Includes("bot_scarcity", "none", faction),
-                          BotSides.Includes("bot_threat", "none", faction) ? ThreatRounds : 0);
+                          BotSides.Includes("bot_threat", "none", faction) ? ThreatRounds : 0,
+                          faction, prices);
         return TeamDelta(board, team, horizon, terms) - TeamDelta(board, enemy, horizon, terms);
     }
 
     /// <summary>Which optional terms a valuation counts, and at what weight; 0 leaves a term out.</summary>
-    private readonly record struct Terms(double Card, bool Status, double Material, double Reach, bool Scarcity, double Threat);
+    private readonly record struct Terms(double Card, bool Status, double Material, double Reach, bool Scarcity, double Threat,
+                                         Faction Own, IReadOnlyDictionary<int, double> Prices);
 
     /// <summary>Rounds of income a star an enemy can attack is expected to lose (<c>bot_threat_rounds</c>).</summary>
     public static double ThreatRounds => CliArgs.GetDouble("bot_threat_rounds", 2.0);
@@ -256,6 +299,10 @@ public static class ProjectionValuer
                 int allLost = now.Hand.Count + now.Deck.Count - mine.Hand.Count - mine.Deck.Count;
                 cards -= handLost;
                 deck += Math.Max(allLost - handLost, 0);
+                // Priced per card: each own card gone from the hand costs its price instead of the average already counted.
+                if (terms.Prices != null && member == terms.Own)
+                    foreach (int id in now.Hand)
+                        if (!mine.Hand.Contains(id) && terms.Prices.TryGetValue(id, out double price)) score -= price - terms.Card;
             }
             else cards += mine.Hand.Count - now.Hand.Count + mine.Deck.Count - now.Deck.Count;
             if (terms.Material != 0) units += Material(board, member) - Material(live, member);
