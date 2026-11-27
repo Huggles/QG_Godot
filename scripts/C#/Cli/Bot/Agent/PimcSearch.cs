@@ -163,7 +163,7 @@ public static class PimcSearch
             // A turn the fork cannot finish ends the line where it stands.
             if (!FinishTurn(board, next, built, out over)) break;
         }
-        // Counted back in hand, not as its worth: the Draw step refilled the hand, so the valuer charges a deck card for it.
+        // Counted back in hand: every play spends one, and the valuer would charge it as a hand card lost.
         if (spends) board.ForFaction(faction).Hand.Add(cardId);
         return ProjectionValuer.Value(board, faction, RoundsAfter);
     }
@@ -219,8 +219,13 @@ public static class PimcSearch
         over = false;
         if (FactionState.ForEnum(faction) != null)
             foreach (TurnStep step in AfterPlay)
+            {
+                int before = board.ForFaction(faction).Hand.Count;
                 if (!TurnSimulator.RunStep(board, step, faction, step == TurnStep.DISCARD ? Discards(board, faction) : TurnSimulator.StepChoices.None, built))
                     return false;
+                // The refill is noted for the valuer, which would otherwise see the hand cards lost this turn as kept.
+                if (step == TurnStep.DRAW) board.ForFaction(faction).StepDrawn += Math.Max(board.ForFaction(faction).Hand.Count - before, 0);
+            }
         over = TurnSimulator.GameEndReason(board) != null;
         return over || TurnSimulator.RunStep(board, TurnStep.END, faction, TurnSimulator.StepChoices.None, built);
     }

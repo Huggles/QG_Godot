@@ -371,6 +371,12 @@ public sealed class FactionRecord : BoardRecord
     /// </summary>
     public double ProjectedCharge;
 
+    /// <summary>
+    /// Cards a bot's simulated Draw steps moved from deck to hand on a fork: a refill, which must not hide the hand
+    /// cards lost before it (PimcSearch). Never set on the live board, and not part of any digest.
+    /// </summary>
+    public int StepDrawn;
+
     public FactionRecord()
     {
         Deck = new(); Hand = new(); Discarded = new(); Response = new(); Status = new();
@@ -380,6 +386,7 @@ public sealed class FactionRecord : BoardRecord
     {
         Score = source.Score;
         ProjectedCharge = source.ProjectedCharge;
+        StepDrawn = source.StepDrawn;
         Deck = new List<int>(source.Deck);
         Hand = new List<int>(source.Hand);
         Discarded = new List<int>(source.Discarded);

@@ -249,9 +249,10 @@ public static class ProjectionValuer
             score += mine.Score - now.Score - (mine.ProjectedCharge - now.ProjectedCharge);
             // With scarcity on, a hand card lost costs a play and a deck card lost DeckCardVp (a draw moves one
             // to the other and costs nothing); Shortfall adds the rest once the cards cannot last the game.
+            // A Draw step's refill only brings later cards forward: the hand cards lost before it still cost a play.
             if (terms.Scarcity)
             {
-                int handLost = Math.Max(now.Hand.Count - mine.Hand.Count, 0);
+                int handLost = Math.Max(now.Hand.Count - (mine.Hand.Count - mine.StepDrawn), 0);
                 int allLost = now.Hand.Count + now.Deck.Count - mine.Hand.Count - mine.Deck.Count;
                 cards -= handLost;
                 deck += Math.Max(allLost - handLost, 0);
