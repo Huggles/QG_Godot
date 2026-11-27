@@ -64,7 +64,7 @@ public static class ProjectionValuer
             Dictionary<int, double?> values = hand.Distinct().ToDictionary(id => id, id => ValueCard(id, faction));
             double total = hand.Sum(id => Math.Max(values[id] ?? 0, 0));
             worth = hand.Count == 0 ? CardValue : Math.Max(total / hand.Count, CardValue);
-            foreach ((int id, double? value) in values) prices[id] = Price(value, worth);
+            foreach ((int id, double? value) in values) prices[id] = Price(id, faction, value, worth);
         }
         finally
         {
@@ -76,10 +76,17 @@ public static class ProjectionValuer
     }
 
     /// <summary>
-    /// What giving up one hand card costs: its play value now, never less than an average card's. A card with
-    /// nothing to do this turn (a Build with no space, a Status paying later) keeps its potential for later turns.
+    /// What giving up one hand card costs: its play value now, never less than what it tends to be worth when played
+    /// later (<see cref="CardPotential"/>), or an average card's when that is unmeasured. A Status or Response card pays
+    /// when it fires, which its measured worth at play does not see, so it costs at least an average card.
     /// </summary>
-    private static double Price(double? value, double worth) => Math.Max(value ?? worth, worth);
+    private static double Price(int cardId, Faction faction, double? value, double worth)
+    {
+        CardLogic logic = CardState.ForId(cardId)?.CardLogic;
+        double potential = CardPotential.Of(cardId, faction) ?? worth;
+        if (logic != null && (logic.IsStatus || logic.IsResponse)) potential = Math.Max(potential, worth);
+        return Math.Max(value ?? worth, potential);
+    }
 
     /// <summary>
     /// Each card in <paramref name="faction"/>'s live hand priced by <see cref="Price"/>, for <c>bot_card_prices</c>;

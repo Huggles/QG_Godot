@@ -1,0 +1,582 @@
+{
+  "GERMANY": {
+    "Volksturm": {
+      "Mean": 29.23,
+      "Count": 1
+    },
+    "Land Battle": {
+      "Mean": 28.05,
+      "Count": 78
+    },
+    "Synthetic Fuel": {
+      "Mean": 25.62,
+      "Count": 8
+    },
+    "Forced Conscription": {
+      "Mean": 23.24,
+      "Count": 14
+    },
+    "Military Dictatorships in the Balkans": {
+      "Mean": 22.48,
+      "Count": 21
+    },
+    "Blitzkrieg": {
+      "Mean": 19.41,
+      "Count": 20
+    },
+    "Build Army": {
+      "Mean": 17.1,
+      "Count": 84
+    },
+    "The Autobahn": {
+      "Mean": 15.82,
+      "Count": 8
+    },
+    "Broad Front": {
+      "Mean": 14.18,
+      "Count": 9
+    },
+    "Conscription": {
+      "Mean": 9.64,
+      "Count": 10
+    },
+    "Build Navy": {
+      "Mean": 9.01,
+      "Count": 13
+    },
+    "Abundant Resources": {
+      "Mean": 6.96,
+      "Count": 7
+    },
+    "Swedish Iron Ore": {
+      "Mean": 5.67,
+      "Count": 11
+    },
+    "Sea Battle": {
+      "Mean": 4.77,
+      "Count": 15
+    },
+    "Submarines Prey on Unprotected Shipping": {
+      "Mean": 4.61,
+      "Count": 16
+    },
+    "V-Weapons": {
+      "Mean": 4.5,
+      "Count": 7
+    },
+    "Submarines Enforce Blockade": {
+      "Mean": 4.36,
+      "Count": 7
+    },
+    "Submarines of the Monsoon Group": {
+      "Mean": 4.14,
+      "Count": 20
+    },
+    "Plunder": {
+      "Mean": 3.64,
+      "Count": 9
+    },
+    "Wolf Packs": {
+      "Mean": 2.68,
+      "Count": 10
+    },
+    "Submarines Lead the Battle of the Atlantic": {
+      "Mean": 2.57,
+      "Count": 9
+    },
+    "Dive Bombers": {
+      "Mean": 2.15,
+      "Count": 3
+    },
+    "Submarines Raid Murmansk Convoy": {
+      "Mean": 1.26,
+      "Count": 3
+    },
+    "Jet Fighters": {
+      "Mean": 0.06,
+      "Count": 1
+    },
+    "Superior Planning": {
+      "Mean": 0,
+      "Count": 3
+    },
+    "Guns and Butter": {
+      "Mean": 0,
+      "Count": 1
+    },
+    "Bias for Action": {
+      "Mean": 0,
+      "Count": 1
+    }
+  },
+  "ITALY": {
+    "Italy Attacks Communists": {
+      "Mean": 38.49,
+      "Count": 4
+    },
+    "Italian East Africa": {
+      "Mean": 20.84,
+      "Count": 14
+    },
+    "Build Army": {
+      "Mean": 20.33,
+      "Count": 91
+    },
+    "Land Battle": {
+      "Mean": 18.91,
+      "Count": 63
+    },
+    "Mare Nostrum": {
+      "Mean": 13.79,
+      "Count": 24
+    },
+    "Balkan Resources": {
+      "Mean": 12.02,
+      "Count": 19
+    },
+    "Build Navy": {
+      "Mean": 10.8,
+      "Count": 68
+    },
+    "German Aid in Greece": {
+      "Mean": 9.77,
+      "Count": 23
+    },
+    "Impero Italiano": {
+      "Mean": 8.15,
+      "Count": 21
+    },
+    "Afrika Korps": {
+      "Mean": 7.34,
+      "Count": 22
+    },
+    "Sea Battle": {
+      "Mean": 6.68,
+      "Count": 22
+    },
+    "Anti-Communist Sentiment": {
+      "Mean": 6.55,
+      "Count": 8
+    },
+    "Plunder": {
+      "Mean": 3.08,
+      "Count": 10
+    },
+    "Decima Flottiglia MAS (Frogmen)": {
+      "Mean": 2.92,
+      "Count": 24
+    },
+    "Regia Marina Closes Shipping Lane": {
+      "Mean": 2.9,
+      "Count": 11
+    },
+    "Bravado": {
+      "Mean": 1.32,
+      "Count": 5
+    },
+    "Romanian Reinforcements": {
+      "Mean": 0.85,
+      "Count": 12
+    },
+    "Skilled Pilots": {
+      "Mean": 0.72,
+      "Count": 12
+    },
+    "German Reinforcement Counterattack": {
+      "Mean": 0.42,
+      "Count": 7
+    },
+    "Monte Cassino": {
+      "Mean": 0.31,
+      "Count": 6
+    },
+    "Division Azul": {
+      "Mean": 0,
+      "Count": 1
+    }
+  },
+  "JAPAN": {
+    "Land Battle": {
+      "Mean": 14.31,
+      "Count": 46
+    },
+    "Build Army": {
+      "Mean": 13.43,
+      "Count": 61
+    },
+    "Unimpeded Merchant Shipping": {
+      "Mean": 12.93,
+      "Count": 18
+    },
+    "Build Navy": {
+      "Mean": 8.5,
+      "Count": 88
+    },
+    "Greater East Asia Co Prosperity Sphere": {
+      "Mean": 6.64,
+      "Count": 13
+    },
+    "Imperial Designs": {
+      "Mean": 5.29,
+      "Count": 11
+    },
+    "Sea Battle": {
+      "Mean": 5.18,
+      "Count": 40
+    },
+    "Surprise Attack": {
+      "Mean": 3.5,
+      "Count": 16
+    },
+    "Submarines Support Pacific Islands": {
+      "Mean": 2.58,
+      "Count": 7
+    },
+    "China Offensive": {
+      "Mean": 1.97,
+      "Count": 14
+    },
+    "Forward Bases": {
+      "Mean": 1.23,
+      "Count": 7
+    },
+    "Indian Ocean Patrols": {
+      "Mean": 1.01,
+      "Count": 9
+    },
+    "Fall of Singapore": {
+      "Mean": 0.73,
+      "Count": 12
+    },
+    "Mobile Force": {
+      "Mean": 0.61,
+      "Count": 17
+    },
+    "Kwantung Army": {
+      "Mean": 0.41,
+      "Count": 12
+    },
+    "Truk": {
+      "Mean": 0.39,
+      "Count": 11
+    },
+    "Battleship Repair": {
+      "Mean": 0.34,
+      "Count": 18
+    },
+    "Kamikaze": {
+      "Mean": 0.16,
+      "Count": 17
+    },
+    "Banzai Charge": {
+      "Mean": 0.04,
+      "Count": 11
+    },
+    "Destroyer Transport": {
+      "Mean": 0,
+      "Count": 11
+    },
+    "Special Naval Landing Forces": {
+      "Mean": 0,
+      "Count": 13
+    }
+  },
+  "SOVIET": {
+    "Women Conscripts": {
+      "Mean": 81.04,
+      "Count": 19
+    },
+    "General Winter ": {
+      "Mean": 28.73,
+      "Count": 11
+    },
+    "Land Battle": {
+      "Mean": 22.49,
+      "Count": 77
+    },
+    "Mao Tse-tung": {
+      "Mean": 16.88,
+      "Count": 13
+    },
+    "Tito's Partisans": {
+      "Mean": 15.31,
+      "Count": 20
+    },
+    "Build Army": {
+      "Mean": 14.48,
+      "Count": 180
+    },
+    "Vasilevsky Takes Command in the Far East": {
+      "Mean": 13.84,
+      "Count": 12
+    },
+    "Shvernik's Evacuation Council": {
+      "Mean": 9.35,
+      "Count": 17
+    },
+    "Sea Battle": {
+      "Mean": 7.48,
+      "Count": 15
+    },
+    "Trans-Siberian Railroad": {
+      "Mean": 4.91,
+      "Count": 6
+    },
+    "Defense of the Motherland": {
+      "Mean": 4.64,
+      "Count": 11
+    },
+    "Stalingrad": {
+      "Mean": 4.62,
+      "Count": 2
+    },
+    "Guards": {
+      "Mean": 4.38,
+      "Count": 4
+    },
+    "Build Navy": {
+      "Mean": 4.35,
+      "Count": 12
+    },
+    "German-Soviet Treaty of Friendship, Cooperation, and Demarcation": {
+      "Mean": 3.74,
+      "Count": 14
+    },
+    "Scorched Earth": {
+      "Mean": 3.24,
+      "Count": 7
+    },
+    "Stavka Forms Artillery Corps": {
+      "Mean": 3.04,
+      "Count": 2
+    },
+    "Moscow": {
+      "Mean": 2.53,
+      "Count": 5
+    },
+    "Leningrad": {
+      "Mean": 0.21,
+      "Count": 1
+    },
+    "Frontal Assault": {
+      "Mean": 0.06,
+      "Count": 1
+    },
+    "Rasputitsa": {
+      "Mean": 0,
+      "Count": 4
+    }
+  },
+  "UNITED_KINGDOM": {
+    "Increased Commonwealth Support": {
+      "Mean": 32.27,
+      "Count": 23
+    },
+    "Lord Linlithgow Declares India to Be at War": {
+      "Mean": 26.42,
+      "Count": 19
+    },
+    "Australia Forms the Directorate of Manpower": {
+      "Mean": 22.79,
+      "Count": 12
+    },
+    "Build Army": {
+      "Mean": 18.38,
+      "Count": 51
+    },
+    "Ledo and Burma Roads": {
+      "Mean": 16.98,
+      "Count": 8
+    },
+    "Land Battle": {
+      "Mean": 16.48,
+      "Count": 45
+    },
+    "Singapore Fortified": {
+      "Mean": 10.46,
+      "Count": 6
+    },
+    "King Peter Enthroned in Yugoslavia": {
+      "Mean": 10.14,
+      "Count": 9
+    },
+    "Sea Battle": {
+      "Mean": 9.89,
+      "Count": 44
+    },
+    "Mackenzie King Drafts the National Resources Mobilization Act": {
+      "Mean": 5.53,
+      "Count": 14
+    },
+    "Build Navy": {
+      "Mean": 5.25,
+      "Count": 65
+    },
+    "Free France": {
+      "Mean": 4.13,
+      "Count": 6
+    },
+    "Bomber Command": {
+      "Mean": 3.5,
+      "Count": 25
+    },
+    "Dutch East Indies": {
+      "Mean": 3.45,
+      "Count": 6
+    },
+    "Rationing": {
+      "Mean": 2.94,
+      "Count": 22
+    },
+    "General Smuts Strengthens Ties to UK": {
+      "Mean": 1.28,
+      "Count": 11
+    },
+    "ASW Tactics": {
+      "Mean": 0.74,
+      "Count": 8
+    },
+    "Destroyers": {
+      "Mean": 0.74,
+      "Count": 7
+    },
+    "Resistance": {
+      "Mean": 0.69,
+      "Count": 2
+    },
+    "Defensive Posture": {
+      "Mean": 0.54,
+      "Count": 6
+    },
+    "Loyal to the Crown": {
+      "Mean": 0.54,
+      "Count": 2
+    },
+    "RAF": {
+      "Mean": 0.53,
+      "Count": 4
+    },
+    "Enigma Code Cracked": {
+      "Mean": 0,
+      "Count": 7
+    },
+    "Malta Submarines": {
+      "Mean": 0,
+      "Count": 4
+    },
+    "The Royal Navy": {
+      "Mean": 0,
+      "Count": 1
+    }
+  },
+  "UNITED_STATES": {
+    "Patton Advances": {
+      "Mean": 38.4,
+      "Count": 2
+    },
+    "Free French Allies": {
+      "Mean": 21.07,
+      "Count": 14
+    },
+    "Murmansk Convoy": {
+      "Mean": 17.1,
+      "Count": 22
+    },
+    "Arsenal of Democracy": {
+      "Mean": 16.87,
+      "Count": 24
+    },
+    "Rosie the Riveter": {
+      "Mean": 15.69,
+      "Count": 22
+    },
+    "Build Army": {
+      "Mean": 10.31,
+      "Count": 76
+    },
+    "Firestorm Bombing": {
+      "Mean": 8.89,
+      "Count": 4
+    },
+    "American Volunteer Group Expands": {
+      "Mean": 7.81,
+      "Count": 9
+    },
+    "Land Battle": {
+      "Mean": 7.45,
+      "Count": 18
+    },
+    "Sea Battle": {
+      "Mean": 5.57,
+      "Count": 23
+    },
+    "B-29 Superfortress": {
+      "Mean": 5.11,
+      "Count": 4
+    },
+    "SBD Dauntless": {
+      "Mean": 4.88,
+      "Count": 6
+    },
+    "Fleet Deployed to Pearl Harbor": {
+      "Mean": 4.49,
+      "Count": 15
+    },
+    "B-26 Marauder": {
+      "Mean": 4.34,
+      "Count": 18
+    },
+    "B-24 Liberator": {
+      "Mean": 3.86,
+      "Count": 2
+    },
+    "Guadalcanal": {
+      "Mean": 3.4,
+      "Count": 12
+    },
+    "Theater Shift": {
+      "Mean": 2.76,
+      "Count": 11
+    },
+    "Build Navy": {
+      "Mean": 2.28,
+      "Count": 63
+    },
+    "Superior Shipyards": {
+      "Mean": 2.23,
+      "Count": 8
+    },
+    "Flying Fortresse": {
+      "Mean": 1.98,
+      "Count": 17
+    },
+    "Radar": {
+      "Mean": 0.84,
+      "Count": 6
+    },
+    "Wartime Production": {
+      "Mean": 0.7,
+      "Count": 7
+    },
+    "Operation Magic": {
+      "Mean": 0,
+      "Count": 5
+    },
+    "Flexible Resources": {
+      "Mean": 0,
+      "Count": 7
+    },
+    "Amphibious Landings": {
+      "Mean": 0,
+      "Count": 8
+    },
+    "Lend Lease": {
+      "Mean": 0,
+      "Count": 7
+    },
+    "Aircraft Carriers": {
+      "Mean": 0,
+      "Count": 7
+    }
+  }
+}
