@@ -107,7 +107,7 @@ public static class PimcSearch
     /// A fork of the live board with every other faction's hand redealt from its hand and deck, and our own
     /// deck shuffled: a draw takes the deck's top, which no player knows.
     /// </summary>
-    private static BoardState Deal(Faction faction, Random rng)
+    internal static BoardState Deal(Faction faction, Random rng)
     {
         BoardState world = BoardState.Live.Fork();
         foreach (Faction other in StaticGameData.PlayableFactions)
@@ -216,7 +216,7 @@ public static class PimcSearch
     /// next turn, or <paramref name="over"/> when the game ends with it. The Total War Air step is left out: its
     /// choices are a player's. False when the fork refuses a step.
     /// </summary>
-    private static bool FinishTurn(BoardState board, Faction faction, List<StepOption> built, out bool over)
+    internal static bool FinishTurn(BoardState board, Faction faction, List<StepOption> built, out bool over)
     {
         over = false;
         if (FactionState.ForEnum(faction) != null)
@@ -279,7 +279,7 @@ public static class PimcSearch
     }
 
     /// <summary>A seed fixed by the board as the faction sees it, so a decision always samples the same worlds.</summary>
-    private static int Seed(Faction faction)
+    internal static int Seed(Faction faction)
     {
         BoardState live = BoardState.Live;
         int seed = unchecked(live.GameTurn * 1_000_003 + (int)faction * 7919);

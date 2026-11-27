@@ -53,14 +53,14 @@ public sealed class PreferValuableCardRule : IBotLateRule
             else if (values[i].Value + later[i] != 0) sink.Score(i, values[i].Value + later[i]);
         }
 
-        if (decision.Spec.Kind == "HandCardPlay" && PimcSearch.Applies(decision.Faction))
+        if (decision.Spec.Kind == "HandCardPlay" && (PimcSearch.Applies(decision.Faction) || IsmctsSearch.Applies(decision.Faction)))
             decision.Scratch[ScratchKey] = (values, later);
     }
 
     private const string ScratchKey = "prefer_valuable_card.values";
 
     /// <summary>
-    /// Sampled worlds (<see cref="PimcSearch"/>) for the <see cref="PimcSearch.Top"/> best cards no rule vetoed, by play
+    /// Sampled worlds (<see cref="PimcSearch"/>, or the tree of <see cref="IsmctsSearch"/>) for the <see cref="PimcSearch.Top"/> best cards no rule vetoed, by play
     /// plus delayed value: each one's play value becomes the search's. The rest are pruned — their totals held
     /// just under the weakest searched card's, so the choice never goes to a card the search did not look at.
     /// </summary>
@@ -75,7 +75,9 @@ public sealed class PreferValuableCardRule : IBotLateRule
             .Take(PimcSearch.Top).ToList();
         if (top.Count < 2) return;
 
-        Dictionary<int, double> searched = PimcSearch.Values(top.Select(i => decision.Options[i].Id).ToList(), decision.Faction);
+        bool tree = IsmctsSearch.Applies(decision.Faction);
+        List<int> ids = top.Select(i => decision.Options[i].Id).ToList();
+        Dictionary<int, double> searched = tree ? IsmctsSearch.Values(ids, decision.Faction) : PimcSearch.Values(ids, decision.Faction);
         List<int> found = top.Where(i => searched.ContainsKey(decision.Options[i].Id)).ToList();
         if (found.Count == 0) return;
 
@@ -87,7 +89,7 @@ public sealed class PreferValuableCardRule : IBotLateRule
                 advice.Score(i, floor - values[i].Value - later[i]);
 
         if (CliArgs.Verbose)
-            DebugUtilities.PrintPeer($"PIMC RANK {decision.Faction}: " + string.Join(", ", found
+            DebugUtilities.PrintPeer($"{(tree ? "ISMCTS" : "PIMC")} RANK {decision.Faction}: " + string.Join(", ", found
                 .Select(i => (i, total: searched[decision.Options[i].Id] + later[i]))
                 .OrderByDescending(p => p.total)
                 .Select(p => $"{decision.Options[p.i].Label}={p.total:0.##}" + (later[p.i] != 0 ? $" (later {later[p.i]:0.##})" : ""))));

@@ -1,0 +1,257 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Runtime.ExceptionServices;
+using System.Threading.Tasks;
+
+/// <summary>
+/// Search phase 3, single-observer ISMCTS: a tree of card choices, ours at the root and every faction's after it, searched
+/// over a fresh deal of the hidden cards each pass (<see cref="PimcSearch.Deal"/>). Below each root choice a pass walks
+/// down choosing only what is legal in its deal (UCB over availability counts), adds one new choice where gradual
+/// widening allows, plays on with one random cheap card a turn, and scores the board <see cref="Depth"/> turns on. Each
+/// turn's steps run with <see cref="TurnSimulator"/>; a card is played with its greedy targets, a pass pays its discard.
+///
+/// Each faction picks for its own team: an enemy minimises our value, a teammate maximises it. Every root choice is
+/// searched over the same deals and dice (a lane), as PIMC compares its cards: by different deals, the luck of the deal
+/// swamped the choice. Lanes share nothing, so the number of threads never changes a pick.
+/// <c>bot_ismcts=all|none|AXIS|ALLIES</c>, none by default; it replaces <see cref="PimcSearch"/> where both apply.
+/// </summary>
+public static class IsmctsSearch
+{
+    /// <summary>Passes through each root choice's subtree, per tree (<c>bot_ismcts_iterations</c>).</summary>
+    public static int Iterations => Math.Max(CliArgs.GetInt("bot_ismcts_iterations", 24), 1);
+
+    /// <summary>Trees, each its own run of deals, merged at the root (<c>bot_ismcts_trees</c>).</summary>
+    public static int Trees => Math.Max(CliArgs.GetInt("bot_ismcts_trees", 2), 1);
+
+    /// <summary>Faction turns played before a board is scored, ours first (<c>bot_ismcts_depth</c>): 7 reaches our next turn.</summary>
+    public static int Depth => Math.Max(CliArgs.GetInt("bot_ismcts_depth", 7), 1);
+
+    /// <summary>UCB exploration, in units of the spread of the values seen (<c>bot_ismcts_c</c>).</summary>
+    public static double Exploration => CliArgs.GetDouble("bot_ismcts_c", 0.7);
+
+    /// <summary>Gradual widening below the root: a node with n passes may hold 1 + w·√n choices (<c>bot_ismcts_widen</c>).</summary>
+    public static double Widen => CliArgs.GetDouble("bot_ismcts_widen", 1.0);
+
+    private const int Pass = -1;
+
+    /// <summary>Whether <paramref name="faction"/> searches its play with the tree right now: its own play step only.</summary>
+    public static bool Applies(Faction faction)
+    {
+        if (!BotSides.Includes("bot_ismcts", "none", faction)) return false;
+        BoardState live = BoardState.Live;
+        return live.CurrentFaction == faction && live.TurnStep == TurnStep.PLAY_CARD && GameSituation.Live.ReactionDepth == 0;
+    }
+
+    /// <summary>One choice: the card played (or <see cref="Pass"/>) by <see cref="Actor"/>, and what the passes through it scored for its team.</summary>
+    private sealed class Node
+    {
+        public readonly int Action;
+        public readonly Faction Actor;
+        public int Visits, Available;
+        public double Total;
+        public readonly List<Node> Children = new();
+
+        public Node(int action, Faction actor) { Action = action; Actor = actor; }
+    }
+
+    /// <summary>
+    /// One root choice searched in one tree: the choice played first, every faction's choices below it. A lane replays its
+    /// tree's deals and dice, the same for every root choice, so their means differ by the choice and not the luck.
+    /// </summary>
+    private sealed class Lane
+    {
+        public Node Top;
+        public int Seed;
+        public double Low = double.PositiveInfinity, High = double.NegativeInfinity;
+        public readonly List<StepOption> Built = new();
+        public double Spread => High > Low ? High - Low : 1;
+    }
+
+    /// <summary>Each card's mean gain over passing, merged over the trees; a card no pass could play is left out.</summary>
+    public static Dictionary<int, double> Values(IReadOnlyList<int> cardIds, Faction faction)
+    {
+        Stopwatch clock = Stopwatch.StartNew();
+        List<int> rootActions = cardIds.Prepend(Pass).ToList();
+        int seed = PimcSearch.Seed(faction);
+        Lane[] lanes = new Lane[Trees * rootActions.Count];
+        for (int l = 0; l < lanes.Length; l++)
+            lanes[l] = new Lane { Top = new Node(rootActions[l % rootActions.Count], faction), Seed = unchecked(seed * 17 + l / rootActions.Count * 104729) };
+
+        try
+        {
+            // Filled here, once: a cache filled on several threads would not be the same from one run to the next.
+            foreach (Faction each in StaticGameData.PlayableFactions)
+                if (FactionState.ForEnum(each) != null) ProjectionValuer.CardWorth(each);
+            IReadOnlyDictionary<int, double> prices = ProjectionValuer.HandPrices(faction);
+
+            // Lanes share nothing they write, so they run side by side in any order.
+            void Search(int l)
+            {
+                for (int i = 0; i < Iterations; i++) Iterate(lanes[l], i, faction, prices);
+            }
+            if (PimcSearch.Threads <= 1) for (int l = 0; l < lanes.Length; l++) Search(l);
+            else
+            {
+                try { Parallel.For(0, lanes.Length, new ParallelOptions { MaxDegreeOfParallelism = PimcSearch.Threads }, Search); }
+                catch (AggregateException e) { ExceptionDispatchInfo.Capture(e.InnerExceptions[0]).Throw(); }
+            }
+        }
+        finally
+        {
+            // Here, once every lane is done: freeing a Godot object while another thread makes one crashes Godot.
+            foreach (Lane lane in lanes) StepChoice.Release(lane.Built);
+        }
+
+        Dictionary<int, (double Total, int Visits)> merged = new();
+        foreach (Lane lane in lanes)
+        {
+            merged.TryGetValue(lane.Top.Action, out var sum);
+            merged[lane.Top.Action] = (sum.Total + lane.Top.Total, sum.Visits + lane.Top.Visits);
+        }
+        Dictionary<int, double> gains = new();
+        if (merged.TryGetValue(Pass, out var pass) && pass.Visits > 0)
+            foreach (int id in cardIds)
+                if (merged.TryGetValue(id, out var arm) && arm.Visits > 0) gains[id] = arm.Total / arm.Visits - pass.Total / pass.Visits;
+
+        if (CliArgs.Verbose)
+            DebugUtilities.PrintPeer($"ISMCTS {faction} {Trees}x{Iterations} passes, depth {Depth}, {cardIds.Count} cards in {clock.ElapsedMilliseconds} ms: " +
+                string.Join(", ", cardIds.Select(id => $"{CardState.ForId(id).CardName}=" + (gains.TryGetValue(id, out double g) ? g.ToString("0.##") : "?"))));
+        return gains;
+    }
+
+    /// <summary>
+    /// Pass <paramref name="i"/> through <paramref name="lane"/>: deal, play its root choice, walk down choosing what is legal
+    /// in the deal, add one new choice, play on at random to <see cref="Depth"/>, and back the score up the path.
+    /// </summary>
+    private static void Iterate(Lane lane, int i, Faction faction, IReadOnlyDictionary<int, double> prices)
+    {
+        BoardState board = PimcSearch.Deal(faction, new Random(unchecked(lane.Seed * 31 + i)));
+        Random rng = new(unchecked(lane.Seed * 131 + i * 7));
+        List<Node> path = new() { lane.Top };
+        Node node = lane.Top;
+        bool inTree = true, over = false;
+        HashSet<int> ownPlayed = new();
+
+        for (int turn = 0; turn < Depth && !over; turn++)
+        {
+            Faction actor = board.CurrentFaction;
+            if (turn > 0 && FactionState.ForEnum(actor) != null
+                && (!TurnSimulator.RunStep(board, TurnStep.START, actor, TurnSimulator.StepChoices.None, lane.Built)
+                    || !TurnSimulator.RunStep(board, TurnStep.PLAY_CARD, actor, TurnSimulator.StepChoices.None, lane.Built))) break;
+
+            if (FactionState.ForEnum(actor) != null)
+            {
+                GameSituation situation = turn == 0 ? GameSituation.Live.WithBoard(board) : GameSituation.NewTurnOn(board);
+                int action;
+                if (turn == 0) action = lane.Top.Action;
+                else
+                {
+                    List<int> legal = Legal(situation, actor);
+                    if (inTree)
+                    {
+                        (node, bool added) = Select(lane, node, legal, actor, rng);
+                        path.Add(node);
+                        inTree = !added;
+                        action = node.Action;
+                    }
+                    else action = legal.Count > 1 ? legal[1 + rng.Next(legal.Count - 1)] : Pass;
+                }
+
+                bool fromHand = action != Pass && board.ForFaction(actor).Hand.Contains(action);
+                board = Act(board, situation, actor, action, lane.Built);
+                if (actor == faction && fromHand) ownPlayed.Add(action);
+            }
+            if (!PimcSearch.FinishTurn(board, actor, lane.Built, out over)) break;
+        }
+
+        double value = ProjectionValuer.Value(board, faction, Horizon(board, over), WithoutPlayed(prices, ownPlayed));
+        lane.Low = Math.Min(lane.Low, value);
+        lane.High = Math.Max(lane.High, value);
+        FactionTeam ours = StaticGameData.FactionTeamForFaction(faction);
+        foreach (Node visited in path)
+        {
+            visited.Visits++;
+            visited.Total += StaticGameData.FactionTeamForFaction(visited.Actor) == ours ? value : -value;
+        }
+    }
+
+    /// <summary>
+    /// The child of <paramref name="node"/> this pass takes: a new choice while widening allows one (at random, pass last),
+    /// else the best by UCB among the choices legal in this deal. True when added.
+    /// </summary>
+    private static (Node Child, bool Added) Select(Lane lane, Node node, List<int> legal, Faction actor, Random rng)
+    {
+        List<Node> available = new();
+        foreach (Node child in node.Children)
+            if (legal.Contains(child.Action)) { child.Available++; available.Add(child); }
+
+        int allowed = 1 + (int)(Widen * Math.Sqrt(node.Visits));
+        List<int> untried = legal.Where(a => node.Children.All(c => c.Action != a)).ToList();
+        if (untried.Count > 0 && available.Count < allowed)
+        {
+            List<int> cards = untried.Where(a => a != Pass).ToList();
+            int action = cards.Count > 0 ? cards[rng.Next(cards.Count)] : Pass;
+            Node added = new(action, actor) { Available = 1 };
+            node.Children.Add(added);
+            return (added, true);
+        }
+
+        double scale = Exploration * lane.Spread;
+        Node best = available[0];
+        double bestScore = double.NegativeInfinity;
+        foreach (Node child in available)
+        {
+            double score = child.Visits == 0 ? double.PositiveInfinity
+                : child.Total / child.Visits + scale * Math.Sqrt(Math.Log(child.Available) / child.Visits);
+            if (score > bestScore) { bestScore = score; best = child; }
+        }
+        return (best, false);
+    }
+
+    /// <summary>Pass first, then the cards <paramref name="actor"/> could play or activate in <paramref name="situation"/>.</summary>
+    private static List<int> Legal(GameSituation situation, Faction actor)
+    {
+        FactionRecord piles = situation.Board.ForFaction(actor);
+        List<int> legal = new() { Pass };
+        foreach (CardState card in CardState.ForIds(piles.Hand.Concat(piles.Status).Concat(piles.Response).ToList()))
+            if (card.CardLogic != null && card.CardLogic.CanBeActivated(situation)) legal.Add(card.Id);
+        return legal;
+    }
+
+    /// <summary>
+    /// <paramref name="action"/> played by <paramref name="actor"/>: a card with its greedy targets, on a fork, or a pass, which
+    /// costs a hand card (a VP with none) as the live play step charges it. A card that cannot be projected is a pass.
+    /// </summary>
+    private static BoardState Act(BoardState board, GameSituation situation, Faction actor, int action, List<StepOption> built)
+    {
+        if (action != Pass)
+        {
+            GameSituation played = ProjectionValuer.ProjectCard(action, situation.WithBoard(board.Fork()), actor, true, built);
+            if (played != null) return played.Board;
+        }
+
+        ChangeEvent penalty = board.ForFaction(actor).Hand.Count > 0
+            ? new ForceDiscardHandCardsChangeEvent(actor, actor, 1) { IsTrigger = false }
+            : new ScorePointsChangeEvent(new VPEntry(-1, "took no play action with no cards in hand"), actor) { IsTrigger = false };
+        built.Add(new StepOption(null, penalty));
+        board.Apply(penalty, GameSituation.NewTurnOn(board), cardTags: false);
+        return board;
+    }
+
+    /// <summary>Rounds of income left after the scored board: none once the game is over, else from the round of the turn it stands at.</summary>
+    private static int Horizon(BoardState board, bool over)
+    {
+        GameFlow flow = GameFlow.Instance;
+        if (over || flow == null) return 0;
+        return Math.Max(flow.MaxRound - StaticGameData.RoundForTurn(board.GameTurn) + 1, 0);
+    }
+
+    /// <summary>The hand prices without the cards we played: a play spends one card, like the pass it is compared with.</summary>
+    private static IReadOnlyDictionary<int, double> WithoutPlayed(IReadOnlyDictionary<int, double> prices, HashSet<int> played)
+    {
+        if (prices == null || played.Count == 0) return prices;
+        return prices.Where(p => !played.Contains(p.Key)).ToDictionary(p => p.Key, p => p.Value);
+    }
+}
