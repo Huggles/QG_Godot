@@ -123,8 +123,36 @@ public partial class DebugOverlay : PanelContainer
         _detailsToggle.Pressed += OnDetailsTogglePressed;
         vbox.AddChild(_detailsToggle);
 
+        // The bots' traits, changeable mid-game; a developer tool, so never in a production build.
+        if (!GameContext.IsProductionBuild)
+        {
+            _traitsToggle = new Button { Text = "Bot traits ▼" };
+            _traitsToggle.AddThemeFontSizeOverride("font_size", 11);
+            _traitsToggle.Pressed += OnTraitsTogglePressed;
+            vbox.AddChild(_traitsToggle);
+        }
 
     }
+
+    private Button _traitsToggle;
+    private BotTraitsPanel _traitsPanel;
+
+    /// <summary>Opens or closes the bot traits panel, made on first use beside this overlay.</summary>
+    private void OnTraitsTogglePressed()
+    {
+        if (_traitsPanel == null)
+        {
+            _traitsPanel = new BotTraitsPanel { Visible = false };
+            GetParent().AddChild(_traitsPanel);
+        }
+        _traitsPanel.Visible = !_traitsPanel.Visible;
+        // Deferred: the panel has its size only once laid out.
+        if (_traitsPanel.Visible) Callable.From(PlaceTraitsPanel).CallDeferred();
+        _traitsToggle.Text = _traitsPanel.Visible ? "Bot traits ▲" : "Bot traits ▼";
+    }
+
+    private void PlaceTraitsPanel() =>
+        _traitsPanel.GlobalPosition = new Vector2(Mathf.Max(GlobalPosition.X - _traitsPanel.Size.X - 8, 8), GlobalPosition.Y);
 
     private void OnDetailsTogglePressed()
     {

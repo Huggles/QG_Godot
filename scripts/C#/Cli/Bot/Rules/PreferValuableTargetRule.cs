@@ -75,6 +75,9 @@ public sealed class PreferValuableTargetRule : IBotRule
                 .GroupBy(o => o.Target.Value)
                 .ToDictionary(g => g.Key, g => g.First().Event);
 
+            double?[] values = new double?[decision.Options.Count];
+            bool[] focused = new bool[decision.Options.Count];
+            Faction focus = BotTraits.FocusEnemy(decision.Faction);
             for (int i = 0; i < decision.Options.Count; i++)
             {
                 CliOption option = decision.Options[i];
@@ -88,9 +91,20 @@ public sealed class PreferValuableTargetRule : IBotRule
                 if (kind == null) continue;
                 if (!byTarget.TryGetValue(new TargetRef(kind.Value, option.Id), out ChangeEvent outcome)) { sink.Unvalued(i); continue; }
 
-                double? value = ProjectionValuer.ValueOf(outcome, decision.Faction);
-                if (value == null) sink.Unvalued(i);
-                else if (value.Value != 0) sink.Score(i, value.Value);
+                values[i] = ProjectionValuer.ValueOf(outcome, decision.Faction);
+                if (values[i] == null) sink.Unvalued(i);
+                focused[i] = Hits(outcome, focus);
+            }
+
+            // Focus (BotTraits): a battle or removal on the faction's chosen enemy, tilted on the options' 1-10 scale.
+            List<double> known = values.Where(v => v != null).Select(v => v.Value).ToList();
+            double tilt = !BotTraits.Applies(decision.Faction) || known.Count == 0 ? 0
+                : (BotTraits.Get(decision.Faction, BotTrait.Focus) - BotTraits.Neutral) * BotTraits.Weight * System.Math.Max(known.Max() - known.Min(), 1) / 9;
+            for (int i = 0; i < values.Length; i++)
+            {
+                if (values[i] == null) continue;
+                double value = values[i].Value + (focused[i] ? tilt : 0);
+                if (value != 0) sink.Score(i, value);
             }
         }
         finally
@@ -98,4 +112,12 @@ public sealed class PreferValuableTargetRule : IBotRule
             StepChoice.Release(outcomes);
         }
     }
+
+    /// <summary>Whether <paramref name="outcome"/> battles or removes a piece of <paramref name="enemy"/>.</summary>
+    private static bool Hits(ChangeEvent outcome, Faction enemy) => outcome switch
+    {
+        BattleUnitChangeEvent battle => battle.UnitState?.Faction == enemy,
+        RemoveUnitChangeEvent removal => UnitState.ForId(removal.UnitId)?.Faction == enemy,
+        _ => false,
+    };
 }

@@ -61,8 +61,9 @@ public sealed class PreferValuableCardRule : IBotLateRule
 
     /// <summary>
     /// Sampled worlds (<see cref="PimcSearch"/>, or the tree of <see cref="IsmctsSearch"/>) for the <see cref="PimcSearch.Top"/> best cards no rule vetoed, by play
-    /// plus delayed value: each one's play value becomes the search's. The rest are pruned — their totals held
-    /// just under the weakest searched card's, so the choice never goes to a card the search did not look at.
+    /// plus delayed value: each one's play value becomes the search's, tilted by the faction's traits (BotTraits). The rest
+    /// are pruned — their totals held just under the weakest searched card's, so the choice never goes to a card the search
+    /// did not look at.
     /// </summary>
     public void ApplyLate(BotDecision decision, BotAdvice advice)
     {
@@ -81,17 +82,24 @@ public sealed class PreferValuableCardRule : IBotLateRule
         List<int> found = top.Where(i => searched.ContainsKey(decision.Options[i].Id)).ToList();
         if (found.Count == 0) return;
 
+        // The faction's traits (BotTraits) in points of the searched cards' 1-10 scale, turned back into VP.
+        double low = found.Min(i => searched[decision.Options[i].Id] + later[i]);
+        double high = found.Max(i => searched[decision.Options[i].Id] + later[i]);
+        double point = Math.Max(high - low, 1) / 9;
+        Dictionary<int, double> trait = found.ToDictionary(i => i, i => BotTraits.Bonus(decision.Options[i].Id, decision.Faction) * point);
+
         // Written as differences on top of what Apply scored, so this rule's total is the new value.
-        foreach (int i in found) advice.Score(i, searched[decision.Options[i].Id] - values[i].Value);
-        double floor = found.Min(i => searched[decision.Options[i].Id] + later[i]) - 0.01;
+        foreach (int i in found) advice.Score(i, searched[decision.Options[i].Id] + trait[i] - values[i].Value);
+        double floor = found.Min(i => searched[decision.Options[i].Id] + later[i] + trait[i]) - 0.01;
         for (int i = 0; i < values.Length; i++)
             if (values[i] != null && !advice.IsVetoed(i) && !found.Contains(i) && values[i].Value + later[i] > floor)
                 advice.Score(i, floor - values[i].Value - later[i]);
 
         if (CliArgs.Verbose)
             DebugUtilities.PrintPeer($"{(tree ? "ISMCTS" : "PIMC")} RANK {decision.Faction}: " + string.Join(", ", found
-                .Select(i => (i, total: searched[decision.Options[i].Id] + later[i]))
+                .Select(i => (i, total: searched[decision.Options[i].Id] + later[i] + trait[i]))
                 .OrderByDescending(p => p.total)
-                .Select(p => $"{decision.Options[p.i].Label}={p.total:0.##}" + (later[p.i] != 0 ? $" (later {later[p.i]:0.##})" : ""))));
+                .Select(p => $"{decision.Options[p.i].Label}={p.total:0.##}" + (later[p.i] != 0 ? $" (later {later[p.i]:0.##})" : "")
+                             + (trait[p.i] != 0 ? $" (traits {trait[p.i]:+0.##;-0.##})" : ""))));
     }
 }
