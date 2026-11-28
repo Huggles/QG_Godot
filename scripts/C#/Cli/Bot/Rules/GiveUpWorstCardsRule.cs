@@ -37,24 +37,30 @@ public sealed class GiveUpWorstCardsRule : IBotRule
         bool reorder = decision.Spec.Kind == "ReorderCards";
         bool optional = decision.Spec.MinSelections == 0 && decision.Spec.Kind == "SelectCards";
         double draw = optional ? ProjectionValuer.CardWorth(decision.Faction) : 0;
-
-        // A Build or Battle card always finds a use, however idle it is now and next turn: never worth less than an average card in hand.
-        double average = ProjectionValuer.CardWorth(decision.Faction);
-        double[] keeps = decision.Options.Select(o =>
-        {
-            // A basic card a touch above the floor: kept over a card merely average, as in a tie at the opening.
-            double keep = DelayedCardValue.KeepValue(o.Id, decision.Faction);
-            if (IsBasic(o.Id)) return System.Math.Max(keep, average * 1.05);
-            return IsEngine(o.Id, decision.Faction) ? System.Math.Max(keep, average) : keep;
-        }).ToArray();
-        // The faction's traits (BotTraits) on the cards' 1-10 scale: a card it leans to is kept more readily.
-        double point = keeps.Length == 0 ? 0 : System.Math.Max(keeps.Max() - keeps.Min(), 1) / 9;
+        double[] keeps = Keeps(decision.Options.Select(o => o.Id).ToList(), decision.Faction);
         for (int i = 0; i < decision.Options.Count; i++)
         {
-            double keep = keeps[i] + BotTraits.Bonus(decision.Options[i].Id, decision.Faction) * point;
+            double keep = keeps[i];
             if (optional && keep >= draw) sink.Veto(i, $"worth {keep:0.##}, an average draw {draw:0.##}");
             else sink.Score(i, reorder ? keep : -keep);
         }
+    }
+
+    /// <summary>What keeping each of <paramref name="cardIds"/> is worth to the faction, floors and traits included.</summary>
+    internal static double[] Keeps(IReadOnlyList<int> cardIds, Faction faction)
+    {
+        // A Build or Battle card always finds a use, however idle it is now and next turn: never worth less than an average card in hand.
+        double average = ProjectionValuer.CardWorth(faction);
+        double[] keeps = cardIds.Select(id =>
+        {
+            // A basic card a touch above the floor: kept over a card merely average, as in a tie at the opening.
+            double keep = DelayedCardValue.KeepValue(id, faction);
+            if (IsBasic(id)) return System.Math.Max(keep, average * 1.05);
+            return IsEngine(id, faction) ? System.Math.Max(keep, average) : keep;
+        }).ToArray();
+        // The faction's traits (BotTraits) on the cards' 1-10 scale: a card it leans to is kept more readily.
+        double point = keeps.Length == 0 ? 0 : System.Math.Max(keeps.Max() - keeps.Min(), 1) / 9;
+        return keeps.Select((keep, i) => keep + BotTraits.Bonus(cardIds[i], faction) * point).ToArray();
     }
 
     /// <summary>
@@ -62,7 +68,7 @@ public sealed class GiveUpWorstCardsRule : IBotRule
     /// Aircraft Carriers on a sea battle, Wartime Production on an Army built) while the faction still holds at least two
     /// such cards in hand and deck: it pays all game once contact comes, however idle it is the next turn or two.
     /// </summary>
-    private static bool IsEngine(int cardId, Faction faction)
+    internal static bool IsEngine(int cardId, Faction faction)
     {
         if (CardState.ForId(cardId)?.CardData is not { } data || data.CardType is not (CardType.STATUS or CardType.RESPONSE)) return false;
         string text = data.Text?.ToLowerInvariant() ?? "";

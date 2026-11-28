@@ -207,6 +207,12 @@ public sealed class RandomInputProvider : IInputProvider
 
     public async Task Resolve(InputRequest request)
     {
+        // card_audit_out: price every table card, then stop (CardAudit). The prompt is still answered: an unanswered play prompt spins.
+        if (CardAudit.Wanted)
+        {
+            CardAudit.Run();
+            CliSession.Instance.Quit(0);
+        }
         Decision decision = OffThread ? await DecideAsync(request, preferInline: request.IsEmptyReactionWindow) : Decide(request);
         if (decision != null) Apply(request, decision);
 

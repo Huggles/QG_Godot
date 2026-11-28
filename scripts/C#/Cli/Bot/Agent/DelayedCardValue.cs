@@ -47,6 +47,18 @@ public static class DelayedCardValue
 
     private static int Round => GameFlow.Instance?.Round ?? 0;
 
+    /// <summary>The own-turn and enemy-turn parts of the last value measured, before the discount, for the card audit.</summary>
+    public static (double Own, double Enemy, bool Quality) LastParts { get; private set; }
+
+    /// <summary>Where the measuring lines also go while set (<see cref="CardAudit"/>); printed only with verbose.</summary>
+    public static Action<string> Trace { get; set; }
+
+    private static void Note(string line)
+    {
+        Trace?.Invoke(line);
+        if (CliArgs.Verbose) DebugUtilities.PrintPeer(line);
+    }
+
     /// <summary>
     /// What keeping <paramref name="cardId"/> is worth: the better of its value if played now and if played on
     /// the faction's next turn in this game (<see cref="HeldCardValue"/>), an average card's when it cannot be
@@ -97,9 +109,9 @@ public static class DelayedCardValue
         double enemy = EnemyTurns(card, faction, horizon, once);
         long enemyMs = clock.ElapsedMilliseconds - ownMs;
         double value = Discount * (Math.Max(own, 0) + Math.Max(enemy, 0));
+        LastParts = (own, enemy, quality != null);
 
-        if (CliArgs.Verbose)
-            DebugUtilities.PrintPeer($"DELAYED {faction} {card.CardName} = {value:0.##} (own {own:0.##}, enemy {enemy:0.##}{(quality != null ? ", quality" : "")}) in {ownMs}+{enemyMs} ms");
+        Note($"DELAYED {faction} {card.CardName} = {value:0.##} (own {own:0.##}, enemy {enemy:0.##}{(quality != null ? ", quality" : "")}) in {ownMs}+{enemyMs} ms");
         Known[cardId] = (Round, horizon, value);
         return value;
     }
@@ -156,10 +168,14 @@ public static class DelayedCardValue
                 GameSituation ta = Project(id, a, faction, built);
                 if (ta == null || tb == null) continue;
                 double gain = Firing(ta.Board, tb, faction, horizon) - stand;
-                if (gain <= 1e-9) continue;
+                if (gain <= 1e-9)
+                {
+                    if (Trace != null && Math.Abs(gain) > 1e-9) Note($"OWNTURNS {card.CardName} via {copies.Key} {gain:0.##} (no gain)");
+                    continue;
+                }
                 // Further copies count only as far as a second firing still pays: India is taken once, a Blitzkrieg battle repeats.
                 double again = copies.Count() > 1 ? Again(copies.ElementAt(1).Id, ta.Board, tb, faction, horizon, gain, built) : 0;
-                if (CliArgs.Verbose) DebugUtilities.PrintPeer($"OWNTURNS {card.CardName} via {copies.Key} x{copies.Count()} {gain:0.##} again {again:0.##}");
+                Note($"OWNTURNS {card.CardName} via {copies.Key} x{copies.Count()} {gain:0.##} again {again:0.##}");
                 triggers += copies.Count();
                 double expected = copies.Count() * plays;
                 sum += Math.Min(expected, 1) * gain + Math.Max(expected - 1, 0) * again;
@@ -210,14 +226,15 @@ public static class DelayedCardValue
                 {
                     bool answers = probe == null ? ewMatters : chance > 0 && MightAnswer(card, probe, a);
                     probe?.Free();
+                    if (Trace != null && probe != null && chance > 0) Note($"THREAT {card.CardName} {key} p={chance:0.###} answers={answers}");
                     if (chance <= 0 || !answers) continue;
                     if (!WithoutPlays.TryGetValue(key, out BoardState tb)) WithoutPlays[key] = tb = play(b, WithoutBuilt);
                     BoardState ta = play(a, built);
-                    if (ta == null || tb == null) continue;
+                    if (ta == null || tb == null) { Note($"ENEMYTURN {card.CardName} on {key} not played out"); continue; }
                     double gain = Firing(ta, tb, faction, horizon) - stand;
                     if (probe == null && gain <= 1e-9) ewMatters = false;
-                    if (gain <= 1e-9) continue;
-                    if (CliArgs.Verbose) DebugUtilities.PrintPeer($"ENEMYTURN {card.CardName} on {key} p={chance:0.###} {gain:0.##}");
+                    if (gain <= 1e-9) { Note($"ENEMYTURN {card.CardName} on {key} p={chance:0.###} {gain:0.##} (no gain{(probe == null ? ", EW check stops" : "")})"); continue; }
+                    Note($"ENEMYTURN {card.CardName} on {key} p={chance:0.###} {gain:0.##}");
                     rate += chance;
                     sum += chance * gain;
                 }
@@ -330,7 +347,7 @@ public static class DelayedCardValue
         if (used == null) return 0;
 
         double gain = Firing(used.Board, a, faction, horizon);
-        if (CliArgs.Verbose) DebugUtilities.PrintPeer($"OWNTURNS {card.CardName} activation {gain:0.##}");
+        Note($"OWNTURNS {card.CardName} activation {gain:0.##}");
         if (gain <= 0) return 0;
         if (once) return gain;
 
