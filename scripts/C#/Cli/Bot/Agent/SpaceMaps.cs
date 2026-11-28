@@ -12,7 +12,8 @@ using System.Text.RegularExpressions;
 /// a piece stands on its kind of space, and an Army crosses a sea by its Navies.
 ///
 /// The enemy map: <see cref="MentionBonus"/> for each time a card of an enemy deck names the space. A space's worth to a
-/// faction is its own value less the enemy's. <c>bot_space_maps=all|none|AXIS|ALLIES</c>, all by default.
+/// faction is its own value less the enemy's, the own value scaled by the space's use on the board now (<see cref="Use"/>:
+/// how near it is to a star the team does not hold). <c>bot_space_maps=all|none|AXIS|ALLIES</c>, all by default.
 /// </summary>
 public static class SpaceMaps
 {
@@ -46,6 +47,52 @@ public static class SpaceMaps
     public static double Own(Faction faction, int countryId) => Read(_own, faction, countryId);
 
     public static double Enemy(Faction faction, int countryId) => Read(_enemy, faction, countryId);
+
+    // ── Forward value ────────────────────────────────────────────────────────
+
+    /// <summary>What the use of a space keeps per step from the nearest supply star the team does not hold (<c>bot_space_forward_decay</c>, 0.7).</summary>
+    public static double ForwardDecay => CliArgs.GetDouble("bot_space_forward_decay", 0.7);
+
+    public static bool ForwardApplies(Faction faction) => BotSides.Includes("bot_space_forward", "all", faction);
+
+    private static int[] _stars = Array.Empty<int>();
+    private static int[][] _armyFromStar = Array.Empty<int[]>(), _navyFromStar = Array.Empty<int[]>();
+
+    /// <summary>Which supply stars (by index into the star list) <paramref name="team"/> holds on <paramref name="board"/>: read once per valuation.</summary>
+    public static bool[] HeldStars(FactionTeam team, BoardState board)
+    {
+        Build();
+        bool[] held = new bool[_stars.Length];
+        for (int i = 0; i < _stars.Length; i++)
+            foreach (Faction occupant in board.UnitsIn(CountryState.ForId(_stars[i])).Keys)
+                if (StaticGameData.FactionTeamForFaction(occupant) == team) { held[i] = true; break; }
+        return held;
+    }
+
+    /// <summary>
+    /// What a piece in <paramref name="countryId"/> is for, 0 to 1: 1 on a star its team holds (income to earn and defend),
+    /// else <see cref="ForwardDecay"/> per step to the nearest star it does not hold, along its own routes. A space behind
+    /// the team's own coast that leads nowhere (Canada for the United States) is of little use, however close to home.
+    /// </summary>
+    public static double Use(int countryId, bool[] held)
+    {
+        Build();
+        bool sea = CountryState.ForId(countryId)?.IsSea ?? false;
+        int nearest = int.MaxValue;
+        for (int i = 0; i < _stars.Length; i++)
+        {
+            if (held[i])
+            {
+                if (_stars[i] == countryId) return 1;
+                continue;
+            }
+            nearest = Math.Min(nearest, (sea ? _navyFromStar : _armyFromStar)[i][countryId]);
+        }
+        return nearest == int.MaxValue ? 1 : Math.Pow(ForwardDecay, nearest);
+    }
+
+    /// <summary>A piece's worth with its use: its own map value times what it is for, less what enemy cards aim at it.</summary>
+    public static double Worth(Faction faction, int countryId, bool[] held) => Own(faction, countryId) * Use(countryId, held) - Enemy(faction, countryId);
 
     private static double Read(Dictionary<Faction, double[]> map, Faction faction, int countryId)
     {
@@ -88,6 +135,11 @@ public static class SpaceMaps
                         for (int id = 0; id < size; id++) danger[id] += MentionBonus * named[id];
                 enemy[faction] = danger;
             }
+            // Steps from every supply star to every space, by Army and by Navy: the forward value's fixed half.
+            int[] stars = countries.Where(c => c.IsSupply).Select(c => c.Id).ToArray();
+            _armyFromStar = stars.Select(id => StepsFrom(id, size, SeaStepForArmies)).ToArray();
+            _navyFromStar = stars.Select(id => StepsFrom(id, size, 1)).ToArray();
+            _stars = stars;
             _own = own;
             _enemy = enemy;
             _builtFor = game;
