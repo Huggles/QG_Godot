@@ -145,10 +145,8 @@ public partial class HistoryDetailPopup : Control, LoadableUI
             cardsShown > 0 ? Mathf.Max(TextWidthAlone, rowWidth) : TextWidthAlone, 0);
 
         // The sequence number is the same one on the badge, so a player can tie the popup back to the
-        // entry they are pointing at. The stream id is debug-only: it is not what the badge shows.
-        SummaryLabel.Text = GameSettings.ShowDebugMenu
-            ? $"[color=#888888]{entry.Sequence}.[/color] {entry.Summary}\n[color=#888888]stream #{entry.MessageId}[/color]"
-            : $"[color=#888888]{entry.Sequence}.[/color] {entry.Summary}";
+        // entry they are pointing at.
+        SummaryLabel.Text = $"[color=#888888]{entry.Sequence}.[/color] {entry.Summary}";
 
         DetailPanel.Visible = true;
         Reposition(badge);

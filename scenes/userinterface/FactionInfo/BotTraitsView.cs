@@ -1,0 +1,98 @@
+using Godot;
+using System;
+using System.Linq;
+
+/// <summary>
+/// The traits of a faction an AI plays (<see cref="BotTraits"/>), hung under its pennant: a 1-5 slider per trait and its
+/// Focus enemy, changed live while a game runs. <see cref="FactionInfoRow"/> fades it in as the tail slides out. Never
+/// made in a production build. Built in C#, in the pennant's white-on-black ink.
+/// </summary>
+public partial class BotTraitsView : PanelContainer
+{
+    private static readonly FontVariation Font = GD.Load<FontVariation>("res://scenes/menu/theme/MenuFontBodyBold.tres");
+    private const int FontSize = 11;
+    /// <summary>The faction whose traits this shows; set before it enters the tree.</summary>
+    public Faction Faction;
+
+    public override void _Ready()
+    {
+        Name = "BotTraitsView";
+        MouseFilter = MouseFilterEnum.Ignore;
+        AddThemeStyleboxOverride("panel", new StyleBoxFlat
+        {
+            BgColor = new Color(0.06f, 0.06f, 0.06f, 0.85f),
+            BorderColor = StaticGameData.FactionDataMap[Faction].FactionColor,
+            BorderWidthLeft = 2, BorderWidthTop = 2, BorderWidthRight = 2, BorderWidthBottom = 2,
+            CornerRadiusBottomLeft = 6, CornerRadiusBottomRight = 6,
+            ContentMarginLeft = 8, ContentMarginRight = 8, ContentMarginTop = 6, ContentMarginBottom = 6,
+        });
+
+        var rows = new VBoxContainer();
+        rows.AddThemeConstantOverride("separation", 2);
+        AddChild(rows);
+        rows.AddChild(Text("AI traits  (1-5, 3 neutral)", new Color(0.961f, 0.851f, 0.541f)));
+
+        var grid = new GridContainer { Columns = 2 };
+        grid.AddThemeConstantOverride("h_separation", 14);
+        grid.AddThemeConstantOverride("v_separation", 1);
+        rows.AddChild(grid);
+        foreach (BotTrait trait in Enum.GetValues<BotTrait>()) grid.AddChild(TraitCell(trait));
+        grid.AddChild(FocusCell());
+    }
+
+    /// <summary>One trait: its name, a 1-5 slider writing straight into the faction's trait, and the value.</summary>
+    private Control TraitCell(BotTrait trait)
+    {
+        var cell = new HBoxContainer();
+        cell.AddThemeConstantOverride("separation", 4);
+        cell.AddChild(Text(Words(trait), Colors.White, 92));
+        var value = Text(BotTraits.Get(Faction, trait).ToString(), Colors.White, 10);
+        var slider = new HSlider
+        {
+            MinValue = BotTraits.Min, MaxValue = BotTraits.Max, Step = 1, TickCount = BotTraits.Max, TicksOnBorders = true,
+            Value = BotTraits.Get(Faction, trait), CustomMinimumSize = new Vector2(64, 14), SizeFlagsVertical = SizeFlags.ShrinkCenter,
+        };
+        slider.ValueChanged += v =>
+        {
+            BotTraits.Set(Faction, trait, (int)v);
+            value.Text = ((int)v).ToString();
+        };
+        cell.AddChild(slider);
+        cell.AddChild(value);
+        return cell;
+    }
+
+    /// <summary>The Focus enemy: a pick of this faction's enemies.</summary>
+    private Control FocusCell()
+    {
+        var cell = new HBoxContainer();
+        cell.AddThemeConstantOverride("separation", 4);
+        cell.AddChild(Text("Focus on", Colors.White, 92));
+        var picker = new OptionButton { CustomMinimumSize = new Vector2(78, 0), FitToLongestItem = false };
+        picker.AddThemeFontOverride("font", Font);
+        picker.AddThemeFontSizeOverride("font_size", FontSize);
+        FactionTeam team = StaticGameData.FactionTeamForFaction(Faction);
+        Faction[] enemies = StaticGameData.PlayableFactions.Where(f => StaticGameData.FactionTeamForFaction(f) != team).ToArray();
+        foreach (Faction enemy in enemies) picker.AddItem(enemy.Label());
+        picker.Selected = Math.Max(Array.IndexOf(enemies, BotTraits.FocusEnemy(Faction)), 0);
+        picker.ItemSelected += index => BotTraits.SetFocusEnemy(Faction, enemies[index]);
+        cell.AddChild(picker);
+        return cell;
+    }
+
+    /// <summary>"EconomicWarfare" as "Economic warfare".</summary>
+    private static string Words(BotTrait trait)
+    {
+        string name = trait.ToString();
+        return name[0] + string.Concat(name.Skip(1).Select(c => char.IsUpper(c) ? " " + char.ToLowerInvariant(c) : c.ToString()));
+    }
+
+    private static Label Text(string text, Color color, float width = 0) => new()
+    {
+        Text = text,
+        CustomMinimumSize = new Vector2(width, 0),
+        VerticalAlignment = VerticalAlignment.Center,
+        MouseFilter = MouseFilterEnum.Ignore,
+        LabelSettings = new LabelSettings { Font = Font, FontSize = FontSize, FontColor = color, OutlineSize = 3, OutlineColor = Colors.Black },
+    };
+}

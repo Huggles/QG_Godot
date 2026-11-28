@@ -28,7 +28,6 @@ public partial class EventBus : GodotObject
 
 
     [Signal] public delegate void CountryNamesToggledEventHandler(bool show);
-    [Signal] public delegate void DebugMenuToggledEventHandler(bool show);
 
 
     [Signal] public delegate void PlayerJoinedEventHandler();

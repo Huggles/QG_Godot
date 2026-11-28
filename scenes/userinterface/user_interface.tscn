@@ -10,8 +10,6 @@
 [ext_resource type="PackedScene" uid="uid://cqm8r5yh3vk2p" path="res://scenes/userinterface/PlayerInfoDisplay.tscn" id="6_x05kf"]
 [ext_resource type="Script" uid="uid://poytc7oh3ay1" path="res://scenes/userinterface/History/GameHistoryList.cs" id="9_oxwje"]
 [ext_resource type="PackedScene" uid="uid://bhqnymug3arir" path="res://scenes/userinterface/History/game_history_item.tscn" id="10_dvfjj"]
-[ext_resource type="Script" uid="uid://bqnash47ag2v1" path="res://scripts/C#/UI/DebugOverlay.cs" id="11_debugoverlay"]
-[ext_resource type="Script" uid="uid://cnu2sfmowg40f" path="res://scripts/C#/UI/GameStateDetailPanel.cs" id="12_gamestatedetail"]
 [ext_resource type="PackedScene" uid="uid://dxq3kwan4wpb5" path="res://scenes/menu/MenuPanelButton.tscn" id="14_skipscene"]
 [ext_resource type="Script" uid="uid://du4glf4b1bhy2" path="res://scripts/C#/UI/SelectionSkipButton.cs" id="15_skip"]
 [ext_resource type="PackedScene" uid="uid://blt1trgctx001" path="res://scenes/userinterface/TriggerContext/TriggerContextDisplay.tscn" id="16_trigctx"]
@@ -303,33 +301,6 @@ layout_mode = 2
 [node name="GameHistoryItem3" parent="GameHistoryList" unique_id=1362701879 instance=ExtResource("10_dvfjj")]
 layout_mode = 2
 
-[node name="DebugOverlay" type="PanelContainer" parent="." unique_id=256508831]
-z_index = 99
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -230.0
-offset_top = 100.0
-offset_right = -10.0
-offset_bottom = 320.0
-grow_horizontal = 0
-mouse_filter = 2
-script = ExtResource("11_debugoverlay")
-
-[node name="GameStateDetailPanel" type="PanelContainer" parent="." unique_id=1175739522]
-z_index = 99
-anchors_preset = 11
-anchor_left = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -660.0
-offset_top = 10.0
-offset_right = -240.0
-offset_bottom = -10.0
-grow_horizontal = 0
-mouse_filter = 2
-script = ExtResource("12_gamestatedetail")
-
 [node name="HistoryDetailPopup" parent="." unique_id=617734349 instance=ExtResource("26_histpop")]
 z_index = 99
 
@@ -435,14 +406,6 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 15
 toggle_mode = true
 text = "Country Labels"
-
-[node name="DebugMenuButton" type="Button" parent="MiniMenu/MiniMenuModal/MarginContainer/VBoxContainer" unique_id=1615541710]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 30)
-layout_mode = 2
-theme_override_font_sizes/font_size = 15
-toggle_mode = true
-text = "Debug Menu"
 
 [node name="WorldPresentationButton" type="Button" parent="MiniMenu/MiniMenuModal/MarginContainer/VBoxContainer" unique_id=1615541711]
 unique_name_in_owner = true

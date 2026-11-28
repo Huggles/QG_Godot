@@ -91,11 +91,17 @@ public partial class FactionsContainer : Control
             rowInstance.Faction = faction;
             Column.AddChild(rowInstance);
             FactionInfoNodes[faction] = rowInstance;
+            rowInstance.HeightChanged += SizePole;
         }
+        SizePole();
+    }
 
-        // The pole runs from the finial to just past the last pennant.
-        float rowHeight = FactionInfoNodes.Values.Sum(row => row.CustomMinimumSize.Y)
-            + (playerFactions.Count - 1) * Column.GetThemeConstant("separation");
+    /// <summary>The pole runs from the finial to just past the last pennant, however tall an open row's AI traits make it.</summary>
+    private void SizePole()
+    {
+        List<FactionInfoRow> rows = FactionInfoNodes.Values.Where(IsInstanceValid).ToList();
+        if (rows.Count == 0) return;
+        float rowHeight = rows.Sum(row => row.CustomMinimumSize.Y) + (rows.Count - 1) * Column.GetThemeConstant("separation");
         Pole.Size = Pole.Size with { Y = rowHeight + 16f };
     }
 

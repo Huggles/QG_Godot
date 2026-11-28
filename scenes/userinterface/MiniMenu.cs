@@ -17,7 +17,6 @@ public partial class MiniMenu : Control
 	public PanelContainer MiniMenuModal => GetNode<PanelContainer>("%MiniMenuModal");
 
 	public Button ToggleCountryLabelsButton => GetNode<Button>("%CountryLabelsButton");
-	public Button ToggleDebugMenuButton => GetNode<Button>("%DebugMenuButton");
 	public Button WorldPresentationButton => GetNode<Button>("%WorldPresentationButton");
 	public Button PlayersButton => GetNode<Button>("%PlayersButton");
 
@@ -62,14 +61,6 @@ public partial class MiniMenu : Control
 		ToggleCountryLabelsButton.Pressed += () => {
 			EventBus.Instance.EmitSignal(EventBus.SignalName.CountryNamesToggled, ToggleCountryLabelsButton.ButtonPressed);
 			GameSettings.Instance.SetShowCountryLabels(ToggleCountryLabelsButton.ButtonPressed);
-		};
-
-		// Debug builds only: a release export never shows the debug overlay (GameSettings.ShowDebugMenu).
-		ToggleDebugMenuButton.Visible = !GameContext.IsProductionBuild;
-		ToggleDebugMenuButton.ButtonPressed = GameSettings.ShowDebugMenu;
-		ToggleDebugMenuButton.Pressed += () => {
-			EventBus.Instance.EmitSignal(EventBus.SignalName.DebugMenuToggled, ToggleDebugMenuButton.ButtonPressed);
-			GameSettings.Instance.SetShowDebugMenu(ToggleDebugMenuButton.ButtonPressed);
 		};
 
 		PlayersButton.ButtonPressed = GameSettings.ShowPlayersPanel;

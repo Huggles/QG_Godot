@@ -76,7 +76,42 @@ public partial class FactionInfoRow : Control
 			TailClip.Size = new Vector2(_tail, Height);
 			Stats.Position = Stats.Position with { X = StatsInset - (_fullTail - _tail) };
 			SetStatsInteractive(_tail >= _fullTail - 1f);
+			ShowTraits((_tail - Stub) / Mathf.Max(_fullTail - Stub, 1f));
 		}
+	}
+
+	// ── AI traits ────────────────────────────────────────────────────────────
+
+	/// <summary>The traits of the AI playing this faction, under the pennant; null for a human's faction or a production build.</summary>
+	private BotTraitsView _traits;
+	private const float TraitsGap = 6f;
+
+	/// <summary>Raised when the row's height changes as its traits fade in or out, so the pole can follow.</summary>
+	public event System.Action HeightChanged;
+
+	/// <summary>
+	/// Fades the traits in with the tail (<paramref name="open"/>, 0 tucked to 1 out) and grows the row to hold them, so the
+	/// pennants below move down rather than being covered. Only fully shown traits take the mouse.
+	/// </summary>
+	private void ShowTraits(float open)
+	{
+		if (_traits == null) return;
+		open = Mathf.Clamp(open, 0f, 1f);
+		_traits.Visible = open > 0.01f;
+		_traits.Modulate = _traits.Modulate with { A = open };
+		_traits.MouseFilter = open > 0.99f ? MouseFilterEnum.Pass : MouseFilterEnum.Ignore;
+		float height = Height + (TraitsGap + _traits.GetCombinedMinimumSize().Y) * open;
+		if (Mathf.IsEqualApprox(height, CustomMinimumSize.Y)) return;
+		CustomMinimumSize = CustomMinimumSize with { Y = height };
+		HeightChanged?.Invoke();
+	}
+
+	/// <summary>Hangs the traits view under the pennant when an AI plays this faction, outside a production build.</summary>
+	private void AddTraitsView()
+	{
+		if (GameContext.IsProductionBuild || !PlayerFactionRegistry.IsFactionAi(Faction)) return;
+		_traits = new BotTraitsView { Faction = Faction, Position = new Vector2(0, Height + TraitsGap) };
+		AddChild(_traits);
 	}
 
 	private bool _statsInteractive = true;
@@ -196,6 +231,7 @@ public partial class FactionInfoRow : Control
 		}
 
 		AddPlayerName(FactionDisplay.PlayerNameFor(Faction));
+		AddTraitsView();
 		ApplyInk();
 		// A row whose minor factions print more than the base tail holds slides out further.
 		_fullTail = Mathf.Max(MinTail, StatsInset + Stats.GetCombinedMinimumSize().X + Notch + 10f);

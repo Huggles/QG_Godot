@@ -789,7 +789,7 @@ public partial class ErrorReporter : Node
     }
 
     /// <summary>
-    /// Breadcrumb from live game state — the same data DebugOverlay shows. Wrapped in its own
+    /// Breadcrumb from live game state: turn, step and card round. Wrapped in its own
     /// try/catch because these lookups can themselves fail (FactionState.ForEnum can return null,
     /// GameFlow.Instance may not exist yet in the menus): the context builder must never be the
     /// thing that throws.
