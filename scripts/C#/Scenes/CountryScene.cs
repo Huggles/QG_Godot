@@ -170,6 +170,24 @@ public partial class CountryScene : Control
 	}
 
 	/// <summary>
+	/// Shows <paramref name="value"/> under the country's name, tinted, whatever the Country Labels setting: the AI value
+	/// overlay of a debug build (<see cref="MapValueOverlay"/>). <see cref="ClearValue"/> puts the label back.
+	/// </summary>
+	public void ShowValue(string value, Color tint)
+	{
+		CountryLabel.Text = $"{StaticCountryData.Label}\n{value}";
+		CountryLabel.SelfModulate = tint;
+		CountryLabel.Visible = true;
+	}
+
+	public void ClearValue()
+	{
+		CountryLabel.Text = StaticCountryData.Label;
+		CountryLabel.SelfModulate = Colors.White;
+		CountryLabel.Visible = GameSettings.ShowCountryLabels;
+	}
+
+	/// <summary>
 	/// Every country listens for itself: the view is a property of the whole map, but each CountryScene
 	/// owns its own overlay nodes and duplicated stripe material, so there is nothing central to switch.
 	/// Assigning through the property rather than calling ChangeWorldPresentationMode directly keeps

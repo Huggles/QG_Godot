@@ -38,6 +38,36 @@ public partial class BotTraitsView : PanelContainer
         rows.AddChild(grid);
         foreach (BotTrait trait in Enum.GetValues<BotTrait>()) grid.AddChild(TraitCell(trait));
         grid.AddChild(FocusCell());
+        rows.AddChild(MapValueButtons());
+    }
+
+    /// <summary>Buttons that, while hovered, print this AI's value of every space on the map (<see cref="MapValueOverlay"/>).</summary>
+    private Control MapValueButtons()
+    {
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 6);
+        row.AddChild(Text("Map values (hover):", new Color(0.961f, 0.851f, 0.541f)));
+        foreach ((string label, MapValueOverlay.Layer layer, string tip) in new[]
+        {
+            ("Map", MapValueOverlay.Layer.Own, "Its fixed map: closeness to its capital, stars, and spaces its own cards name"),
+            ("Enemy", MapValueOverlay.Layer.Enemy, "Spaces enemy cards name, as a minus"),
+            ("Now", MapValueOverlay.Layer.Now, "What a piece of it is worth in each space on the board now: map × use − enemy"),
+        })
+        {
+            var button = new Button { Text = label, TooltipText = tip, FocusMode = FocusModeEnum.None };
+            button.AddThemeFontOverride("font", Font);
+            button.AddThemeFontSizeOverride("font_size", FontSize);
+            button.MouseEntered += () => MapValueOverlay.Show(Faction, layer);
+            button.MouseExited += MapValueOverlay.Hide;
+            row.AddChild(button);
+        }
+        return row;
+    }
+
+    public override void _ExitTree()
+    {
+        // A view freed while one of its buttons is hovered must not leave the numbers on the map.
+        MapValueOverlay.Hide();
     }
 
     /// <summary>One trait: its name, a 1-5 slider writing straight into the faction's trait, and the value.</summary>
