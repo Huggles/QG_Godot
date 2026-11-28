@@ -42,9 +42,9 @@ public static class DelayedCardValue
     private static int Round => GameFlow.Instance?.Round ?? 0;
 
     /// <summary>
-    /// What keeping <paramref name="cardId"/> is worth: its value if played now, an average card's when
-    /// that cannot be computed, plus its delayed value for a Status or Response card in hand; never less
-    /// than what it tends to be worth when played later (<see cref="CardPotential"/>).
+    /// What keeping <paramref name="cardId"/> is worth: the better of its value if played now and if played on
+    /// the faction's next turn in this game (<see cref="HeldCardValue"/>), an average card's when it cannot be
+    /// computed, plus its delayed value for a Status or Response card in hand.
     /// </summary>
     public static double KeepValue(int cardId, Faction faction)
     {
@@ -57,8 +57,8 @@ public static class DelayedCardValue
         NewTurn();
         if (!PlayValues.TryGetValue(cardId, out double? now)) PlayValues[cardId] = now = ProjectionValuer.ValueCard(cardId, faction);
         double value = now ?? ProjectionValuer.CardWorth(faction);
-        double keep = table && Applies(faction) ? value + Of(cardId, faction) : value;
-        return Math.Max(keep, CardPotential.Of(cardId, faction) ?? keep);
+        if (inHand && card.Faction == faction && HeldCardValue.Of(faction).TryGetValue(cardId, out double held)) value = Math.Max(value, held);
+        return table && Applies(faction) ? value + Of(cardId, faction) : value;
     }
 
     /// <summary>

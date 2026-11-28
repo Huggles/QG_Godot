@@ -64,7 +64,7 @@ public static class ProjectionValuer
             Dictionary<int, double?> values = hand.Distinct().ToDictionary(id => id, id => ValueCard(id, faction));
             double total = hand.Sum(id => Math.Max(values[id] ?? 0, 0));
             worth = hand.Count == 0 ? CardValue : Math.Max(total / hand.Count, CardValue);
-            foreach ((int id, double? value) in values) prices[id] = Price(id, faction, value, worth);
+            foreach ((int id, double? value) in values) prices[id] = Price(value, worth);
         }
         finally
         {
@@ -76,17 +76,10 @@ public static class ProjectionValuer
     }
 
     /// <summary>
-    /// What giving up one hand card costs: its play value now, never less than what it tends to be worth when played
-    /// later (<see cref="CardPotential"/>), or an average card's when that is unmeasured. A Status or Response card pays
-    /// when it fires, which its measured worth at play does not see, so it costs at least an average card.
+    /// What giving up one hand card costs: its play value now, never less than an average card's. What it could do on
+    /// our next turn the tree search sees by playing that turn; past it, an average card is the estimate.
     /// </summary>
-    private static double Price(int cardId, Faction faction, double? value, double worth)
-    {
-        CardLogic logic = CardState.ForId(cardId)?.CardLogic;
-        double potential = CardPotential.Of(cardId, faction) ?? worth;
-        if (logic != null && (logic.IsStatus || logic.IsResponse)) potential = Math.Max(potential, worth);
-        return Math.Max(value ?? worth, potential);
-    }
+    private static double Price(double? value, double worth) => Math.Max(value ?? worth, worth);
 
     /// <summary>
     /// Each card in <paramref name="faction"/>'s live hand priced by <see cref="Price"/>, for <c>bot_card_prices</c>;
@@ -98,22 +91,11 @@ public static class ProjectionValuer
         return BotSides.Includes("bot_card_prices", "all", faction) && Worth.TryGetValue(faction, out var known) ? known.Prices : null;
     }
 
-    /// <summary>
-    /// <paramref name="prices"/> for a board on which <paramref name="faction"/> played <paramref name="played"/> from hand. With
-    /// <c>bot_play_cost</c> (none by default: it hoarded duplicate Builds) a card played for its effect costs what it tends to be worth
-    /// (<see cref="CardPotential"/>): a play must beat the card's usual worth, or the card waits for a better turn. A Status or
-    /// Response card, which goes on paying from the table, or an unmeasured card costs an average card, like any card spent.
-    /// </summary>
-    public static IReadOnlyDictionary<int, double> PricesAfterPlays(IReadOnlyDictionary<int, double> prices, IReadOnlyCollection<int> played,
-                                                                    Faction faction)
+    /// <summary>The hand prices without the cards <paramref name="played"/>: a play spends one card, like the pass it is compared with.</summary>
+    public static IReadOnlyDictionary<int, double> WithoutPlayed(IReadOnlyDictionary<int, double> prices, IReadOnlyCollection<int> played)
     {
         if (prices == null || played.Count == 0) return prices;
-        Dictionary<int, double> after = prices.Where(p => !played.Contains(p.Key)).ToDictionary(p => p.Key, p => p.Value);
-        if (!BotSides.Includes("bot_play_cost", "none", faction)) return after;
-        foreach (int id in played)
-            if (CardState.ForId(id)?.CardLogic is { IsStatus: false, IsResponse: false } && CardPotential.Of(id, faction) is double potential)
-                after[id] = potential;
-        return after;
+        return prices.Where(p => !played.Contains(p.Key)).ToDictionary(p => p.Key, p => p.Value);
     }
 
     /// <summary>

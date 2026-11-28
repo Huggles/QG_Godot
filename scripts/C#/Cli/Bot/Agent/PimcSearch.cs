@@ -258,7 +258,7 @@ public static class PimcSearch
     }
 
     /// <summary>One cheap play for <paramref name="faction"/>: a random card it can activate, the next if one cannot be projected.</summary>
-    private static BoardState Reply(BoardState at, Faction faction, Random rng, List<StepOption> built)
+    internal static BoardState Reply(BoardState at, Faction faction, Random rng, List<StepOption> built)
     {
         GameSituation turn = GameSituation.NewTurnOn(at);
         FactionRecord piles = at.ForFaction(faction);

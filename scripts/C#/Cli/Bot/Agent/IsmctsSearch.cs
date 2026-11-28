@@ -166,7 +166,7 @@ public static class IsmctsSearch
             if (!PimcSearch.FinishTurn(board, actor, lane.Built, out over)) break;
         }
 
-        double value = ProjectionValuer.Value(board, faction, Horizon(board, over), ProjectionValuer.PricesAfterPlays(prices, ownPlayed, faction));
+        double value = ProjectionValuer.Value(board, faction, Horizon(board, over), ProjectionValuer.WithoutPlayed(prices, ownPlayed));
         lane.Low = Math.Min(lane.Low, value);
         lane.High = Math.Max(lane.High, value);
         FactionTeam ours = StaticGameData.FactionTeamForFaction(faction);

@@ -378,23 +378,6 @@ public sealed class RandomInputProvider : IInputProvider
             if (decision.Without != null) TraceDifference(spec, decision.Chosen, decision.Advice, decision.Without, decision.Engine);
         }
         LogSeatPick(spec, decision.Chosen, decision.Advice);
-        RecordPlayedValue(spec, decision.Chosen, decision.Advice);
-    }
-
-    private static readonly string PlayedValuesFile = CliArgs.Get("card_values_out", "");
-
-    /// <summary>
-    /// With <c>card_values_out=path</c>: each card played from hand, appended as faction, card, round and the score it was
-    /// played at. Summed over sim games it is what a card tends to be worth when its turn comes (see CardPotential).
-    /// </summary>
-    private static void RecordPlayedValue(InputRequestSpec spec, List<CliOption> chosen, BotAdvice advice)
-    {
-        if (PlayedValuesFile.Length == 0 || spec.Kind != "HandCardPlay" || chosen is not { Count: 1 }) return;
-        CardState card = CardState.ForId(chosen[0].Id);
-        if (card == null || !BoardState.Live.ForFaction(spec.Faction).Hand.Contains(card.Id)) return;
-        double score = advice.NonZeroScores().TryGetValue(chosen[0].Label, out double s) ? s : 0;
-        System.IO.File.AppendAllText(PlayedValuesFile,
-            $"{spec.Faction}\t{card.CardName}\t{GameFlow.Instance?.Round ?? 0}\t{score.ToString(System.Globalization.CultureInfo.InvariantCulture)}\n");
     }
 
     /// <summary>
