@@ -369,7 +369,14 @@ public partial class FactionInfoRow : Control
 	{
 		if (!HasPilePopup || FactionState?.DeckState is not { } deckState) return;
 		string adjective = FactionState.FactionData.FactionAdjactiveLabel;
-		if (pile == DeckButton)
+		if (pile == DeckButton && !GameContext.IsProductionBuild)
+		{
+			// Outside a production build the deck pill also shows the hand, first: what an AI holds, to read its picks.
+			List<int> hand = deckState.HandCardIds.ToList();
+			PileDetailPopup.Current.ShowFor(pile, HeadArea, $"{adjective} Hand, then Discard Pile", hand.Concat(deckState.DiscardedCardIds),
+				$"[color=#aaaaaa]Debug build: the first {hand.Count} card(s) are the hand.[/color]");
+		}
+		else if (pile == DeckButton)
 			PileDetailPopup.Current.ShowFor(pile, HeadArea, $"{adjective} Discard Pile", deckState.DiscardedCardIds);
 		else if (pile == _statusFan?.Zone)
 			PileDetailPopup.Current.ShowFor(pile, HeadArea, $"{adjective} Status Cards", deckState.StatusCardIds, IgnoredFooter(deckState.StatusCardIds));
