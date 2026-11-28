@@ -394,10 +394,9 @@ public sealed class RandomInputProvider : IInputProvider
         }
         FactionRecord piles = BoardState.Live.ForFaction(spec.Faction);
         string hand = string.Join(", ", CardState.ForIds(piles.Hand.ToList()).Select(c => c.CardName));
-        string scores = string.Join(", ", advice.NonZeroScores().OrderByDescending(p => p.Value).Select(p => $"{p.Key}={p.Value:0.##}"));
         string picked = chosen == null ? "pass" : string.Join(", ", chosen.Select(c => c.Label));
         DebugUtilities.PrintPeer($"AI PICK {spec.Faction} round {GameFlow.Instance?.Round ?? 0}: played {picked} | hand [{hand}] | " +
-                                 $"scores [{scores}] | {advice.VetoCount} vetoed, deck {piles.Deck.Count}");
+                                 $"scores [{ScaledScores(spec, advice)}] | {advice.VetoCount} vetoed, deck {piles.Deck.Count}");
     }
 
     /// <summary>
@@ -409,10 +408,24 @@ public sealed class RandomInputProvider : IInputProvider
     {
         if (spec.Options.Count + advice.VetoCount <= 1 || (chosen == null && spec.Kind is "ActivateCard" or "HandCardsDiscard")) return;
         string origin = spec.OriginCardId >= 0 ? CardState.ForId(spec.OriginCardId)?.CardName ?? "?" : "-";
-        string scores = string.Join(", ", advice.NonZeroScores().OrderByDescending(p => p.Value).Select(p => $"{p.Key}={p.Value:0.##}"));
         string picked = chosen == null ? "pass" : string.Join(", ", chosen.Select(c => c.Label));
         DebugUtilities.PrintPeer($"AI CHOICE {spec.Faction} round {GameFlow.Instance?.Round ?? 0} {spec.Kind} [{origin}]: chose {picked} | " +
-                                 $"options [{string.Join(", ", spec.Options.Select(o => o.Label))}] | scores [{scores}] | {advice.VetoCount} vetoed");
+                                 $"scores [{ScaledScores(spec, advice)}] | {advice.VetoCount} vetoed");
+    }
+
+    /// <summary>
+    /// Every option still offered, best first, on the decision's own 1-10 scale (the best 10, the worst 1, all 10 when they
+    /// tie) with its raw score in VP after it: "Build Army=10 (22.48)". An option no rule scored counts 0.
+    /// </summary>
+    private static string ScaledScores(InputRequestSpec spec, BotAdvice advice)
+    {
+        Dictionary<string, double> raw = advice.NonZeroScores();
+        List<(string Label, double Score)> options = spec.Options.Select(o => o.Label).Distinct()
+            .Select(label => (label, raw.GetValueOrDefault(label))).OrderByDescending(o => o.Item2).ToList();
+        if (options.Count == 0) return "";
+        double low = options.Min(o => o.Score), high = options.Max(o => o.Score);
+        return string.Join(", ", options.Select(o =>
+            $"{o.Label}={(high > low ? 1 + 9 * (o.Score - low) / (high - low) : 10):0.#} ({o.Score:0.##})"));
     }
 
     /// <summary>

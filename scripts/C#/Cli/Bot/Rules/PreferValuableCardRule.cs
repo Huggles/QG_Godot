@@ -96,10 +96,13 @@ public sealed class PreferValuableCardRule : IBotLateRule
                 advice.Score(i, floor - values[i].Value - later[i]);
 
         if (CliArgs.Verbose)
-            DebugUtilities.PrintPeer($"{(tree ? "ISMCTS" : "PIMC")} RANK {decision.Faction}: " + string.Join(", ", found
-                .Select(i => (i, total: searched[decision.Options[i].Id] + later[i] + trait[i]))
-                .OrderByDescending(p => p.total)
-                .Select(p => $"{decision.Options[p.i].Label}={p.total:0.##}" + (later[p.i] != 0 ? $" (later {later[p.i]:0.##})" : "")
-                             + (trait[p.i] != 0 ? $" (traits {trait[p.i]:+0.##;-0.##})" : ""))));
+        {
+            // On the searched cards' 1-10 scale, best 10, with the raw VP and its later and trait parts after it.
+            var totals = found.Select(i => (i, total: searched[decision.Options[i].Id] + later[i] + trait[i])).OrderByDescending(p => p.total).ToList();
+            double best = totals[0].total, worst = totals[^1].total;
+            DebugUtilities.PrintPeer($"{(tree ? "ISMCTS" : "PIMC")} RANK {decision.Faction}: " + string.Join(", ", totals.Select(p =>
+                $"{decision.Options[p.i].Label}={(best > worst ? 1 + 9 * (p.total - worst) / (best - worst) : 10):0.#} ({p.total:0.##}"
+                + (later[p.i] != 0 ? $", later {later[p.i]:0.##}" : "") + (trait[p.i] != 0 ? $", traits {trait[p.i]:+0.##;-0.##}" : "") + ")")));
+        }
     }
 }
