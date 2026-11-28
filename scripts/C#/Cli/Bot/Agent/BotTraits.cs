@@ -37,7 +37,7 @@ public static class BotTraits
         [Faction.GERMANY]        = Row(4, 2, 4, 3, 3, 3, 3, 2, 4),
         [Faction.UNITED_KINGDOM] = Row(3, 4, 3, 3, 4, 3, 3, 4, 3),
         [Faction.JAPAN]          = Row(4, 3, 4, 2, 3, 4, 3, 4, 3),
-        [Faction.SOVIET]         = Row(2, 4, 3, 3, 2, 3, 3, 1, 4),
+        [Faction.SOVIET]         = Row(4, 4, 3, 3, 2, 3, 3, 1, 4),
         [Faction.ITALY]          = Row(3, 3, 3, 3, 3, 4, 3, 3, 3),
         [Faction.UNITED_STATES]  = Row(3, 3, 4, 4, 4, 2, 3, 4, 3),
     };

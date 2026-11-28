@@ -42,8 +42,10 @@ public sealed class GiveUpWorstCardsRule : IBotRule
         double average = ProjectionValuer.CardWorth(decision.Faction);
         double[] keeps = decision.Options.Select(o =>
         {
+            // A basic card a touch above the floor: kept over a card merely average, as in a tie at the opening.
             double keep = DelayedCardValue.KeepValue(o.Id, decision.Faction);
-            return IsBasic(o.Id) ? System.Math.Max(keep, average) : keep;
+            if (IsBasic(o.Id)) return System.Math.Max(keep, average * 1.05);
+            return IsEngine(o.Id, decision.Faction) ? System.Math.Max(keep, average) : keep;
         }).ToArray();
         // The faction's traits (BotTraits) on the cards' 1-10 scale: a card it leans to is kept more readily.
         double point = keeps.Length == 0 ? 0 : System.Math.Max(keeps.Max() - keeps.Min(), 1) / 9;
@@ -53,6 +55,25 @@ public sealed class GiveUpWorstCardsRule : IBotRule
             if (optional && keep >= draw) sink.Veto(i, $"worth {keep:0.##}, an average draw {draw:0.##}");
             else sink.Score(i, reorder ? keep : -keep);
         }
+    }
+
+    /// <summary>
+    /// A Status or Response card that fires on one of those basic plays (Frontal Assault and Blitzkrieg on a land battle,
+    /// Aircraft Carriers on a sea battle, Wartime Production on an Army built) while the faction still holds at least two
+    /// such cards in hand and deck: it pays all game once contact comes, however idle it is the next turn or two.
+    /// </summary>
+    private static bool IsEngine(int cardId, Faction faction)
+    {
+        if (CardState.ForId(cardId)?.CardData is not { } data || data.CardType is not (CardType.STATUS or CardType.RESPONSE)) return false;
+        string text = data.Text?.ToLowerInvariant() ?? "";
+        CardType? trigger = text.Contains("battle a land space") ? CardType.LAND_BATTLE
+            : text.Contains("battle a sea space") ? CardType.SEA_BATTLE
+            : text.Contains("build an army") || text.Contains("play a build army") ? CardType.BUILD_ARMY
+            : text.Contains("build a navy") ? CardType.BUILD_NAVY
+            : null;
+        if (trigger == null) return false;
+        FactionRecord piles = BoardState.Live.ForFaction(faction);
+        return CardState.ForIds(piles.Hand.Concat(piles.Deck).ToList()).Count(c => c.CardData.CardType == trigger) >= 2;
     }
 
     /// <summary>A Build Army, Build Navy, Land Battle or Sea Battle: the cards every faction plays all game.</summary>
