@@ -50,6 +50,64 @@ public partial class PileDetailPopup : Control, LoadableUI
 	{
 		DetailPanel.Visible = false;
 		SetProcess(false);
+		AddHandSection();
+	}
+
+	// ── Debug hand section ───────────────────────────────────────────────────
+
+	/// <summary>A faction's hand, face up, above its discard pile: built here, shown only when a debug build asks for it.</summary>
+	private Label handTitle;
+	private GridContainer handGrid;
+	private readonly List<CardScene> handCards = new();
+
+	private void AddHandSection()
+	{
+		Node box = TitleLabel.GetParent();
+		handTitle = (Label)TitleLabel.Duplicate();
+		handTitle.UniqueNameInOwner = false;
+		handTitle.Name = "HandTitle";
+		handGrid = new GridContainer { Name = "HandGrid", MouseFilter = MouseFilterEnum.Ignore, Visible = false };
+		handGrid.AddThemeConstantOverride("h_separation", (int)CardGap);
+		handGrid.AddThemeConstantOverride("v_separation", (int)CardGap);
+		handTitle.Visible = false;
+		box.AddChild(handTitle);
+		box.AddChild(handGrid);
+		box.MoveChild(handTitle, 0);
+		box.MoveChild(handGrid, 1);
+	}
+
+	/// <summary>The hand section's card slots, made like the pile's.</summary>
+	private CardScene HandCardAt(int index)
+	{
+		if (index < handCards.Count) return handCards[index];
+		CardScene card = CardScene.CardScenePackedPath.Instantiate<CardScene>();
+		handGrid.AddChild(card);
+		card.TriggersEmphasis(false);
+		card.SetClickable(false);
+		card.SetActivatable(true);
+		card.SetMousePassthrough(true);
+		handCards.Add(card);
+		return card;
+	}
+
+	/// <summary>Shows <paramref name="hand"/> face up under its own title, or hides the section when null.</summary>
+	private void ShowHand(string title, IReadOnlyList<int> hand, Vector2 cardSize, int columns)
+	{
+		bool show = hand != null;
+		handTitle.Visible = show;
+		handGrid.Visible = show && hand.Count > 0;
+		if (!show) return;
+		handTitle.Text = $"{title} ({hand.Count})";
+		handGrid.Columns = columns;
+		for (int i = 0; i < hand.Count; i++)
+		{
+			CardScene slot = HandCardAt(i);
+			slot.CustomMinimumSize = cardSize;
+			slot.Size = cardSize;
+			slot.Visible = true;
+			slot.ShowCardRevealed(hand[i]);
+		}
+		for (int i = hand.Count; i < handCards.Count; i++) handCards[i].Visible = false;
 	}
 
 	public override void _ExitTree()
@@ -58,20 +116,27 @@ public partial class PileDetailPopup : Control, LoadableUI
 		if (Current == this) Current = null;
 	}
 
-	/// <summary>Open the popup for <paramref name="pill"/>, against the right side of <paramref name="flag"/>.</summary>
-	public void ShowFor(Control pill, Control flag, string title, IEnumerable<int> cardIds, string footer = null)
+	/// <summary>
+	/// Open the popup for <paramref name="pill"/>, against the right side of <paramref name="flag"/>. A debug build may pass
+	/// <paramref name="hand"/>: that faction's hand, face up, in its own section above the pile.
+	/// </summary>
+	public void ShowFor(Control pill, Control flag, string title, IEnumerable<int> cardIds, string footer = null,
+						string handTitleText = null, IEnumerable<int> hand = null)
 	{
 		owner = pill;
 		this.flag = flag;
 		// CardFace.ForCard NREs on an id that is not in game state. ShowCard draws a face-down
 		// Response as its card back, so an opponent's responses stay hidden.
 		List<int> ids = cardIds.Where(id => CardState.ForId(id) != null).ToList();
+		List<int> handIds = hand?.Where(id => CardState.ForId(id) != null).ToList();
 
 		TitleLabel.Text = $"{title} ({ids.Count})";
 		EmptyLabel.Visible = ids.Count == 0;
 		Grid.Visible = ids.Count > 0;
 
-		Vector2 cardSize = LayoutGrid(ids.Count, flag);
+		// Both sections share one size, laid out as if one pile, so the two grids line up.
+		Vector2 cardSize = LayoutGrid(ids.Count + (handIds?.Count ?? 0), flag);
+		ShowHand(handTitleText, handIds, cardSize, Grid.Columns);
 		for (int i = 0; i < ids.Count; i++)
 		{
 			CardScene slot = CardAt(i);
@@ -81,7 +146,7 @@ public partial class PileDetailPopup : Control, LoadableUI
 		}
 		for (int i = ids.Count; i < cards.Count; i++) cards[i].Visible = false;
 
-		float gridWidth = ids.Count == 0 ? 0f : Grid.Columns * cardSize.X + CardGap * (Grid.Columns - 1);
+		float gridWidth = ids.Count + (handIds?.Count ?? 0) == 0 ? 0f : Grid.Columns * cardSize.X + CardGap * (Grid.Columns - 1);
 		FooterLabel.Visible = !string.IsNullOrEmpty(footer);
 		FooterLabel.Text = footer ?? "";
 		FooterLabel.CustomMinimumSize = new Vector2(Mathf.Max(TextWidthAlone, gridWidth), 0);

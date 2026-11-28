@@ -116,6 +116,13 @@ public partial class CardScene : Control
 		RecalculateSizes();
 	}
 
+	/// <summary>Draws the card face up whoever owns it: the debug view of another faction's hand (PileDetailPopup).</summary>
+	public void ShowCardRevealed(int cardId)
+	{
+		ShowFace(CardFace.Revealed(CardState.ForId(cardId)));
+		CardId = cardId;
+	}
+
 	/// <summary>
 	/// Render an arbitrary card front. The render primitive ShowCard is built on, and the way anything
 	/// without a CardState — a Bulletin for an automatic step mutator — gets drawn as a card.

@@ -24,6 +24,10 @@ public readonly struct CardFace
             ? new(cardState.FrontTexture, cardState.CardData.Label, cardState.DisplayText)
             : Back(cardState.Faction);
 
+    /// <summary>The card's front whoever looks: for a debug view of another faction's hand, never in front of a player.</summary>
+    public static CardFace Revealed(CardState cardState) =>
+        new(cardState.FrontTexture, cardState.CardData.Label, cardState.DisplayText);
+
     /// <summary>
     /// The owning faction's card back — what a face-down Response card looks like to a player who
     /// does not control it. Title and Text are empty so CardScene.ShowFace hides the text block
