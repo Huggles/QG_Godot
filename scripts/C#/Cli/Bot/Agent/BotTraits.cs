@@ -16,7 +16,8 @@ public enum BotTrait
 ///
 /// A card's traits come from its type (a Land Battle is Aggressive, a Build Navy Expansionism and Naval, a Status card
 /// Preparation) and its text ("eliminate", "recruit", "Navy", "victory points", "discard"). Focus favours cards naming the
-/// faction's chosen enemy. Preparation above 3 fades as the faction's Status cards reach a quarter on the table.
+/// faction's chosen enemy. Preparation above 3 fades as the faction's Status cards reach a quarter on the table. With an
+/// enemy piece at its capital a faction turns defensive and thrifty, and presses a battle on that piece (<see cref="Effective"/>).
 /// Defaults below, changeable during a game from the debug overlay. <c>bot_traits=all|none|AXIS|ALLIES</c>, all by default.
 /// </summary>
 public static class BotTraits
@@ -73,6 +74,144 @@ public static class BotTraits
             if (Values.TryGetValue(faction, out var row)) row[trait] = Math.Clamp(value, Min, Max);
     }
 
+    /// <summary>
+    /// <paramref name="faction"/>'s trait as it plays now: its set value, raised while an enemy piece stands in or next to
+    /// its capital (<see cref="CapitalThreatened"/>) — Defensive +2, Thrifty +1, Aggressive +1 — and capped at 5.
+    /// </summary>
+    public static int Effective(Faction faction, BotTrait trait)
+    {
+        int raise = !CapitalThreatened(faction) ? 0 : trait switch
+        {
+            BotTrait.Defensive => 2,
+            BotTrait.Thrifty or BotTrait.Aggressive => 1,
+            _ => 0,
+        };
+        return Math.Clamp(Get(faction, trait) + raise, Min, Max);
+    }
+
+    /// <summary>How hard a battle on a piece at the capital is pressed, in points of the options' 1-10 scale.</summary>
+    public const double CapitalPush = 2.0;
+
+    /// <summary>
+    /// The sea a faction cannot do without, its capital's only way out: the North Sea for the United Kingdom, the Sea of
+    /// Japan for Japan. An enemy Navy there is the top priority (<see cref="VitalPush"/>).
+    /// </summary>
+    private static readonly Dictionary<Faction, string> VitalSeas = new()
+    {
+        [Faction.UNITED_KINGDOM] = "NORTH_SEA", [Faction.JAPAN] = "SEA_OF_JAPAN",
+    };
+
+    /// <summary>How hard clearing an enemy Navy from the vital sea is pressed: half the 1-10 scale, so only a far better play beats it.</summary>
+    public const double VitalPush = 5.0;
+
+    /// <summary>Whether <paramref name="countryId"/> is <paramref name="faction"/>'s vital sea and holds an enemy Navy.</summary>
+    public static bool InVitalSea(Faction faction, int countryId)
+    {
+        if (!VitalSeas.TryGetValue(faction, out string sea) || CountryState.ForId(countryId) is not { } country || country.Name != sea) return false;
+        FactionTeam team = StaticGameData.FactionTeamForFaction(faction);
+        return BoardState.Live.UnitsIn(country).Keys.Any(f => StaticGameData.FactionTeamForFaction(f) != team);
+    }
+
+    /// <summary>Whether an enemy Navy stands in <paramref name="faction"/>'s vital sea.</summary>
+    public static bool VitalSeaThreatened(Faction faction) =>
+        VitalSeas.TryGetValue(faction, out string sea) && CountryState.ForName(sea) is { } country && InVitalSea(faction, country.Id);
+
+    /// <summary>
+    /// How hard dealing with an intruder is pressed, in points of the 1-10 scale: <see cref="VitalPush"/> in the vital sea,
+    /// <see cref="CapitalPush"/> at the capital, half that once a Response on the table covers it (<see cref="Cover"/>).
+    /// </summary>
+    public static double Pressure(Faction faction, bool vital) =>
+        (vital ? VitalPush : CapitalPush) * (Cover(faction).Table.Count > 0 ? 0.5 : 1);
+
+    private static readonly Dictionary<Faction, (string Stamp, HashSet<int> Table, HashSet<int> Hand)> Covers = new();
+    private static readonly (HashSet<int>, HashSet<int>) NoCover = (new HashSet<int>(), new HashSet<int>());
+
+    /// <summary>
+    /// The Response cards that would block or answer an enemy battle on <paramref name="faction"/>'s piece in its capital by
+    /// the intruder (in the vital sea first, else at the capital): those on its table, and those in its hand once put down.
+    /// Tested by the cards' own triggers on a fork at the intruder's turn. Empty without an intruder or a piece to cover.
+    /// </summary>
+    private static (HashSet<int> Table, HashSet<int> Hand) Cover(Faction faction)
+    {
+        BoardState live = BoardState.Live;
+        if (FactionState.ForEnum(faction)?.FactionData.HomeSpaceCountryState is not { } home
+            || !live.UnitsIn(home).TryGetValue(faction, out int ours) || Intruder(faction, home) is not { } enemy) return NoCover;
+
+        FactionRecord own = live.ForFaction(faction);
+        string stamp = $"{live.GameTurn}/{live.TurnStep}/{enemy}/{ours}/{string.Join(",", own.Hand)}/{string.Join(",", own.Response)}";
+        lock (Gate)
+            if (Covers.TryGetValue(faction, out var known) && known.Stamp == stamp) return (known.Table, known.Hand);
+
+        HashSet<int> table = own.Response.Where(id => Answers(id, false, faction, enemy, ours)).ToHashSet();
+        HashSet<int> hand = own.Hand.Where(id => CardState.ForId(id)?.CardData?.Type == "RESPONSE" && Answers(id, true, faction, enemy, ours)).ToHashSet();
+        lock (Gate) Covers[faction] = (stamp, table, hand);
+        return (table, hand);
+    }
+
+    /// <summary>The faction of an enemy piece in <paramref name="faction"/>'s vital sea, else in or next to its capital; null when none.</summary>
+    private static Faction? Intruder(Faction faction, CountryState home)
+    {
+        FactionTeam team = StaticGameData.FactionTeamForFaction(faction);
+        IEnumerable<int> places = VitalSeas.TryGetValue(faction, out string sea) && CountryState.ForName(sea) is { } vital
+            ? new[] { vital.Id }.Concat(home.ConnectedCountryIds).Append(home.Id)
+            : home.ConnectedCountryIds.Append(home.Id);
+        foreach (int id in places)
+            foreach (Faction occupant in BoardState.Live.UnitsIn(CountryState.ForId(id)).Keys)
+                if (StaticGameData.FactionTeamForFaction(occupant) != team) return occupant;
+        return null;
+    }
+
+    /// <summary>
+    /// Whether Response <paramref name="cardId"/> (put on the table first when <paramref name="fromHand"/>) would block or answer
+    /// <paramref name="enemy"/> battling unit <paramref name="ours"/>, on a fork at the enemy's turn.
+    /// </summary>
+    private static bool Answers(int cardId, bool fromHand, Faction faction, Faction enemy, int ours)
+    {
+        if (CardState.ForId(cardId)?.CardLogic is not { } logic) return false;
+        List<StepOption> built = new();
+        try
+        {
+            BoardState with = BoardState.Live.Fork();
+            if (fromHand)
+            {
+                PlayCardChangeEvent put = new(cardId) { IsTrigger = false };
+                built.Add(new StepOption(null, put));
+                if (!with.Apply(put, GameSituation.Live.WithBoard(with), cardTags: false)) return false;
+            }
+            BoardState turn = TurnLookahead.TurnOf(with, enemy, built);
+            if (turn == null) return false;
+            BattleUnitChangeEvent battle = new(enemy, ours, turn);
+            built.Add(new StepOption(null, battle));
+            GameSituation at = GameSituation.NewTurnOn(turn);
+            return logic.CanBeActivated(at.OfferingForBlock(battle)) || logic.CanBeActivated(at.ReactingTo(battle));
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+        finally
+        {
+            StepChoice.Release(built);
+        }
+    }
+
+    /// <summary>Whether an enemy piece stands in or next to <paramref name="faction"/>'s capital on the live board.</summary>
+    public static bool CapitalThreatened(Faction faction)
+    {
+        if (FactionState.ForEnum(faction)?.FactionData.HomeSpaceCountryState is not { } home) return false;
+        return AtCapital(faction, home.Id) || home.ConnectedCountryIds.Any(id => AtCapital(faction, id));
+    }
+
+    /// <summary>Whether <paramref name="countryId"/> is <paramref name="faction"/>'s capital or next to it, and holds an enemy piece.</summary>
+    public static bool AtCapital(Faction faction, int countryId)
+    {
+        if (FactionState.ForEnum(faction)?.FactionData.HomeSpaceCountryState is not { } home) return false;
+        if (countryId != home.Id && !home.ConnectedCountryIds.Contains(countryId)) return false;
+        FactionTeam team = StaticGameData.FactionTeamForFaction(faction);
+        return CountryState.ForId(countryId) is { } country
+               && BoardState.Live.UnitsIn(country).Keys.Any(f => StaticGameData.FactionTeamForFaction(f) != team);
+    }
+
     public static Faction FocusEnemy(Faction faction)
     {
         lock (Gate) return FocusEnemies.GetValueOrDefault(faction, Faction.NONE);
@@ -93,13 +232,22 @@ public static class BotTraits
         double steps = 0;
         foreach (BotTrait trait in TagsOf(card))
         {
-            int value = Get(faction, trait);
+            int value = Effective(faction, trait);
             double step = trait == BotTrait.Thrifty ? Neutral - value : value - Neutral;
             if (trait == BotTrait.Preparation && step > 0) step *= Math.Max(0, 1 - StatusShare(faction) / PreparedShare);
             if (trait == BotTrait.Focus && !NamesFocus(card, faction)) step = 0;
             steps += step;
         }
-        return steps * Weight;
+        // An intruder at the capital or in the vital sea: a card that battles Navies (vital sea), or a Response that would cover
+        // the capital once down, deals with it; pressed less once a Response on the table already covers it.
+        bool vital = VitalSeaThreatened(faction);
+        if (!vital && !CapitalThreatened(faction)) return steps * Weight;
+        IReadOnlyList<BotTrait> tags = TagsOf(card);
+        bool seaBattle = card.CardData?.Type == "SEA_BATTLE" || (tags.Contains(BotTrait.Aggressive) && tags.Contains(BotTrait.Naval));
+        var (table, hand) = Cover(faction);
+        double pressure = Pressure(faction, vital);
+        bool answers = (vital && seaBattle) || (table.Count == 0 && hand.Contains(cardId));
+        return steps * Weight + (answers ? pressure : 0);
     }
 
     /// <summary>The traits <paramref name="card"/> belongs to, by its type and the words of its text; one list per card name.</summary>

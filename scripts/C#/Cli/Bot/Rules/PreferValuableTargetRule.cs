@@ -76,7 +76,7 @@ public sealed class PreferValuableTargetRule : IBotRule
                 .ToDictionary(g => g.Key, g => g.First().Event);
 
             double?[] values = new double?[decision.Options.Count];
-            bool[] focused = new bool[decision.Options.Count];
+            bool[] focused = new bool[decision.Options.Count], home = new bool[decision.Options.Count], vital = new bool[decision.Options.Count];
             Faction focus = BotTraits.FocusEnemy(decision.Faction);
             for (int i = 0; i < decision.Options.Count; i++)
             {
@@ -93,17 +93,24 @@ public sealed class PreferValuableTargetRule : IBotRule
 
                 values[i] = ProjectionValuer.ValueOf(outcome, decision.Faction);
                 if (values[i] == null) sink.Unvalued(i);
-                focused[i] = Hits(outcome, focus);
+                int hit = HitUnit(outcome);
+                focused[i] = hit >= 0 && UnitState.ForId(hit)?.Faction == focus;
+                CountryState at = hit >= 0 ? BoardState.Live.CountryStateOf(UnitState.ForId(hit)) : null;
+                home[i] = at != null && BotTraits.AtCapital(decision.Faction, at.Id);
+                vital[i] = at != null && BotTraits.InVitalSea(decision.Faction, at.Id);
             }
 
-            // Focus (BotTraits): a battle or removal on the faction's chosen enemy, tilted on the options' 1-10 scale.
+            // Traits (BotTraits) on the options' 1-10 scale: Focus tilts a hit on the chosen enemy, a piece at our capital
+            // is pressed hard, and an enemy Navy in our vital sea (the North Sea, the Sea of Japan) is the top priority.
             List<double> known = values.Where(v => v != null).Select(v => v.Value).ToList();
-            double tilt = !BotTraits.Applies(decision.Faction) || known.Count == 0 ? 0
-                : (BotTraits.Get(decision.Faction, BotTrait.Focus) - BotTraits.Neutral) * BotTraits.Weight * System.Math.Max(known.Max() - known.Min(), 1) / 9;
+            double point = known.Count == 0 ? 0 : System.Math.Max(known.Max() - known.Min(), 1) / 9;
+            bool traits = BotTraits.Applies(decision.Faction);
+            double tilt = !traits ? 0 : (BotTraits.Effective(decision.Faction, BotTrait.Focus) - BotTraits.Neutral) * BotTraits.Weight * point;
             for (int i = 0; i < values.Length; i++)
             {
                 if (values[i] == null) continue;
-                double value = values[i].Value + (focused[i] ? tilt : 0);
+                double value = values[i].Value + (focused[i] ? tilt : 0)
+                               + (traits && (vital[i] || home[i]) ? BotTraits.Pressure(decision.Faction, vital[i]) * point : 0);
                 if (value != 0) sink.Score(i, value);
             }
         }
@@ -113,11 +120,11 @@ public sealed class PreferValuableTargetRule : IBotRule
         }
     }
 
-    /// <summary>Whether <paramref name="outcome"/> battles or removes a piece of <paramref name="enemy"/>.</summary>
-    private static bool Hits(ChangeEvent outcome, Faction enemy) => outcome switch
+    /// <summary>The piece <paramref name="outcome"/> battles or removes, or -1.</summary>
+    private static int HitUnit(ChangeEvent outcome) => outcome switch
     {
-        BattleUnitChangeEvent battle => battle.UnitState?.Faction == enemy,
-        RemoveUnitChangeEvent removal => UnitState.ForId(removal.UnitId)?.Faction == enemy,
-        _ => false,
+        BattleUnitChangeEvent battle => battle.UnitId,
+        RemoveUnitChangeEvent removal => removal.UnitId,
+        _ => -1,
     };
 }
