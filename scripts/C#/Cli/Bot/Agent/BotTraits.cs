@@ -212,6 +212,33 @@ public static class BotTraits
                && BoardState.Live.UnitsIn(country).Keys.Any(f => StaticGameData.FactionTeamForFaction(f) != team);
     }
 
+    /// <summary>Every faction's traits and Focus enemy as they stand, for a save file (<see cref="SaveGame.AiTraits"/>).</summary>
+    public static SavedBotTraits Snapshot()
+    {
+        lock (Gate)
+            return new SavedBotTraits
+            {
+                Values = Values.ToDictionary(row => row.Key, row => new Dictionary<BotTrait, int>(row.Value)),
+                Focus = FocusEnemies.ToDictionary(pair => pair.Key, pair => pair.Value.ToString()),
+            };
+    }
+
+    /// <summary>Puts back the traits a save was made with; a save without them (null) leaves the current ones.</summary>
+    public static void Restore(SavedBotTraits saved)
+    {
+        if (saved == null) return;
+        lock (Gate)
+        {
+            foreach ((Faction faction, Dictionary<BotTrait, int> row) in saved.Values ?? new())
+                if (Values.TryGetValue(faction, out var current))
+                    foreach ((BotTrait trait, int value) in row) current[trait] = Math.Clamp(value, Min, Max);
+            foreach ((Faction faction, string enemy) in saved.Focus ?? new())
+                if (Enum.TryParse(enemy, out Faction parsed)) FocusEnemies[faction] = parsed;
+        }
+        DebugUtilities.PrintPeer("AI traits restored from the save: " + string.Join("; ", Values.Select(row =>
+            $"{row.Key} {string.Join(" ", row.Value.Values)} focus {FocusEnemies.GetValueOrDefault(row.Key)}")));
+    }
+
     public static Faction FocusEnemy(Faction faction)
     {
         lock (Gate) return FocusEnemies.GetValueOrDefault(faction, Faction.NONE);
@@ -294,4 +321,12 @@ public static class BotTraits
             }
         return total == 0 ? 1 : played / (double)total;
     }
+}
+
+/// <summary>The bots' traits as a save file keeps them (<see cref="BotTraits.Snapshot"/>, <see cref="BotTraits.Restore"/>).</summary>
+public sealed class SavedBotTraits
+{
+    public Dictionary<Faction, Dictionary<BotTrait, int>> Values { get; set; } = new();
+    /// <summary>Each faction's Focus enemy by name, so the file reads (and edits) as "GERMANY": "SOVIET".</summary>
+    public Dictionary<Faction, string> Focus { get; set; } = new();
 }

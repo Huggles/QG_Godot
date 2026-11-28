@@ -112,6 +112,7 @@ public static class SaveCapture
             Ranked         = GameFlow.Instance.IsRanked,
             GameType       = CurrentGameType(),
             AiDifficulty   = AiSeatRuntime.SessionDifficulty,
+            AiTraits       = BotTraits.Snapshot(),
 
             // OfType, not a cast: the journal also holds PresentationEvents (which mutate nothing) and
             // RecalculateTagsMessages (derived state the host recomputes per event during replay).

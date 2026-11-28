@@ -142,6 +142,12 @@ public class SaveGame
 
     /// <summary>Who held which factions, for lobby pre-fill only. Never enforced.</summary>
     public List<SavedSeat> Seats { get; set; } = new();
+
+    /// <summary>
+    /// The AI factions' traits and Focus enemies at save time (<see cref="BotTraits"/>), so a reloaded game's bots play
+    /// with the leanings they were set to. Null in older saves, which keep whatever traits are current.
+    /// </summary>
+    public SavedBotTraits AiTraits { get; set; }
 }
 
 /// <summary>The kind of game a save came from. Stored by name, so reordering this is safe.</summary>
