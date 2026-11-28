@@ -43,6 +43,8 @@ public sealed class PreferValuableCardRule : IBotLateRule
             values[i] = line ? TurnLookahead.ValueLine(cardId, decision.Faction) : ProjectionValuer.ValueCard(cardId, decision.Faction);
             // A Status or Response card put down now pays on later turns, which the play alone does not show.
             if (!line && delayed) DelayedCardValue.NotePlayValue(cardId, values[i]);
+            // A Response whose steps cannot run now (Rasputitsa) is only put down: nothing changes this turn, its worth is later.
+            if (values[i] == null && !line && delayed && CardState.ForId(cardId)?.CardLogic?.IsResponse == true) values[i] = 0;
             if (!line && values[i] != null && delayed) later[i] = DelayedCardValue.Of(cardId, decision.Faction);
         }
 
@@ -63,16 +65,20 @@ public sealed class PreferValuableCardRule : IBotLateRule
     /// Sampled worlds (<see cref="PimcSearch"/>, or the tree of <see cref="IsmctsSearch"/>) for the <see cref="PimcSearch.Top"/> best cards no rule vetoed, by play
     /// plus delayed value: each one's play value becomes the search's, tilted by the faction's traits (BotTraits). The rest
     /// are pruned — their totals held just under the weakest searched card's, so the choice never goes to a card the search
-    /// did not look at.
+    /// did not look at. The cut counts the traits too, at the scale of the values before the search.
     /// </summary>
     public void ApplyLate(BotDecision decision, BotAdvice advice)
     {
         if (!decision.Scratch.TryGetValue(ScratchKey, out object stashed)) return;
         (double?[] values, double[] later) = ((double?[], double[]))stashed;
 
-        List<int> top = Enumerable.Range(0, values.Length)
-            .Where(i => values[i] != null && !advice.IsVetoed(i))
-            .OrderByDescending(i => values[i].Value + later[i]).ThenBy(i => i)
+        // The cards searched are the best by play, later and trait value, so a trait can bring a card into the search
+        // (Stalingrad for a defensive faction), not only reorder those already in it.
+        List<int> valued = Enumerable.Range(0, values.Length).Where(i => values[i] != null && !advice.IsVetoed(i)).ToList();
+        if (valued.Count < 2) return;
+        double before = Math.Max(valued.Max(i => values[i].Value + later[i]) - valued.Min(i => values[i].Value + later[i]), 1) / 9;
+        List<int> top = valued
+            .OrderByDescending(i => values[i].Value + later[i] + BotTraits.Bonus(decision.Options[i].Id, decision.Faction) * before).ThenBy(i => i)
             .Take(PimcSearch.Top).ToList();
         if (top.Count < 2) return;
 

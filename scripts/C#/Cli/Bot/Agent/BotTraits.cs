@@ -16,7 +16,7 @@ public enum BotTrait
 ///
 /// A card's traits come from its type (a Land Battle is Aggressive, a Build Navy Expansionism and Naval, a Status card
 /// Preparation) and its text ("eliminate", "recruit", "Navy", "victory points", "discard"). Focus favours cards naming the
-/// faction's chosen enemy. Preparation above 3 fades as the faction's Status cards reach a quarter on the table. With an
+/// faction's chosen enemy. Defensive counts twice on a Response guarding a piece on the board. Preparation above 3 fades as the faction's Status cards reach a quarter on the table. With an
 /// enemy piece at its capital a faction turns defensive and thrifty, and presses a battle on that piece (<see cref="Effective"/>).
 /// Defaults below, changeable during a game from the debug overlay. <c>bot_traits=all|none|AXIS|ALLIES</c>, all by default.
 /// </summary>
@@ -161,13 +161,16 @@ public static class BotTraits
         return null;
     }
 
+    private static bool Answers(int cardId, bool fromHand, Faction faction, Faction enemy, int ours) =>
+        Answers(cardId, fromHand, faction, enemy, [ours]);
+
     /// <summary>
     /// Whether Response <paramref name="cardId"/> (put on the table first when <paramref name="fromHand"/>) would block or answer
-    /// <paramref name="enemy"/> battling unit <paramref name="ours"/>, on a fork at the enemy's turn.
+    /// <paramref name="enemy"/> battling any of units <paramref name="ours"/>, on a fork at the enemy's turn.
     /// </summary>
-    private static bool Answers(int cardId, bool fromHand, Faction faction, Faction enemy, int ours)
+    private static bool Answers(int cardId, bool fromHand, Faction faction, Faction enemy, IReadOnlyList<int> ours)
     {
-        if (CardState.ForId(cardId)?.CardLogic is not { } logic) return false;
+        if (ours.Count == 0 || CardState.ForId(cardId)?.CardLogic is not { } logic) return false;
         List<StepOption> built = new();
         try
         {
@@ -180,10 +183,14 @@ public static class BotTraits
             }
             BoardState turn = TurnLookahead.TurnOf(with, enemy, built);
             if (turn == null) return false;
-            BattleUnitChangeEvent battle = new(enemy, ours, turn);
-            built.Add(new StepOption(null, battle));
             GameSituation at = GameSituation.NewTurnOn(turn);
-            return logic.CanBeActivated(at.OfferingForBlock(battle)) || logic.CanBeActivated(at.ReactingTo(battle));
+            foreach (int unit in ours)
+            {
+                BattleUnitChangeEvent battle = new(enemy, unit, turn);
+                built.Add(new StepOption(null, battle));
+                if (logic.CanBeActivated(at.OfferingForBlock(battle)) || logic.CanBeActivated(at.ReactingTo(battle))) return true;
+            }
+            return false;
         }
         catch (Exception)
         {
@@ -193,6 +200,30 @@ public static class BotTraits
         {
             StepChoice.Release(built);
         }
+    }
+
+    private static readonly Dictionary<int, (string Stamp, bool Guards)> Guarding = new();
+
+    /// <summary>
+    /// Whether Response <paramref name="cardId"/> in <paramref name="faction"/>'s hand, once down, would block or answer an enemy
+    /// battle on one of its pieces now on the board (Stalingrad with an Army in Ukraine), wherever the enemy stands: a
+    /// defensive faction covers its pieces before the threat arrives. Cached per turn and piece layout.
+    /// </summary>
+    public static bool GuardsPiece(int cardId, Faction faction)
+    {
+        BoardState live = BoardState.Live;
+        if (CardState.ForId(cardId)?.CardData?.Type != "RESPONSE" || !live.ForFaction(faction).Hand.Contains(cardId)) return false;
+        List<int> pieces = live.ActiveUnitIds(faction);
+        string stamp = $"{live.GameTurn}/{live.TurnStep}/{string.Join(",", pieces.Select(id => live.ForUnit(id).CountryId))}";
+        lock (Gate)
+            if (Guarding.TryGetValue(cardId, out var known) && known.Stamp == stamp) return known.Guards;
+
+        FactionTeam team = StaticGameData.FactionTeamForFaction(faction);
+        bool guards = StaticGameData.PlayableFactions
+            .Where(f => StaticGameData.FactionTeamForFaction(f) != team)
+            .Any(enemy => Answers(cardId, true, faction, enemy, pieces));
+        lock (Gate) Guarding[cardId] = (stamp, guards);
+        return guards;
     }
 
     /// <summary>Whether an enemy piece stands in or next to <paramref name="faction"/>'s capital on the live board.</summary>
@@ -265,6 +296,9 @@ public static class BotTraits
             if (trait == BotTrait.Focus && !NamesFocus(card, faction)) step = 0;
             steps += step;
         }
+        // A defensive faction counts Defensive twice on a Response that guards one of its pieces already on the board.
+        int defensive = Effective(faction, BotTrait.Defensive);
+        if (defensive > Neutral && TagsOf(card).Contains(BotTrait.Defensive) && GuardsPiece(cardId, faction)) steps += defensive - Neutral;
         // An intruder at the capital or in the vital sea: a card that battles Navies (vital sea), or a Response that would cover
         // the capital once down, deals with it; pressed less once a Response on the table already covers it.
         bool vital = VitalSeaThreatened(faction);
