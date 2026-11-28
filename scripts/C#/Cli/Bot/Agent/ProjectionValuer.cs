@@ -162,13 +162,13 @@ public static class ProjectionValuer
                           BotSides.Includes("bot_reach", "none", faction) ? ReachWeight : 0,
                           BotSides.Includes("bot_scarcity", "none", faction),
                           BotSides.Includes("bot_threat", "none", faction) ? ThreatRounds : 0,
-                          faction, prices);
+                          faction, prices, SpaceMaps.Applies(faction));
         return TeamDelta(board, team, horizon, terms) - TeamDelta(board, enemy, horizon, terms);
     }
 
     /// <summary>Which optional terms a valuation counts, and at what weight; 0 leaves a term out.</summary>
     private readonly record struct Terms(double Card, bool Status, double Material, double Reach, bool Scarcity, double Threat,
-                                         Faction Own, IReadOnlyDictionary<int, double> Prices);
+                                         Faction Own, IReadOnlyDictionary<int, double> Prices, bool Maps);
 
     /// <summary>Rounds of income a star an enemy can attack is expected to lose (<c>bot_threat_rounds</c>).</summary>
     public static double ThreatRounds => CliArgs.GetDouble("bot_threat_rounds", 2.0);
@@ -209,10 +209,11 @@ public static class ProjectionValuer
     private static string MaterialMode => CliArgs.Get("bot_material_mode", "useful");
 
     /// <summary>What <paramref name="faction"/>'s pieces on <paramref name="board"/> are worth, in units of <see cref="MaterialVp"/>.</summary>
-    private static double Material(BoardState board, Faction faction)
+    private static double Material(BoardState board, Faction faction, bool maps)
     {
         List<int> units = board.ActiveUnitIds(faction);
         string mode = MaterialMode;
+        if (maps) return MappedPieces(board, faction, units);
         if (mode == "useful") return UsefulPieces(board, faction, units);
         if (mode != "front") return units.Count;
 
@@ -227,6 +228,22 @@ public static class ProjectionValuer
                            && board.UnitsIn(neighbour).Keys.Any(f => StaticGameData.FactionTeamForFaction(f) == enemy));
             total += front ? 1.0 : 0.5;
         }
+        return total;
+    }
+
+    /// <summary>
+    /// With <c>bot_space_maps</c>: each piece worth its space on <paramref name="faction"/>'s map (<see cref="SpaceMaps"/>), the
+    /// faction's own value there less what enemy cards aim at it. A piece by the capital or on a star a card of its deck names
+    /// counts most; one far off in a corner the faction can do little with, least. A space a teammate earlier in turn order
+    /// also stands in counts once, for that teammate, as a second team piece there adds nothing.
+    /// </summary>
+    private static double MappedPieces(BoardState board, Faction faction, List<int> units)
+    {
+        FactionTeam team = StaticGameData.FactionTeamForFaction(faction);
+        double total = 0;
+        foreach (int unitId in units)
+            if (board.CountryStateOf(UnitState.ForId(unitId)) is { } at && FirstOfTeam(board.UnitsIn(at), team) == faction)
+                total += SpaceMaps.Value(faction, at.Id);
         return total;
     }
 
@@ -312,7 +329,7 @@ public static class ProjectionValuer
                         if (!mine.Hand.Contains(id) && terms.Prices.TryGetValue(id, out double price)) score -= price - terms.Card;
             }
             else cards += mine.Hand.Count - now.Hand.Count + mine.Deck.Count - now.Deck.Count;
-            if (terms.Material != 0) units += Material(board, member) - Material(live, member);
+            if (terms.Material != 0) units += Material(board, member, terms.Maps) - Material(live, member, terms.Maps);
             if (terms.Scarcity) shortfall += Shortfall(board, member, horizon) - Shortfall(live, member, horizon);
         }
 
