@@ -24,6 +24,12 @@ public static class DelayedCardValue
 
     public static double Discount => CliArgs.GetDouble("bot_delayed_discount", 0.5);
 
+    /// <summary>
+    /// The most turns a Status or Response card is counted as paying for (<c>bot_status_turns</c>, 5), however many rounds
+    /// are left: a card on the table is rarely used more than a handful of times, and never every turn to the end.
+    /// </summary>
+    public static int StatusTurns => Math.Max(CliArgs.GetInt("bot_status_turns", 5), 1);
+
     /// <summary>Rounds a card's measured value is reused for, scaled to the rounds left; measuring costs ~0.2 s a card.</summary>
     public static int Refresh => Math.Max(CliArgs.GetInt("bot_delayed_refresh", 2), 1);
 
@@ -80,7 +86,7 @@ public static class DelayedCardValue
         if (card?.CardLogic == null || !(card.CardLogic.IsStatus || card.CardLogic.IsResponse)) return 0;
         if (!BoardState.Live.ForFaction(faction).Hand.Contains(cardId)) return 0;
 
-        int horizon = ProjectionValuer.Horizon;
+        int horizon = Math.Min(ProjectionValuer.Horizon, StatusTurns);
         if (Known.TryGetValue(cardId, out var known) && Round - known.Round < Refresh)
             return known.Value * horizon / Math.Max(known.Horizon, 1);
         bool once = card.CardLogic.IsResponse;
@@ -131,10 +137,12 @@ public static class DelayedCardValue
             double stand = Firing(a, b, faction, horizon);
 
             // The faction picks its plays, so of its triggering cards, as many get played as it has turns
-            // for: copies × min(1, turns ÷ bag). A Response fires once, with the best card in hand.
+            // for: copies × min(1, turns ÷ bag). The first counts whole (up to one play expected), the rest
+            // at a second firing's worth. A Response fires once, with the best card in hand.
             FactionRecord bag = with.ForFaction(faction);
             List<CardState> cards = CardState.ForIds((once ? bag.Hand : bag.Hand.Concat(bag.Deck)).ToList())
                 .Where(c => c.CardLogic != null && !c.CardLogic.IsStatus && !c.CardLogic.IsResponse).ToList();
+            double plays = cards.Count == 0 ? 0 : Math.Min(1.0, horizon / (double)cards.Count);
             double sum = 0, best = 0;
             int triggers = 0;
             foreach (IGrouping<string, CardState> copies in cards.GroupBy(c => c.CardName))
@@ -148,15 +156,17 @@ public static class DelayedCardValue
                 GameSituation ta = Project(id, a, faction, built);
                 if (ta == null || tb == null) continue;
                 double gain = Firing(ta.Board, tb, faction, horizon) - stand;
-                if (CliArgs.Verbose && Math.Abs(gain) > 1e-9) DebugUtilities.PrintPeer($"OWNTURNS {card.CardName} via {copies.Key} x{copies.Count()} {gain:0.##}");
                 if (gain <= 1e-9) continue;
+                // Further copies count only as far as a second firing still pays: India is taken once, a Blitzkrieg battle repeats.
+                double again = copies.Count() > 1 ? Again(copies.ElementAt(1).Id, ta.Board, tb, faction, horizon, gain, built) : 0;
+                if (CliArgs.Verbose) DebugUtilities.PrintPeer($"OWNTURNS {card.CardName} via {copies.Key} x{copies.Count()} {gain:0.##} again {again:0.##}");
                 triggers += copies.Count();
-                sum += copies.Count() * gain;
+                double expected = copies.Count() * plays;
+                sum += Math.Min(expected, 1) * gain + Math.Max(expected - 1, 0) * again;
                 best = Math.Max(best, gain);
             }
 
-            double plays = cards.Count == 0 ? 0 : Math.Min(1.0, horizon / (double)cards.Count);
-            double value = once ? best : sum * plays;
+            double value = once ? best : sum;
             return value + Activation(card, a, faction, horizon, once, built);
         }
         finally
@@ -219,6 +229,18 @@ public static class DelayedCardValue
         {
             StepChoice.Release(built);
         }
+    }
+
+    /// <summary>
+    /// What a second firing adds, between 0 and the first's <paramref name="first"/>: <paramref name="copyId"/> played after the
+    /// first copy, with the card on the table (<paramref name="with"/>) and without (<paramref name="without"/>).
+    /// </summary>
+    private static double Again(int copyId, BoardState with, BoardState without, Faction faction, int horizon, double first, List<StepOption> built)
+    {
+        GameSituation a = Project(copyId, with, faction, built), b = Project(copyId, without, faction, built);
+        if (a == null || b == null) return first;
+        double again = Firing(a.Board, b.Board, faction, horizon) - Firing(with, without, faction, horizon);
+        return Math.Clamp(again, 0, first);
     }
 
     /// <summary>The live board moved on to <paramref name="enemy"/>'s next turn (or our own), shared by every card this turn.</summary>
@@ -346,13 +368,15 @@ public static class DelayedCardValue
             case "StatusSuperiorPlanning":
                 return horizon * Realised * 0.5 * Math.Max(BestOf(deck, 4) - draw, 0);
 
-            // A played Build Army is drawn again instead of a deck card, and the deck keeps one card more.
+            // A played Build Army is drawn again instead of a deck card, and the deck keeps one card more (a deck card's
+            // worth, not a play's). Build Armies are played about twice as often as their share of the cards (sims: the
+            // Soviets on 43% of turns), not every turn.
             case "StatusWomenConscripts":
             {
                 List<int> builds = piles.Hand.Concat(piles.Deck).Where(id => CardState.ForId(id)?.CardData.CardType == CardType.BUILD_ARMY).ToList();
                 if (builds.Count == 0) return 0;
-                double perUse = Math.Max(Realised * (Worth(builds[0], faction) - draw) + ProjectionValuer.CardWorth(faction), 0);
-                double share = Math.Min(1.0, StaticGameData.HandSize * builds.Count / (double)(piles.Hand.Count + piles.Deck.Count));
+                double perUse = Math.Max(Realised * (Worth(builds[0], faction) - draw) + ProjectionValuer.DeckCardVp, 0);
+                double share = Math.Min(1.0, 2.0 * builds.Count / (piles.Hand.Count + piles.Deck.Count));
                 return horizon * share * perUse;
             }
 

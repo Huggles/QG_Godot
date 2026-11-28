@@ -333,15 +333,17 @@ public static class ProjectionValuer
             if (terms.Scarcity) shortfall += Shortfall(board, member, horizon) - Shortfall(live, member, horizon);
         }
 
+        // A Status card's VP a turn counts for a handful of turns at most (DelayedCardValue.StatusTurns), never to the end.
         int status = terms.Status ? VpMath.StatusCardVpRateOn(team, board) - VpMath.StatusCardVpRateOn(team, live) : 0;
+        double statusVp = status * (double)Math.Min(horizon, DelayedCardValue.StatusTurns);
         double reach = terms.Reach != 0 ? VpMath.TeamBestBuildVp(team, board) - VpMath.TeamBestBuildVp(team, live) : 0;
         if (terms.Threat > 0)
             return score + VpMath.SupplyStarVpHeld(team, board, horizon, terms.Threat) - VpMath.SupplyStarVpHeld(team, live, horizon, terms.Threat)
-                   + (status + reach * terms.Reach) * horizon + cards * terms.Card + units * terms.Material - shortfall * (terms.Card + 1)
+                   + statusVp + reach * terms.Reach * horizon + cards * terms.Card + units * terms.Material - shortfall * (terms.Card + 1)
                    - deck * DeckCardVp;
 
-        int rate = VpMath.SupplyStarVpRate(team, board) - VpMath.SupplyStarVpRate(team, live) + status;
-        return score + (rate + reach * terms.Reach) * horizon + cards * terms.Card + units * terms.Material
+        int rate = VpMath.SupplyStarVpRate(team, board) - VpMath.SupplyStarVpRate(team, live);
+        return score + statusVp + (rate + reach * terms.Reach) * horizon + cards * terms.Card + units * terms.Material
                - shortfall * (terms.Card + 1) - deck * DeckCardVp;
     }
 
