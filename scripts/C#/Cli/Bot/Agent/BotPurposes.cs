@@ -12,8 +12,8 @@ public enum BotPurpose { Defend, Expand, Attack, Prepare, Economic }
 /// The search then picks the best card of that purpose, and the purpose carries into the card's target prompt
 /// (<see cref="Fits"/>), so a Build Army played to Defend is placed defensively.
 ///
-/// A card is for whatever its play does now, never fixed beforehand. A play read from its targets: a piece placed in or next
-/// to a space to hold is Defend, any other placed piece Expand; an enemy piece removed in or next to a space to hold is
+/// A card is for whatever its play does now, never fixed beforehand. A play read from its targets: a piece placed in a space
+/// to hold, or between it and an enemy, is Defend, any other placed piece Expand; an enemy piece removed in or next to a space to hold is
 /// Defend, any other Attack. Only a card without readable targets (Status, EW, Response, some Events) uses its
 /// <c>Purposes</c> from QGData_Cards_V2.json, a Response only while it could fire; untagged, its type (Status Prepare, EW
 /// Economic, Response Defend) and text. Reallocate serves what its fetches would do. One with no purpose joins every list.
@@ -32,8 +32,8 @@ public static class BotPurposes
     private static readonly Dictionary<Faction, (int Turn, Choice Choice)> Carried = new();
     private static readonly Dictionary<Faction, string> TargetNotes = new();
 
-    /// <summary>The spaces a faction must hold now (in danger), and the empty stars it can build on now.</summary>
-    public sealed record Danger(HashSet<int> Hold, HashSet<int> Take);
+    /// <summary>The spaces a faction must hold now (in danger), the empty stars it can build on now, and the enemy pieces' spaces.</summary>
+    public sealed record Danger(HashSet<int> Hold, HashSet<int> Take, List<int> Enemies);
 
     /// <summary>
     /// A card's purposes now, whether it answers a danger or takes a free star, the cards it would fetch (Reallocate), and
@@ -67,12 +67,29 @@ public static class BotPurposes
         if (BotTraits.CapitalThreatened(faction) && FactionState.ForEnum(faction)?.FactionData.HomeSpaceCountryState is { } home) hold.Add(home.Id);
         if (BotTraits.VitalSeaThreatened(faction) && BotTraits.VitalSeaId(faction) is int sea) hold.Add(sea);
         HashSet<int> take = board.TakeableStarIds.Where(id => VpMath.VpDeltaOfDeploy(CountryState.ForId(id), faction) > 0).ToHashSet();
-        return new Danger(hold, take);
+        FactionTeam team = StaticGameData.FactionTeamForFaction(faction);
+        return new Danger(hold, take, VpMath.EnemySpaces(team, BoardState.Live));
     }
 
     /// <summary>Whether <paramref name="countryId"/> is a space to hold or next to one.</summary>
     private static bool NearHold(int countryId, Danger danger) =>
         danger.Hold.Contains(countryId) || CountryState.ForId(countryId)?.ConnectedCountryIds.Any(danger.Hold.Contains) == true;
+
+    /// <summary>
+    /// Whether a piece placed at <paramref name="countryId"/> guards a space to hold: it is one, or it is next to one and
+    /// closer than that space is to the enemy pieces nearest it (the threat), so it stands between them.
+    /// </summary>
+    private static bool Guards(int countryId, Danger danger)
+    {
+        if (danger.Hold.Contains(countryId)) return true;
+        foreach (int hold in CountryState.ForId(countryId)?.ConnectedCountryIds.Where(danger.Hold.Contains) ?? Enumerable.Empty<int>())
+        {
+            int nearest = danger.Enemies.Select(enemy => MapDistance.Between(enemy, hold)).DefaultIfEmpty(MapDistance.Far).Min();
+            if (danger.Enemies.Any(enemy => MapDistance.Between(enemy, hold) == nearest && MapDistance.Between(enemy, countryId) < nearest))
+                return true;
+        }
+        return false;
+    }
 
     /// <summary>What one outcome does for <paramref name="faction"/>, or null when it places or removes no piece of note.</summary>
     public static BotPurpose? Of(ChangeEvent outcome, Faction faction, Danger danger)
@@ -80,7 +97,7 @@ public static class BotPurposes
         switch (outcome)
         {
             case DeployUnitChangeEvent deploy:
-                return NearHold(deploy.CountryId, danger) ? BotPurpose.Defend : BotPurpose.Expand;
+                return Guards(deploy.CountryId, danger) ? BotPurpose.Defend : BotPurpose.Expand;
             case RemoveUnitChangeEvent removal when EnemyAt(removal.UnitId, faction) is int at:
                 return NearHold(at, danger) ? BotPurpose.Defend : BotPurpose.Attack;
             case BattleCountryChangeEvent:

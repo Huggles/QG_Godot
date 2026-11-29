@@ -144,7 +144,7 @@ public static class VpMath
     }
 
     /// <summary>The spaces <paramref name="team"/>'s enemies have pieces in on <paramref name="board"/>.</summary>
-    private static List<int> EnemySpaces(FactionTeam team, BoardState board)
+    internal static List<int> EnemySpaces(FactionTeam team, BoardState board)
     {
         List<int> spaces = new();
         foreach (Faction enemy in StaticGameData.FactionsForTeam(StaticGameData.OpponentTeam(team)))
