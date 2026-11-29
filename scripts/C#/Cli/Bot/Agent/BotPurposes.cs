@@ -12,9 +12,11 @@ public enum BotPurpose { Defend, Expand, Attack, Prepare, Economic }
 /// The search then picks the best card of that purpose, and the purpose carries into the card's target prompt
 /// (<see cref="Fits"/>), so a Build Army played to Defend is placed defensively.
 ///
-/// A play's purpose is what it does: a piece placed in or next to a space to hold is Defend, any other placed piece Expand;
-/// an enemy piece removed in or next to a space to hold is Defend, any other Attack. Cards without targets go by type:
-/// Status Prepare, EW Economic, Response Defend. A card with no purpose at all (a VP event) joins every purpose's list.
+/// Each card's <c>Purposes</c> in QGData_Cards_V2.json say which rolls it may join; the board says whether it does that now.
+/// A play read from its targets: a piece placed in or next to a space to hold is Defend, any other placed piece Expand; an
+/// enemy piece removed in or next to a space to hold is Defend, any other Attack. A card without readable targets joins its
+/// tagged rolls, a Response only while it could fire (it guards a piece, or has a later value). An untagged card falls back
+/// to its type (Status Prepare, EW Economic, Response Defend) and text; one with no purpose at all joins every list.
 /// The other sliders (Naval, Focus, Opportunistic, Thrifty) still tilt the value within the list (<see cref="BotTraits.Bonus"/>).
 /// <c>bot_purposes=all|none|AXIS|ALLIES</c>, all by default, wherever traits apply.
 /// </summary>
@@ -33,8 +35,11 @@ public static class BotPurposes
     /// <summary>The spaces a faction must hold now (in danger), and the empty stars it can build on now.</summary>
     public sealed record Danger(HashSet<int> Hold, HashSet<int> Take);
 
-    /// <summary>A card's purposes, whether it answers a danger or takes a free star, and the cards it would fetch (Reallocate).</summary>
-    public sealed record CardUse(HashSet<BotPurpose> Purposes, bool Holds, bool Takes, List<int> Plays);
+    /// <summary>
+    /// A card's purposes now, whether it answers a danger or takes a free star, the cards it would fetch (Reallocate), and
+    /// whether it joins every purpose's list (an untagged card with no purpose at all).
+    /// </summary>
+    public sealed record CardUse(HashSet<BotPurpose> Purposes, bool Holds, bool Takes, List<int> Plays, bool Free = false);
 
     /// <summary>What a card choice settled on, carried to that turn's target prompts and the AI PICK line.</summary>
     public sealed record Choice(BotPurpose Purpose, bool Danger, List<int> Shortlist, Dictionary<int, double> Penalty, Danger Board, string Summary);
@@ -123,31 +128,60 @@ public static class BotPurposes
         return purposes;
     }
 
-    /// <summary>What playing <paramref name="cardId"/> now could be for, read from its first step's outcomes.</summary>
+    /// <summary>The purposes <paramref name="card"/> is tagged with in the card data, or null when it has none.</summary>
+    public static HashSet<BotPurpose> Tagged(CardState card)
+    {
+        if (card?.CardData?.Purposes is not { Count: > 0 } names) return null;
+        HashSet<BotPurpose> tagged = new();
+        foreach (string name in names)
+            if (Enum.TryParse(name, out BotPurpose purpose)) tagged.Add(purpose);
+        return tagged;
+    }
+
+    /// <summary>A card's tagged purposes, else those of its type and text.</summary>
+    public static HashSet<BotPurpose> TaggedOrByType(CardState card) => Tagged(card) ?? ByType(card);
+
+    /// <summary>
+    /// What playing <paramref name="cardId"/> now is for: its tagged purposes (else its type's) that the board bears out. Targets
+    /// read from its first step must show the purpose; a Response must be able to fire; a fetching card (Reallocate) serves
+    /// what the cards it could fetch are tagged with.
+    /// </summary>
     public static CardUse Classify(int cardId, Faction faction, Danger danger)
     {
         CardState card = CardState.ForId(cardId);
+        HashSet<BotPurpose> tagged = Tagged(card);
         string type = card?.CardData?.Type ?? "";
-        if (type is "STATUS" or "EW") return new CardUse(ByType(card), false, false, null);
+        if (type is "STATUS" or "EW") return new CardUse(tagged ?? ByType(card), false, false, null);
         if (type == "RESPONSE")
-            return new CardUse(ByType(card), danger.Hold.Count > 0 && BotTraits.GuardsPieceIn(cardId, faction, danger.Hold), false, null);
+        {
+            bool holds = danger.Hold.Count > 0 && BotTraits.GuardsPieceIn(cardId, faction, danger.Hold);
+            bool fires = holds || BotTraits.GuardsPiece(cardId, faction) || DelayedCardValue.Of(cardId, faction) > 0;
+            return new CardUse(fires ? tagged ?? ByType(card) : new HashSet<BotPurpose>(), holds, false, null);
+        }
 
-        HashSet<BotPurpose> purposes = new();
-        bool holds = false, takes = false;
+        HashSet<BotPurpose> read = new();
+        bool hold = false, take = false;
         List<int> plays = ProjectionValuer.FirstOutcomes(cardId, faction, outcome =>
         {
-            if (Of(outcome, faction, danger) is BotPurpose purpose) purposes.Add(purpose);
+            if (Of(outcome, faction, danger) is BotPurpose purpose) read.Add(purpose);
             var (h, t) = Serves(outcome, faction, danger);
-            holds |= h;
-            takes |= t;
+            hold |= h;
+            take |= t;
         });
         if (plays.Count > 0)
         {
-            foreach (int play in plays) purposes.UnionWith(ByType(CardState.ForId(play)));
-            return new CardUse(purposes, false, false, plays);
+            HashSet<BotPurpose> fetched = new();
+            foreach (int play in plays) fetched.UnionWith(TaggedOrByType(CardState.ForId(play)));
+            if (tagged != null) fetched.IntersectWith(tagged);
+            return new CardUse(fetched, false, false, plays);
         }
-        if (purposes.Count == 0) purposes = ByType(card);
-        return new CardUse(purposes, holds, takes, null);
+        if (read.Count > 0)
+        {
+            if (tagged != null) read.IntersectWith(tagged);
+            return new CardUse(read, hold, take, null);
+        }
+        HashSet<BotPurpose> fallback = tagged ?? ByType(card);
+        return new CardUse(fallback, hold, take, null, Free: tagged == null && fallback.Count == 0);
     }
 
     /// <summary>
@@ -170,7 +204,7 @@ public static class BotPurposes
         if (takes.Count > 0)
             return Carry(faction, new Choice(BotPurpose.Expand, true, takes, new(), danger, $"purpose Expand (free star {Label(danger.Take)})"));
 
-        // 2. Roll a purpose among those with a card worth playing; a card without a purpose joins every list.
+        // 2. Roll a purpose among those with a card worth playing; an untagged card without a purpose joins every list.
         List<int> worth = eligible.Where(i => totals[i] >= 0).ToList();
         List<BotPurpose> offered = All.Where(p => worth.Any(i => uses[i].Purposes.Contains(p))).ToList();
         if (offered.Count == 0) { Clear(faction); return null; }
@@ -180,7 +214,7 @@ public static class BotPurposes
         while (pick < offered.Count - 1 && roll >= weights[pick]) roll -= weights[pick++];
         BotPurpose purpose = offered[pick];
 
-        List<int> shortlist = worth.Where(i => uses[i].Purposes.Contains(purpose) || uses[i].Purposes.Count == 0).ToList();
+        List<int> shortlist = worth.Where(i => uses[i].Purposes.Contains(purpose) || uses[i].Free).ToList();
         Dictionary<int, double> penalty = new();
         foreach (int i in shortlist)
             if (uses[i].Plays is { Count: > 0 } plays) penalty[i] = FetchShortfall(plays, purpose, faction);
@@ -199,7 +233,7 @@ public static class BotPurposes
         {
             if (ProjectionValuer.ValuePlay(play, faction) is not double value) continue;
             best = Math.Max(best, value);
-            if (ByType(CardState.ForId(play)).Contains(purpose)) fitting = Math.Max(fitting, value);
+            if (TaggedOrByType(CardState.ForId(play)).Contains(purpose)) fitting = Math.Max(fitting, value);
         }
         return double.IsNegativeInfinity(best) || double.IsNegativeInfinity(fitting) ? 0 : best - fitting;
     }

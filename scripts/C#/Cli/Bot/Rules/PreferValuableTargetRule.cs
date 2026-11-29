@@ -50,7 +50,7 @@ public sealed class PreferValuableTargetRule : IBotRule
         if (carried != null && !carried.Danger)
         {
             bool?[] fits = decision.Options.Select(o => o.Kind == CliOptionKind.Card && candidates.Contains(o.Id)
-                ? BotPurposes.ByType(CardState.ForId(o.Id)).Contains(carried.Purpose) : (bool?)null).ToArray();
+                ? BotPurposes.TaggedOrByType(CardState.ForId(o.Id)).Contains(carried.Purpose) : (bool?)null).ToArray();
             KeepFitting(decision, carried, fits, sink);
         }
 
