@@ -104,22 +104,27 @@ public static class VpMath
     }
 
     /// <summary>
-    /// The per-turn VP <paramref name="team"/> could add with one build per member, each space counted once:
-    /// the best builds matched greedily, a member and a space used at most once. Summing each member's
-    /// <see cref="BestBuildVp"/> counted a star two teammates both reach twice, so taking it cost more reach than it gained.
+    /// The VP <paramref name="team"/> could add with one build per member, each space counted once, each build's per-turn VP
+    /// counted for the rounds the space stays out of enemy reach: the spaces from the nearest enemy piece to it, both ends
+    /// counted (Japan in China is India, South East Asia, China: 3), at most <paramref name="horizon"/>. The best builds are
+    /// matched greedily, a member and a space used at most once, so a star two teammates both reach counts once.
     /// </summary>
-    public static int TeamBestBuildVp(FactionTeam team, BoardState board)
+    public static int TeamBuildReachVp(FactionTeam team, BoardState board, int horizon)
     {
         // Loops and one sort: the queries this replaced were most of what a bot valuation allocated.
         List<(Faction Member, int CountryId, int Vp)> builds = new();
         List<CountryState> countries = CountryState.AllCountryStates;
+        List<int> enemies = null;
         foreach (Faction member in StaticGameData.FactionsForTeam(team))
         {
             if (FactionState.ForEnum(member) == null) continue;
             foreach (CountryState country in countries)
                 if ((board.HasTags(country, BoardState.BuildableLandTags, member) || board.HasTags(country, BoardState.BuildableSeaTags, member))
                     && VpDeltaOfDeploy(country, member, board) is > 0 and int vp)
-                    builds.Add((member, country.Id, vp));
+                {
+                    enemies ??= EnemySpaces(team, board);
+                    builds.Add((member, country.Id, vp * RoundsOutOfReach(country.Id, enemies, horizon)));
+                }
         }
         if (builds.Count == 0) return 0;
 
@@ -136,6 +141,25 @@ public static class VpMath
                 total += build.Vp;
             }
         return total;
+    }
+
+    /// <summary>The spaces <paramref name="team"/>'s enemies have pieces in on <paramref name="board"/>.</summary>
+    private static List<int> EnemySpaces(FactionTeam team, BoardState board)
+    {
+        List<int> spaces = new();
+        foreach (Faction enemy in StaticGameData.FactionsForTeam(StaticGameData.OpponentTeam(team)))
+            if (FactionState.ForEnum(enemy) != null)
+                foreach (int unitId in board.ActiveUnitIds(enemy))
+                    if (board.ForUnit(unitId).CountryId is >= 0 and int at && !spaces.Contains(at)) spaces.Add(at);
+        return spaces;
+    }
+
+    /// <summary>The spaces from the nearest enemy piece to <paramref name="countryId"/>, both ends counted, at most <paramref name="horizon"/>.</summary>
+    private static int RoundsOutOfReach(int countryId, List<int> enemies, int horizon)
+    {
+        int nearest = MapDistance.Far;
+        foreach (int at in enemies) nearest = Math.Min(nearest, MapDistance.Between(at, countryId));
+        return nearest >= MapDistance.Far ? horizon : Math.Min(nearest + 1, horizon);
     }
 
     private static readonly Comparison<(Faction Member, int CountryId, int Vp)> ByVpThenMemberThenCountry = (a, b) =>

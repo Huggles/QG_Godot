@@ -303,8 +303,8 @@ public static class ProjectionValuer
     /// <summary>
     /// How much of the income a faction's best next build would add counts as income already, for
     /// <c>bot_reach=all|none|AXIS|ALLIES</c>, set by <c>bot_reach_weight</c> (0.5 by default) — see
-    /// <see cref="VpMath.TeamBestBuildVp"/>. Pieces near income they could take are worth that much more
-    /// than the same pieces out of reach.
+    /// <see cref="VpMath.TeamBuildReachVp"/>. Pieces near income they could take are worth that much more
+    /// than the same pieces out of reach, for as long as no enemy piece could reach it first.
     /// </summary>
     public static double ReachWeight => CliArgs.GetDouble("bot_reach_weight", 0.5);
 
@@ -339,14 +339,15 @@ public static class ProjectionValuer
         // A Status card's VP a turn counts for a handful of turns at most (DelayedCardValue.StatusTurns), never to the end.
         int status = terms.Status ? VpMath.StatusCardVpRateOn(team, board) - VpMath.StatusCardVpRateOn(team, live) : 0;
         double statusVp = status * (double)Math.Min(horizon, DelayedCardValue.StatusTurns);
-        double reach = terms.Reach != 0 ? VpMath.TeamBestBuildVp(team, board) - VpMath.TeamBestBuildVp(team, live) : 0;
+        // Each reachable build's income counts only for the rounds before an enemy piece could reach its space.
+        double reach = terms.Reach != 0 ? VpMath.TeamBuildReachVp(team, board, horizon) - VpMath.TeamBuildReachVp(team, live, horizon) : 0;
         if (terms.Threat > 0)
             return score + VpMath.SupplyStarVpHeld(team, board, horizon, terms.Threat) - VpMath.SupplyStarVpHeld(team, live, horizon, terms.Threat)
-                   + statusVp + reach * terms.Reach * horizon + cards * terms.Card + units * terms.Material - shortfall * (terms.Card + 1)
+                   + statusVp + reach * terms.Reach + cards * terms.Card + units * terms.Material - shortfall * (terms.Card + 1)
                    - deck * DeckCardVp;
 
         int rate = VpMath.SupplyStarVpRate(team, board) - VpMath.SupplyStarVpRate(team, live);
-        return score + statusVp + (rate + reach * terms.Reach) * horizon + cards * terms.Card + units * terms.Material
+        return score + statusVp + rate * horizon + reach * terms.Reach + cards * terms.Card + units * terms.Material
                - shortfall * (terms.Card + 1) - deck * DeckCardVp;
     }
 
