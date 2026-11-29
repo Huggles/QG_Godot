@@ -226,6 +226,22 @@ public static class BotTraits
         return guards;
     }
 
+    /// <summary>Whether Response <paramref name="cardId"/> in hand, once down, would block or answer an enemy battle on a piece of <paramref name="faction"/>'s in <paramref name="spaces"/>.</summary>
+    public static bool GuardsPieceIn(int cardId, Faction faction, ISet<int> spaces)
+    {
+        BoardState live = BoardState.Live;
+        if (CardState.ForId(cardId)?.CardData?.Type != "RESPONSE" || !live.ForFaction(faction).Hand.Contains(cardId)) return false;
+        List<int> pieces = live.ActiveUnitIds(faction).Where(id => spaces.Contains(live.ForUnit(id).CountryId)).ToList();
+        FactionTeam team = StaticGameData.FactionTeamForFaction(faction);
+        return pieces.Count > 0 && StaticGameData.PlayableFactions
+            .Where(f => StaticGameData.FactionTeamForFaction(f) != team)
+            .Any(enemy => Answers(cardId, true, faction, enemy, pieces));
+    }
+
+    /// <summary>The id of <paramref name="faction"/>'s vital sea (<see cref="VitalSeas"/>), or null when it has none.</summary>
+    public static int? VitalSeaId(Faction faction) =>
+        VitalSeas.TryGetValue(faction, out string sea) && CountryState.ForName(sea) is { } country ? country.Id : null;
+
     /// <summary>Whether an enemy piece stands in or next to <paramref name="faction"/>'s capital on the live board.</summary>
     public static bool CapitalThreatened(Faction faction)
     {

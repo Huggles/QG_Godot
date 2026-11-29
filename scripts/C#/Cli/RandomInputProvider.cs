@@ -401,8 +401,9 @@ public sealed class RandomInputProvider : IInputProvider
         FactionRecord piles = BoardState.Live.ForFaction(spec.Faction);
         string hand = string.Join(", ", CardState.ForIds(piles.Hand.ToList()).Select(c => c.CardName));
         string picked = chosen == null ? "pass" : string.Join(", ", chosen.Select(c => c.Label));
+        string purpose = BotPurposes.CarriedFor(spec.Faction) is { } choice ? $" | {choice.Summary}" : "";
         DebugUtilities.PrintPeer($"AI PICK {spec.Faction} round {GameFlow.Instance?.Round ?? 0}: played {picked} | hand [{hand}] | " +
-                                 $"scores [{ScaledScores(spec, advice)}] | {advice.VetoCount} vetoed, deck {piles.Deck.Count}");
+                                 $"scores [{ScaledScores(spec, advice)}] | {advice.VetoCount} vetoed, deck {piles.Deck.Count}{purpose}");
     }
 
     /// <summary>
@@ -412,11 +413,12 @@ public sealed class RandomInputProvider : IInputProvider
     /// </summary>
     private static void LogSeatChoice(InputRequestSpec spec, List<CliOption> chosen, BotAdvice advice)
     {
+        string note = BotPurposes.TakeTargetNote(spec.Faction) is { } narrowed ? $" | {narrowed}" : "";
         if (spec.Options.Count + advice.VetoCount <= 1 || (chosen == null && spec.Kind is "ActivateCard" or "HandCardsDiscard")) return;
         string origin = spec.OriginCardId >= 0 ? CardState.ForId(spec.OriginCardId)?.CardName ?? "?" : "-";
         string picked = chosen == null ? "pass" : string.Join(", ", chosen.Select(c => c.Label));
         DebugUtilities.PrintPeer($"AI CHOICE {spec.Faction} round {GameFlow.Instance?.Round ?? 0} {spec.Kind} [{origin}]: chose {picked} | " +
-                                 $"scores [{ScaledScores(spec, advice)}] | {advice.VetoCount} vetoed");
+                                 $"scores [{ScaledScores(spec, advice)}] | {advice.VetoCount} vetoed{note}");
     }
 
     /// <summary>

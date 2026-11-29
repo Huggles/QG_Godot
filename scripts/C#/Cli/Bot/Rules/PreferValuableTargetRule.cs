@@ -45,6 +45,15 @@ public sealed class PreferValuableTargetRule : IBotRule
         catch (System.Exception) { return; }
         if (candidates == null) return;
 
+        // A fetch for a rolled purpose (BotPurposes) takes a card of that purpose, when the candidates hold one.
+        BotPurposes.Choice carried = BotPurposes.CarriedFor(decision.Faction);
+        if (carried != null && !carried.Danger)
+        {
+            bool?[] fits = decision.Options.Select(o => o.Kind == CliOptionKind.Card && candidates.Contains(o.Id)
+                ? BotPurposes.ByType(CardState.ForId(o.Id)).Contains(carried.Purpose) : (bool?)null).ToArray();
+            KeepFitting(decision, carried, fits, sink);
+        }
+
         for (int i = 0; i < decision.Options.Count; i++)
         {
             CliOption option = decision.Options[i];
@@ -77,6 +86,8 @@ public sealed class PreferValuableTargetRule : IBotRule
 
             double?[] values = new double?[decision.Options.Count];
             bool[] focused = new bool[decision.Options.Count], home = new bool[decision.Options.Count], vital = new bool[decision.Options.Count];
+            bool?[] fits = new bool?[decision.Options.Count];
+            BotPurposes.Choice carried = BotPurposes.CarriedFor(decision.Faction);
             Faction focus = BotTraits.FocusEnemy(decision.Faction);
             for (int i = 0; i < decision.Options.Count; i++)
             {
@@ -93,12 +104,16 @@ public sealed class PreferValuableTargetRule : IBotRule
 
                 values[i] = ProjectionValuer.ValueOf(outcome, decision.Faction);
                 if (values[i] == null) sink.Unvalued(i);
+                if (carried != null) fits[i] = BotPurposes.Fits(outcome, decision.Faction, carried);
                 int hit = HitUnit(outcome);
                 focused[i] = hit >= 0 && UnitState.ForId(hit)?.Faction == focus;
                 CountryState at = hit >= 0 ? BoardState.Live.CountryStateOf(UnitState.ForId(hit)) : null;
                 home[i] = at != null && BotTraits.AtCapital(decision.Faction, at.Id);
                 vital[i] = at != null && BotTraits.InVitalSea(decision.Faction, at.Id);
             }
+
+            // The purpose the card was played for (BotPurposes) keeps only the targets that fit it, when any does.
+            if (carried != null) KeepFitting(decision, carried, fits, sink);
 
             // Traits (BotTraits) on the options' 1-10 scale: Focus tilts a hit on the chosen enemy, a piece at our capital
             // is pressed hard, and an enemy Navy in our vital sea (the North Sea, the Sea of Japan) is the top priority.
@@ -118,6 +133,20 @@ public sealed class PreferValuableTargetRule : IBotRule
         {
             StepChoice.Release(outcomes);
         }
+    }
+
+    /// <summary>Veto the options that do not fit <paramref name="carried"/>'s purpose, unless none does; noted for the AI CHOICE line.</summary>
+    private static void KeepFitting(BotDecision decision, BotPurposes.Choice carried, bool?[] fits, IBotVerdictSink sink)
+    {
+        int fitting = fits.Count(f => f == true), judged = fits.Count(f => f != null);
+        if (fitting == 0 || fitting == judged) return;
+        for (int i = 0; i < fits.Length; i++)
+            if (fits[i] == false) sink.Veto(i, $"not {carried.Purpose}");
+        string note = $"purpose {carried.Purpose}: {fitting} of {judged} targets";
+        BotPurposes.NoteTargets(decision.Faction, note);
+        if (CliArgs.Verbose)
+            DebugUtilities.PrintPeer($"PURPOSE {decision.Faction} {decision.Spec.Kind}: {note} -> " +
+                                     string.Join(", ", decision.Options.Where((o, i) => fits[i] == true).Select(o => o.Label)));
     }
 
     /// <summary>The piece <paramref name="outcome"/> battles or removes, or -1.</summary>

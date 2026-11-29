@@ -699,6 +699,42 @@ public static class ProjectionValuer
             DebugUtilities.PrintPeer($"DECKTEMPO {card.CardName} ({card.Faction}) gain={gain:0.##} deck={owner.Deck.Count} share={share:0.##} charge={charge:0.##}");
     }
 
+    /// <summary>
+    /// What <paramref name="cardId"/> could do if played now, for <see cref="BotPurposes"/>: each outcome of its first step that
+    /// lists any is handed to <paramref name="each"/> (the events are freed afterwards); a step playing another card returns
+    /// its candidates instead. Prices are paid first, as in <see cref="PlaySteps"/>.
+    /// </summary>
+    internal static List<int> FirstOutcomes(int cardId, Faction faction, Action<ChangeEvent> each)
+    {
+        CardState state = CardState.ForId(cardId);
+        if (state?.CardLogic is not { } card) return new List<int>();
+        List<StepOption> built = new();
+        try
+        {
+            GameSituation situation = Start();
+            if (card.IsStatus && situation.Board.ForFaction(state.Faction).Hand.Contains(cardId))
+                situation = PlayCard(cardId, situation, faction, 0, built, steps: false);
+            foreach (CardStep step in situation == null ? Enumerable.Empty<CardStep>() : Unfinished(card, situation).ToList())
+            {
+                situation = PayPrices(step, situation, faction, 0, built);
+                if (situation == null) break;
+                if (step.Kind == StepKind.Effect || step.Kind == StepKind.Block) continue;
+                if (step.Kind == StepKind.PlayCard) return step.PossiblePlays(new StepContext(situation, null))?.ToList() ?? new List<int>();
+
+                IReadOnlyList<StepOption> outcomes = step.PossibleOutcomes(new StepContext(situation, null));
+                if (outcomes == null) break;
+                built.AddRange(outcomes);
+                if (outcomes.Count == 0) continue;
+                foreach (StepOption outcome in outcomes)
+                    if (outcome.Event != null) each(outcome.Event);
+                break;
+            }
+        }
+        catch (Exception) { /* a card whose steps cannot be listed has no purpose by its outcomes */ }
+        finally { StepChoice.Release(built); }
+        return new List<int>();
+    }
+
     /// <summary>The card leaves its pile onto <paramref name="situation"/>'s board, then its steps are projected.</summary>
     private static GameSituation PlayCard(int cardId, GameSituation situation, Faction faction, int depth, List<StepOption> built,
                                           bool steps = true)

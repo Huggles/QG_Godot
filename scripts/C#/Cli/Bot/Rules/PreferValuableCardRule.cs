@@ -65,26 +65,38 @@ public sealed class PreferValuableCardRule : IBotLateRule
     /// Sampled worlds (<see cref="PimcSearch"/>, or the tree of <see cref="IsmctsSearch"/>) for the <see cref="PimcSearch.Top"/> best cards no rule vetoed, by play
     /// plus delayed value: each one's play value becomes the search's, tilted by the faction's traits (BotTraits). The rest
     /// are pruned — their totals held just under the weakest searched card's, so the choice never goes to a card the search
-    /// did not look at. The cut counts the traits too, at the scale of the values before the search.
+    /// did not look at. Only the cards of the purpose <see cref="BotPurposes"/> settles on are searched (danger first, else a
+    /// purpose rolled by the traits); a card fetching another is charged what fetching one of that purpose costs it.
     /// </summary>
     public void ApplyLate(BotDecision decision, BotAdvice advice)
     {
         if (!decision.Scratch.TryGetValue(ScratchKey, out object stashed)) return;
         (double?[] values, double[] later) = ((double?[], double[]))stashed;
 
-        // The cards searched are the best by play, later and trait value, so a trait can bring a card into the search
-        // (Stalingrad for a defensive faction), not only reorder those already in it.
+        Faction faction = decision.Faction;
+        BotPurposes.Clear(faction);
         List<int> valued = Enumerable.Range(0, values.Length).Where(i => values[i] != null && !advice.IsVetoed(i)).ToList();
         if (valued.Count < 2) return;
-        double before = Math.Max(valued.Max(i => values[i].Value + later[i]) - valued.Min(i => values[i].Value + later[i]), 1) / 9;
-        List<int> top = valued
-            .OrderByDescending(i => values[i].Value + later[i] + BotTraits.Bonus(decision.Options[i].Id, decision.Faction) * before).ThenBy(i => i)
-            .Take(PimcSearch.Top).ToList();
-        if (top.Count < 2) return;
 
-        bool tree = IsmctsSearch.Applies(decision.Faction);
+        // Danger first, then the purpose the traits roll, decide which cards are compared (BotPurposes); value decides among them.
+        BotPurposes.Choice choice = BotPurposes.Applies(faction)
+            ? BotPurposes.Choose(decision, valued, valued.ToDictionary(i => i, i => values[i].Value + later[i]))
+            : null;
+        List<int> pool = choice?.Shortlist is { Count: > 0 } shortlist ? shortlist : valued;
+        double Penalty(int i) => choice != null && choice.Penalty.TryGetValue(i, out double p) ? p : 0;
+
+        // The cards searched are the best by play, later and trait value, so a trait tilt can bring a card into the search.
+        double before = Math.Max(pool.Max(i => values[i].Value + later[i]) - pool.Min(i => values[i].Value + later[i]), 1) / 9;
+        List<int> top = pool
+            .OrderByDescending(i => values[i].Value + later[i] - Penalty(i) + BotTraits.Bonus(decision.Options[i].Id, faction) * before).ThenBy(i => i)
+            .Take(PimcSearch.Top).ToList();
+
+        bool tree = IsmctsSearch.Applies(faction);
         List<int> ids = top.Select(i => decision.Options[i].Id).ToList();
-        Dictionary<int, double> searched = tree ? IsmctsSearch.Values(ids, decision.Faction) : PimcSearch.Values(ids, decision.Faction);
+        Dictionary<int, double> searched = top.Count < 2 ? top.ToDictionary(i => decision.Options[i].Id, i => values[i].Value)
+            : tree ? IsmctsSearch.Values(ids, faction) : PimcSearch.Values(ids, faction);
+        foreach (int i in top)
+            if (Penalty(i) != 0 && searched.ContainsKey(decision.Options[i].Id)) searched[decision.Options[i].Id] -= Penalty(i);
         List<int> found = top.Where(i => searched.ContainsKey(decision.Options[i].Id)).ToList();
         if (found.Count == 0) return;
 
@@ -106,6 +118,7 @@ public sealed class PreferValuableCardRule : IBotLateRule
             // On the searched cards' 1-10 scale, best 10, with the raw VP and its later and trait parts after it.
             var totals = found.Select(i => (i, total: searched[decision.Options[i].Id] + later[i] + trait[i])).OrderByDescending(p => p.total).ToList();
             double best = totals[0].total, worst = totals[^1].total;
+            if (choice != null) DebugUtilities.PrintPeer($"PURPOSE {faction}: {choice.Summary} -> {string.Join(", ", choice.Shortlist.Select(i => decision.Options[i].Label))}");
             DebugUtilities.PrintPeer($"{(tree ? "ISMCTS" : "PIMC")} RANK {decision.Faction}: " + string.Join(", ", totals.Select(p =>
                 $"{decision.Options[p.i].Label}={(best > worst ? 1 + 9 * (p.total - worst) / (best - worst) : 10):0.#} ({p.total:0.##}"
                 + (later[p.i] != 0 ? $", later {later[p.i]:0.##}" : "") + (trait[p.i] != 0 ? $", traits {trait[p.i]:+0.##;-0.##}" : "") + ")")));
