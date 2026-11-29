@@ -12,11 +12,11 @@ public enum BotPurpose { Defend, Expand, Attack, Prepare, Economic }
 /// The search then picks the best card of that purpose, and the purpose carries into the card's target prompt
 /// (<see cref="Fits"/>), so a Build Army played to Defend is placed defensively.
 ///
-/// Each card's <c>Purposes</c> in QGData_Cards_V2.json say which rolls it may join; the board says whether it does that now.
-/// A play read from its targets: a piece placed in or next to a space to hold is Defend, any other placed piece Expand; an
-/// enemy piece removed in or next to a space to hold is Defend, any other Attack. A card without readable targets joins its
-/// tagged rolls, a Response only while it could fire (it guards a piece, or has a later value). An untagged card falls back
-/// to its type (Status Prepare, EW Economic, Response Defend) and text; one with no purpose at all joins every list.
+/// A card is for whatever its play does now, never fixed beforehand. A play read from its targets: a piece placed in or next
+/// to a space to hold is Defend, any other placed piece Expand; an enemy piece removed in or next to a space to hold is
+/// Defend, any other Attack. Only a card without readable targets (Status, EW, Response, some Events) uses its
+/// <c>Purposes</c> from QGData_Cards_V2.json, a Response only while it could fire; untagged, its type (Status Prepare, EW
+/// Economic, Response Defend) and text. Reallocate serves what its fetches would do. One with no purpose joins every list.
 /// The other sliders (Naval, Focus, Opportunistic, Thrifty) still tilt the value within the list (<see cref="BotTraits.Bonus"/>).
 /// <c>bot_purposes=all|none|AXIS|ALLIES</c>, all by default, wherever traits apply.
 /// </summary>
@@ -142,11 +142,11 @@ public static class BotPurposes
     public static HashSet<BotPurpose> TaggedOrByType(CardState card) => Tagged(card) ?? ByType(card);
 
     /// <summary>
-    /// What playing <paramref name="cardId"/> now is for: its tagged purposes (else its type's) that the board bears out. Targets
-    /// read from its first step must show the purpose; a Response must be able to fire; a fetching card (Reallocate) serves
-    /// what the cards it could fetch are tagged with.
+    /// What playing <paramref name="cardId"/> now is for: what its first step's targets do, whatever its tags say. A card with
+    /// no readable targets uses its tags (else its type's); a Response only while it can fire; a fetching card (Reallocate)
+    /// serves what the cards it could fetch would do (<paramref name="fetch"/> false stops a fetch inside a fetch).
     /// </summary>
-    public static CardUse Classify(int cardId, Faction faction, Danger danger)
+    public static CardUse Classify(int cardId, Faction faction, Danger danger, bool fetch = true)
     {
         CardState card = CardState.ForId(cardId);
         HashSet<BotPurpose> tagged = Tagged(card);
@@ -171,15 +171,10 @@ public static class BotPurposes
         if (plays.Count > 0)
         {
             HashSet<BotPurpose> fetched = new();
-            foreach (int play in plays) fetched.UnionWith(TaggedOrByType(CardState.ForId(play)));
-            if (tagged != null) fetched.IntersectWith(tagged);
+            if (fetch) foreach (HashSet<BotPurpose> serves in FetchPurposes(plays, faction, danger).Values) fetched.UnionWith(serves);
             return new CardUse(fetched, false, false, plays);
         }
-        if (read.Count > 0)
-        {
-            if (tagged != null) read.IntersectWith(tagged);
-            return new CardUse(read, hold, take, null);
-        }
+        if (read.Count > 0) return new CardUse(read, hold, take, null);
         HashSet<BotPurpose> fallback = tagged ?? ByType(card);
         return new CardUse(fallback, hold, take, null, Free: tagged == null && fallback.Count == 0);
     }
@@ -217,7 +212,7 @@ public static class BotPurposes
         List<int> shortlist = worth.Where(i => uses[i].Purposes.Contains(purpose) || uses[i].Free).ToList();
         Dictionary<int, double> penalty = new();
         foreach (int i in shortlist)
-            if (uses[i].Plays is { Count: > 0 } plays) penalty[i] = FetchShortfall(plays, purpose, faction);
+            if (uses[i].Plays is { Count: > 0 } plays) penalty[i] = FetchShortfall(plays, purpose, faction, danger);
         string odds = string.Join(", ", offered.Select((p, k) => $"{p} {100 * weights[k] / weights.Sum():0}%"));
         return Carry(faction, new Choice(purpose, false, shortlist, penalty, danger, $"purpose {purpose} (rolled: {odds})"));
     }
@@ -226,16 +221,28 @@ public static class BotPurposes
     /// What a card that fetches another (Reallocate) loses when it must fetch one of <paramref name="purpose"/>: its value is its
     /// best fetch, so the best fitting fetch falls short of it by this much. One projection per card name.
     /// </summary>
-    private static double FetchShortfall(List<int> plays, BotPurpose purpose, Faction faction)
+    private static double FetchShortfall(List<int> plays, BotPurpose purpose, Faction faction, Danger danger)
     {
         double best = double.NegativeInfinity, fitting = double.NegativeInfinity;
-        foreach (int play in plays.GroupBy(id => CardState.ForId(id)?.CardName).Select(g => g.First()))
+        foreach (var (play, serves) in FetchPurposes(plays.GroupBy(id => CardState.ForId(id)?.CardName).Select(g => g.First()), faction, danger))
         {
             if (ProjectionValuer.ValuePlay(play, faction) is not double value) continue;
             best = Math.Max(best, value);
-            if (TaggedOrByType(CardState.ForId(play)).Contains(purpose)) fitting = Math.Max(fitting, value);
+            if (serves.Contains(purpose)) fitting = Math.Max(fitting, value);
         }
         return double.IsNegativeInfinity(best) || double.IsNegativeInfinity(fitting) ? 0 : best - fitting;
+    }
+
+    /// <summary>What each card a fetch could take would do if played now (read once per card name), as <see cref="Classify"/> reads it.</summary>
+    public static Dictionary<int, HashSet<BotPurpose>> FetchPurposes(IEnumerable<int> plays, Faction faction, Danger danger)
+    {
+        Dictionary<int, HashSet<BotPurpose>> byCard = new();
+        foreach (var group in plays.GroupBy(id => CardState.ForId(id)?.CardName))
+        {
+            HashSet<BotPurpose> serves = Classify(group.First(), faction, danger, fetch: false).Purposes;
+            foreach (int play in group) byCard[play] = serves;
+        }
+        return byCard;
     }
 
     private static Choice Carry(Faction faction, Choice choice)

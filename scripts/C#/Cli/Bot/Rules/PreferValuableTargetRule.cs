@@ -45,12 +45,13 @@ public sealed class PreferValuableTargetRule : IBotRule
         catch (System.Exception) { return; }
         if (candidates == null) return;
 
-        // A fetch for a rolled purpose (BotPurposes) takes a card of that purpose, when the candidates hold one.
+        // A fetch for a rolled purpose (BotPurposes) takes a card that would serve it now, when the candidates hold one.
         BotPurposes.Choice carried = BotPurposes.CarriedFor(decision.Faction);
         if (carried != null && !carried.Danger)
         {
-            bool?[] fits = decision.Options.Select(o => o.Kind == CliOptionKind.Card && candidates.Contains(o.Id)
-                ? BotPurposes.TaggedOrByType(CardState.ForId(o.Id)).Contains(carried.Purpose) : (bool?)null).ToArray();
+            Dictionary<int, HashSet<BotPurpose>> serves = BotPurposes.FetchPurposes(candidates, decision.Faction, carried.Board);
+            bool?[] fits = decision.Options.Select(o => o.Kind == CliOptionKind.Card && serves.TryGetValue(o.Id, out var s)
+                ? s.Contains(carried.Purpose) : (bool?)null).ToArray();
             KeepFitting(decision, carried, fits, sink);
         }
 
