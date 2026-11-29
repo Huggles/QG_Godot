@@ -33,13 +33,14 @@ public static class BotTraits
     private static readonly object Gate = new();
     private static readonly Dictionary<Faction, Dictionary<BotTrait, int>> Values = new()
     {
-        // Aggressive, Defensive, Expansionism, Preparation, EconomicWarfare, Opportunistic, Thrifty, Naval, Focus
-        [Faction.GERMANY]        = Row(4, 2, 4, 3, 3, 3, 3, 2, 4),
-        [Faction.UNITED_KINGDOM] = Row(3, 4, 3, 3, 4, 3, 3, 4, 3),
-        [Faction.JAPAN]          = Row(4, 3, 4, 2, 3, 4, 3, 4, 3),
-        [Faction.SOVIET]         = Row(4, 4, 3, 3, 2, 3, 3, 1, 4),
-        [Faction.ITALY]          = Row(3, 3, 3, 3, 3, 4, 3, 3, 3),
-        [Faction.UNITED_STATES]  = Row(3, 3, 4, 4, 4, 2, 3, 4, 3),
+        // Aggressive, Defensive, Expansionism, Preparation, EconomicWarfare, Opportunistic, Thrifty, Naval, Focus.
+        // All neutral: a purpose roll's weight is exponential (BotPurposes), so even one step off 3 is a strong lean.
+        [Faction.GERMANY]        = Row(3, 3, 3, 3, 3, 3, 3, 3, 3),
+        [Faction.UNITED_KINGDOM] = Row(3, 3, 3, 3, 3, 3, 3, 3, 3),
+        [Faction.JAPAN]          = Row(3, 3, 3, 3, 3, 3, 3, 3, 3),
+        [Faction.SOVIET]         = Row(3, 3, 3, 3, 3, 3, 3, 3, 3),
+        [Faction.ITALY]          = Row(3, 3, 3, 3, 3, 3, 3, 3, 3),
+        [Faction.UNITED_STATES]  = Row(3, 3, 3, 3, 3, 3, 3, 3, 3),
     };
 
     private static readonly Dictionary<Faction, Faction> FocusEnemies = new()
