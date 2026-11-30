@@ -63,6 +63,11 @@ public sealed class PreferValuableCardRule : IBotLateRule
 
     private const string ScratchKey = "prefer_valuable_card.values";
 
+    /// <summary>How many times the best other play Reallocate Resources must score to be played (<c>bot_reallocate_lead</c>, 1.5).</summary>
+    public static double ReallocateLead => CliArgs.GetDouble("bot_reallocate_lead", 1.5);
+
+    private static bool IsReallocate(int cardId) => CardState.ForId(cardId)?.CardLogic is MutatorReallocateResources;
+
     /// <summary>
     /// Sampled worlds (<see cref="PimcSearch"/>, or the tree of <see cref="IsmctsSearch"/>) for the <see cref="PimcSearch.Top"/> best cards no rule vetoed, by play
     /// plus delayed value: each one's play value becomes the search's, tilted by the faction's traits (BotTraits). The rest
@@ -104,6 +109,17 @@ public sealed class PreferValuableCardRule : IBotLateRule
         double point = Math.Max(high - low, 1) / 9;
         Dictionary<int, double> trait = found.ToDictionary(i => i, i => BotTraits.Bonus(decision.Options[i].Id, decision.Faction) * point);
         double Total(int i) => searched[decision.Options[i].Id] + later[i] + trait[i];
+
+        // Reallocate Resources is a last resort: kept only while it beats the best other play by half again (bot_reallocate_lead).
+        List<int> others = found.Where(i => !IsReallocate(decision.Options[i].Id)).ToList();
+        if (others.Count > 0 && others.Count < found.Count)
+        {
+            double second = others.Max(Total);
+            List<int> kept = found.Where(i => !IsReallocate(decision.Options[i].Id) || Total(i) >= second + (ReallocateLead - 1) * Math.Abs(second)).ToList();
+            if (CliArgs.Verbose && kept.Count < found.Count)
+                DebugUtilities.PrintPeer($"REALLOCATE {faction}: dropped, {found.Except(kept).Max(Total):0.##} is under {ReallocateLead:0.#}x the best other play {second:0.##}");
+            found = kept;
+        }
 
         // Value first, then the traits: they roll a purpose among the plays within the margin of the best, never a clearly worse one.
         List<int> chosen = found;
