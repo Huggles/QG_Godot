@@ -9,8 +9,8 @@
         "Cards": {
           "StatusBlitzkrieg": 6,
           "EventBroadFront": 6,
+          "StatusBiasForAction": 6,
           "StatusSyntheticFuel": 5,
-          "StatusBiasForAction": 5,
           "StatusDiveBombers": 5,
           "StatusAbundantResources": 5,
           "EventMilitaryDictatorshipsInTheBalkans": 5,
@@ -38,6 +38,7 @@
         "Targets": { "WESTERN_EUROPE": 1, "NORTH_SEA": 0.8, "UNITED_KINGDOM": 1, "NORTH_ATLANTIC": 0.5 },
         "Cards": {
           "StatusWolfPacks": 6,
+          "StatusBiasForAction": 6,
           "StatusAtlanticWall": 5,
           "EWSubmarinesLeadtheBattleoftheAtlantic": 5,
           "EWSubmarinesEnforceBlockade": 5,
@@ -51,7 +52,6 @@
           "EventGunsAndButter": 4,
           "EWSubmarinesoftheMonsoonGroup": 4,
           "StatusSyntheticFuel": 3,
-          "StatusBiasForAction": 3,
           "StatusDiveBombers": 3,
           "StatusJetFighters": 3,
           "StatusSuperiorPlanning": 3,
