@@ -287,12 +287,41 @@ public static class VpMath
             int vp = TeamStarVpAt(country, supplied, team);
             if (vp == 0) continue;
 
-            bool threatened = false;
-            foreach (Faction enemy in enemies)
-                if (board.CanAttack(enemy, country)) { threatened = true; break; }
-            total += vp * (horizon - (threatened ? Math.Min(threatRounds, horizon) : 0));
+            total += vp * (horizon - Math.Min(threatRounds * ThreatShare(board, country, team, enemies), horizon));
         }
         return total;
+    }
+
+    /// <summary>Of a threat to a star, what is left when the star's team can attack every piece making it first (<c>bot_threat_exposed</c>, 0.5).</summary>
+    public static double ExposedThreat => CliArgs.GetDouble("bot_threat_exposed", 0.5);
+
+    /// <summary>
+    /// How much of a threat to <paramref name="star"/> counts: 0 when no enemy can attack it, 1 when one can, and
+    /// <see cref="ExposedThreat"/> when <paramref name="team"/> can attack every enemy piece next to it first (an Army in
+    /// the Balkans, between Germany and Italy, may well be gone before it battles either).
+    /// </summary>
+    private static double ThreatShare(BoardState board, CountryState star, FactionTeam team, List<Faction> enemies)
+    {
+        List<Faction> defenders = StaticGameData.FactionsForTeam(team);
+        bool threatened = false;
+        foreach (Faction enemy in enemies)
+        {
+            if (!board.CanAttack(enemy, star)) continue;
+            threatened = true;
+            IReadOnlyList<int> ids = board.AdjacentIdsToRead(enemy, star);
+            for (int i = 0; i < ids.Count; i++)
+                if (CountryState.ForId(ids[i]) is { } from && board.UnitsIn(from).TryGetValue(enemy, out int unitId)
+                    && UnitState.ForId(unitId) is { } unit && board.InSupply(unit) && !TeamCanAttack(board, defenders, from))
+                    return 1;
+        }
+        return threatened ? ExposedThreat : 0;
+    }
+
+    private static bool TeamCanAttack(BoardState board, List<Faction> team, CountryState country)
+    {
+        foreach (Faction member in team)
+            if (FactionState.ForEnum(member) != null && board.CanAttack(member, country)) return true;
+        return false;
     }
 
     public static int StatusCardVpRate(FactionTeam team) => StatusCardVpRate(team, BoardState.Live);

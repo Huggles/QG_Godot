@@ -171,8 +171,11 @@ public static class ProjectionValuer
     private readonly record struct Terms(double Card, bool Status, double Material, double Reach, bool Scarcity, double Threat,
                                          Faction Own, IReadOnlyDictionary<int, double> Prices, bool Maps, bool Forward);
 
-    /// <summary>Rounds of income a star an enemy can attack is expected to lose (<c>bot_threat_rounds</c>).</summary>
-    public static double ThreatRounds => CliArgs.GetDouble("bot_threat_rounds", 2.0);
+    /// <summary>
+    /// Rounds of income a star an enemy can attack is expected to lose (<c>bot_threat_rounds</c>, 0.5; was 2): the attacker
+    /// still needs a battle card and may be removed first, so a threat is a risk, not half a loss (user, 2026-11-30).
+    /// </summary>
+    public static double ThreatRounds => CliArgs.GetDouble("bot_threat_rounds", 0.5);
 
     /// <summary>
     /// How many of <paramref name="faction"/>'s remaining turns its cards cannot cover on
