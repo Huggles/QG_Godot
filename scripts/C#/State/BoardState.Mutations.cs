@@ -22,6 +22,13 @@ public sealed partial class BoardState
     {
         if (IsLive) throw new InvalidOperationException("The live board changes only through ChangeEvent.Apply().");
         long start = SearchProfile.Now();
+        // A deploy the fork would refuse is answered before it throws: the AI's searches try thousands of them a turn.
+        if (changeEvent is DeployUnitChangeEvent deploy
+            && RefusesDeploy(deploy.TriggeringFaction, deploy.CountryId, deploy.UnitType, deploy.DeploymentType, out _))
+        {
+            if (SearchProfile.On) SearchProfile.Applied(start, SearchProfile.Now(), ok: false);
+            return false;
+        }
         try { changeEvent.Mutate(this); }
         catch (Exception)
         {
@@ -54,9 +61,29 @@ public sealed partial class BoardState
             DebugUtilities.PrintPeer($"Deploying unit of type {unitType} for faction {faction} to country {countryId} with deploy type {deployType}");
         CountryState countryState = CountryState.ForId(countryId);
         Dictionary<Faction, int> units = UnitsIn(countryState);
+        if (RefusesDeploy(faction, countryId, unitType, deployType, out string reason, pool: false))
+        {
+            string exceptionMessage = $"Cannot {deployType} unit of type {unitType} for faction {faction} to country {countryState.StaticCountryData.Label}. {reason}.";
+            if (IsLive) DebugUtilities.PrintPeer(exceptionMessage);
+            throw new GameAPI.GameAPIException(exceptionMessage);
+        }
 
+        // Throws GameRuleException on an empty pool, also before any write.
+        int unitId = units.ContainsKey(faction) ? units[faction] : UnitPool.GetAvailableUnitForFaction(faction, unitType, this);
+        units[faction] = unitId;
+        ForUnit(unitId).CountryId = countryId;
+        return unitId;
+    }
+
+    /// <summary>
+    /// Why <see cref="DeployUnit"/> would refuse this deploy, or false when it would not: the country is not buildable or
+    /// recruitable for the faction, or full, and with <paramref name="pool"/> no piece of the type is left to place.
+    /// </summary>
+    private bool RefusesDeploy(Faction faction, int countryId, UnitType unitType, DeployType deployType, out string reason, bool pool = true)
+    {
+        Dictionary<Faction, int> units = UnitsIn(CountryState.ForId(countryId));
         bool rebuildInPlace = units.ContainsKey(faction);
-        TagContainer tags = Of(countryState).Tags;
+        TagContainer tags = Of(CountryState.ForId(countryId)).Tags;
         bool deployable = TrustsRecordedOutcome
                           || (deployType == DeployType.BUILD ? tags.Has(Tag.Buildable, faction) : tags.Has(Tag.Recruitable, faction));
 
@@ -64,21 +91,11 @@ public sealed partial class BoardState
         // reasons stay distinct — a full country and a target that stopped being legal have different
         // causes, and conflating them sends a reader of the log looking in the wrong place.
         int capacity = StaticGameData.MaxFactionsPerSpace;
-        if ((units.Count >= capacity && !rebuildInPlace) || !deployable)
-        {
-            string reason = !deployable
-                ? $"Country is not {(deployType == DeployType.BUILD ? "buildable" : "recruitable")} for {faction}"
-                : $"Country is full ({units.Count}/{capacity} factions: {string.Join(", ", units.Keys)})";
-            string exceptionMessage = $"Cannot {deployType} unit of type {unitType} for faction {faction} to country {countryState.StaticCountryData.Label}. {reason}.";
-            if (IsLive) DebugUtilities.PrintPeer(exceptionMessage);
-            throw new GameAPI.GameAPIException(exceptionMessage);
-        }
-
-        // Throws GameRuleException on an empty pool, also before any write.
-        int unitId = rebuildInPlace ? units[faction] : UnitPool.GetAvailableUnitForFaction(faction, unitType, this);
-        units[faction] = unitId;
-        ForUnit(unitId).CountryId = countryId;
-        return unitId;
+        reason = !deployable ? $"Country is not {(deployType == DeployType.BUILD ? "buildable" : "recruitable")} for {faction}"
+            : units.Count >= capacity && !rebuildInPlace ? $"Country is full ({units.Count}/{capacity} factions: {string.Join(", ", units.Keys)})"
+            : pool && !rebuildInPlace && NextAvailableUnit(faction, unitType) < 0 ? $"No {unitType} left in the pool"
+            : null;
+        return reason != null;
     }
 
     /// <summary>
