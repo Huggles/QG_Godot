@@ -7,10 +7,11 @@ public enum BotPurpose { Defend, Expand, Attack, Prepare, Economic }
 
 /// <summary>
 /// The order of authority in a Hard seat's card choice. First danger: a card that answers an enemy able to attack a held star,
-/// the capital or the vital sea, else one that takes an empty star, is played whatever the traits say. Otherwise the traits
-/// roll a purpose, each weighted 3^(slider − 3) (<c>bot_purpose_step</c>), so a 1 against a 5 comes up about once in 82 turns.
-/// The search then picks the best card of that purpose, and the purpose carries into the card's target prompt
-/// (<see cref="Fits"/>), so a Build Army played to Defend is placed defensively.
+/// the capital or the vital sea, else one that takes an empty star, is played whatever the traits say. Otherwise value
+/// first: the search values the best cards, and only plays within a margin of the best stay (<see cref="MarginVp"/>,
+/// <see cref="MarginShare"/>). Among those the traits roll a purpose, each weighted 3^(slider − 3) (<c>bot_purpose_step</c>),
+/// and the best play of it is made; the purpose carries into the card's target prompt (<see cref="Fits"/>), so a Build Army
+/// played to Defend is placed defensively. The traits choose between plays about as good, never a clearly worse one.
 ///
 /// A card is for whatever its play does now, never fixed beforehand. A play read from its targets: a piece placed in a space
 /// to hold, or between it and an enemy, is Defend, any other placed piece Expand; an enemy piece removed in or next to a space to hold is
@@ -198,29 +199,46 @@ public static class BotPurposes
         return new CardUse(fallback, hold, take, null, Free: tagged == null && fallback.Count == 0);
     }
 
+    /// <summary>A play this many VP below the best searched one still lets the traits choose it (<c>bot_purpose_margin</c>, 1).</summary>
+    public static double MarginVp => CliArgs.GetDouble("bot_purpose_margin", 1.0);
+
+    /// <summary>Or this share of the best play's value, when more (<c>bot_purpose_margin_share</c>, 0.15).</summary>
+    public static double MarginShare => CliArgs.GetDouble("bot_purpose_margin_share", 0.15);
+
     /// <summary>
-    /// The card choice's purpose for <paramref name="faction"/>. <paramref name="eligible"/> are the option indexes that are not
-    /// vetoed and have a value, <paramref name="totals"/> their play and later value. Null when no purpose applies: the
-    /// choice is then by value alone. The choice is carried for this turn (<see cref="CarriedFor"/>).
+    /// The danger the card choice answers first, carried for this turn (<see cref="CarriedFor"/>): the cards among
+    /// <paramref name="eligible"/> (option indexes not vetoed and valued) that answer a threat to a space to hold, else those
+    /// taking a free star. Null when there is none; the choice is then by value, the traits rolling among the best (<see cref="Roll"/>).
     /// </summary>
-    public static Choice Choose(BotDecision decision, IReadOnlyList<int> eligible, IReadOnlyDictionary<int, double> totals)
+    public static Choice ChooseDanger(BotDecision decision, IReadOnlyList<int> eligible)
     {
         Faction faction = decision.Faction;
         Danger danger = Read(faction);
         Dictionary<int, CardUse> uses = eligible.ToDictionary(i => i, i => Classify(decision.Options[i].Id, faction, danger));
         string Label(IEnumerable<int> spaces) => string.Join(", ", spaces.Select(id => CountryState.ForId(id)?.Label ?? id.ToString()));
 
-        // 1. Danger: answer a threat to a space to hold, else take a free star.
         List<int> holds = eligible.Where(i => uses[i].Holds).ToList();
         if (holds.Count > 0)
             return Carry(faction, new Choice(BotPurpose.Defend, true, holds, new(), danger, $"purpose Defend (danger at {Label(danger.Hold)})"));
         List<int> takes = eligible.Where(i => uses[i].Takes).ToList();
         if (takes.Count > 0)
             return Carry(faction, new Choice(BotPurpose.Expand, true, takes, new(), danger, $"purpose Expand (free star {Label(danger.Take)})"));
+        Clear(faction);
+        return null;
+    }
 
-        // 2. Roll a purpose among those with a card worth playing; an untagged card without a purpose joins every list.
-        List<int> worth = eligible.Where(i => totals[i] >= 0).ToList();
-        List<BotPurpose> offered = All.Where(p => worth.Any(i => uses[i].Purposes.Contains(p))).ToList();
+    /// <summary>
+    /// Value first, then the traits: among <paramref name="near"/> (the searched plays within the margin of the best,
+    /// <paramref name="best"/>), roll a purpose weighted 3^(slider − 3) from those they serve, and keep its plays. A card with
+    /// no purpose at all joins every list; one fetching another is charged what fetching one of that purpose costs it. Null
+    /// when the plays serve no purpose: the best play then stands. The choice is carried for this turn (<see cref="CarriedFor"/>).
+    /// </summary>
+    public static Choice Roll(BotDecision decision, IReadOnlyList<int> near, int searched, double best, double margin)
+    {
+        Faction faction = decision.Faction;
+        Danger danger = Read(faction);
+        Dictionary<int, CardUse> uses = near.ToDictionary(i => i, i => Classify(decision.Options[i].Id, faction, danger));
+        List<BotPurpose> offered = All.Where(p => near.Any(i => uses[i].Purposes.Contains(p))).ToList();
         if (offered.Count == 0) { Clear(faction); return null; }
         double[] weights = offered.Select(p => Weight(faction, p)).ToArray();
         double roll = new Random(PimcSearch.Seed(faction) ^ 0x2545F491).NextDouble() * weights.Sum();
@@ -228,12 +246,13 @@ public static class BotPurposes
         while (pick < offered.Count - 1 && roll >= weights[pick]) roll -= weights[pick++];
         BotPurpose purpose = offered[pick];
 
-        List<int> shortlist = worth.Where(i => uses[i].Purposes.Contains(purpose) || uses[i].Free).ToList();
+        List<int> shortlist = near.Where(i => uses[i].Purposes.Contains(purpose) || uses[i].Free).ToList();
         Dictionary<int, double> penalty = new();
         foreach (int i in shortlist)
             if (uses[i].Plays is { Count: > 0 } plays) penalty[i] = FetchShortfall(plays, purpose, faction, danger);
         string odds = string.Join(", ", offered.Select((p, k) => $"{p} {100 * weights[k] / weights.Sum():0}%"));
-        return Carry(faction, new Choice(purpose, false, shortlist, penalty, danger, $"purpose {purpose} (rolled: {odds})"));
+        return Carry(faction, new Choice(purpose, false, shortlist, penalty, danger,
+            $"purpose {purpose} (rolled: {odds}; {near.Count} of {searched} plays within {margin:0.##} of the best {best:0.##})"));
     }
 
     /// <summary>

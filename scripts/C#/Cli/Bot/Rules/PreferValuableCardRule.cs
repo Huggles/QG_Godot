@@ -67,8 +67,8 @@ public sealed class PreferValuableCardRule : IBotLateRule
     /// Sampled worlds (<see cref="PimcSearch"/>, or the tree of <see cref="IsmctsSearch"/>) for the <see cref="PimcSearch.Top"/> best cards no rule vetoed, by play
     /// plus delayed value: each one's play value becomes the search's, tilted by the faction's traits (BotTraits). The rest
     /// are pruned — their totals held just under the weakest searched card's, so the choice never goes to a card the search
-    /// did not look at. Only the cards of the purpose <see cref="BotPurposes"/> settles on are searched (danger first, else a
-    /// purpose rolled by the traits); a card fetching another is charged what fetching one of that purpose costs it.
+    /// did not look at. A danger <see cref="BotPurposes"/> finds (a threat to answer, a free star) decides which cards are
+    /// searched; otherwise value first, and the traits roll a purpose among the plays within a margin of the best (<see cref="BotPurposes.Roll"/>).
     /// </summary>
     public void ApplyLate(BotDecision decision, BotAdvice advice)
     {
@@ -80,25 +80,21 @@ public sealed class PreferValuableCardRule : IBotLateRule
         List<int> valued = Enumerable.Range(0, values.Length).Where(i => values[i] != null && !advice.IsVetoed(i)).ToList();
         if (valued.Count < 2) return;
 
-        // Danger first, then the purpose the traits roll, decide which cards are compared (BotPurposes); value decides among them.
-        BotPurposes.Choice choice = BotPurposes.Applies(faction)
-            ? BotPurposes.Choose(decision, valued, valued.ToDictionary(i => i, i => values[i].Value + later[i]))
-            : null;
+        // Danger first: a card answering it (BotPurposes) is all that is compared.
+        bool purposes = BotPurposes.Applies(faction);
+        BotPurposes.Choice choice = purposes ? BotPurposes.ChooseDanger(decision, valued) : null;
         List<int> pool = choice?.Shortlist is { Count: > 0 } shortlist ? shortlist : valued;
-        double Penalty(int i) => choice != null && choice.Penalty.TryGetValue(i, out double p) ? p : 0;
 
         // The cards searched are the best by play, later and trait value, so a trait tilt can bring a card into the search.
         double before = Math.Max(pool.Max(i => values[i].Value + later[i]) - pool.Min(i => values[i].Value + later[i]), 1) / 9;
         List<int> top = pool
-            .OrderByDescending(i => values[i].Value + later[i] - Penalty(i) + BotTraits.Bonus(decision.Options[i].Id, faction) * before).ThenBy(i => i)
+            .OrderByDescending(i => values[i].Value + later[i] + BotTraits.Bonus(decision.Options[i].Id, faction) * before).ThenBy(i => i)
             .Take(PimcSearch.Top).ToList();
 
         bool tree = IsmctsSearch.Applies(faction);
         List<int> ids = top.Select(i => decision.Options[i].Id).ToList();
         Dictionary<int, double> searched = top.Count < 2 ? top.ToDictionary(i => decision.Options[i].Id, i => values[i].Value)
             : tree ? IsmctsSearch.Values(ids, faction) : PimcSearch.Values(ids, faction);
-        foreach (int i in top)
-            if (Penalty(i) != 0 && searched.ContainsKey(decision.Options[i].Id)) searched[decision.Options[i].Id] -= Penalty(i);
         List<int> found = top.Where(i => searched.ContainsKey(decision.Options[i].Id)).ToList();
         if (found.Count == 0) return;
 
@@ -107,14 +103,26 @@ public sealed class PreferValuableCardRule : IBotLateRule
         double high = found.Max(i => searched[decision.Options[i].Id] + later[i]);
         double point = Math.Max(high - low, 1) / 9;
         Dictionary<int, double> trait = found.ToDictionary(i => i, i => BotTraits.Bonus(decision.Options[i].Id, decision.Faction) * point);
+        double Total(int i) => searched[decision.Options[i].Id] + later[i] + trait[i];
+
+        // Value first, then the traits: they roll a purpose among the plays within the margin of the best, never a clearly worse one.
+        List<int> chosen = found;
+        if (purposes && choice == null && found.Count > 1)
+        {
+            double best = found.Max(Total);
+            double margin = Math.Max(BotPurposes.MarginVp, BotPurposes.MarginShare * Math.Abs(best));
+            choice = BotPurposes.Roll(decision, found.Where(i => Total(i) >= best - margin).ToList(), found.Count, best, margin);
+            if (choice?.Shortlist is { Count: > 0 } kept) chosen = kept;
+        }
+        double Penalty(int i) => choice != null && choice.Penalty.TryGetValue(i, out double p) ? p : 0;
 
         // Written as differences on top of what Apply scored, so this rule's total is the new value.
-        foreach (int i in found) advice.Score(i, searched[decision.Options[i].Id] + trait[i] - values[i].Value);
-        // Held on the totals, every rule's points included, so no other rule lifts an unsearched card over the searched ones.
-        double floor = found.Min(advice.ScoreAt) - 0.01;
+        foreach (int i in chosen) advice.Score(i, searched[decision.Options[i].Id] - Penalty(i) + trait[i] - values[i].Value);
+        // Held on the totals, every rule's points included, so no other rule lifts a card left out over the ones chosen from.
+        double floor = chosen.Min(advice.ScoreAt) - 0.01;
         double weight = advice.CurrentWeight;
         for (int i = 0; i < values.Length; i++)
-            if (weight > 0 && decision.Options[i].Kind == CliOptionKind.Card && !advice.IsVetoed(i) && !found.Contains(i) && advice.ScoreAt(i) > floor)
+            if (weight > 0 && decision.Options[i].Kind == CliOptionKind.Card && !advice.IsVetoed(i) && !chosen.Contains(i) && advice.ScoreAt(i) > floor)
                 advice.Score(i, (floor - advice.ScoreAt(i)) / weight);
 
         if (CliArgs.Verbose)
