@@ -62,10 +62,12 @@ public static class BotPersonas
     public static double PlayShare => CliArgs.GetDouble("bot_agenda_play_share", 0.5);
 
     /// <summary>
-    /// What playing <paramref name="cardId"/> is worth on top of its own outcome, because the agenda names it: <see cref="PlayShare"/>
-    /// of its floor. A Response or Status only works once down (Enigma Code Cracked), which its projection rarely sees.
+    /// What putting <paramref name="cardId"/> down is worth on top of its own outcome, because the agenda names it: <see cref="PlayShare"/>
+    /// of its floor, for a Status or Response only. Those work once down (Enigma Code Cracked), which their projection rarely
+    /// sees; any other card's play is seen whole, a recruit the supply step removes included (Singapore Fortified).
     /// </summary>
-    public static double PlayBonus(Faction faction, int cardId) => PlayShare * CardFloor(faction, cardId);
+    public static double PlayBonus(Faction faction, int cardId) =>
+        CardState.ForId(cardId)?.CardLogic is { } logic && (logic.IsStatus || logic.IsResponse) ? PlayShare * CardFloor(faction, cardId) : 0;
 
     /// <summary>"Sea Lion: Battle of the Atlantic", for log lines and the traits view.</summary>
     public static string Describe(Faction faction) =>
