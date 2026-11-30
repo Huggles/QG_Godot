@@ -36,7 +36,8 @@ public partial class StatusGuards : StatusCardLogic
         return new List<CardStep> {
             // Recycled to hand first, then PLAYED from there, so the play emits a real
             // PlayCardChangeEvent — which is what lets reaction cards (Women Conscripts) trigger on it.
-            new RequirementStep(this, Choose.Fixed(c => new RecycleCardChangeEvent(Faction, Faction, DiscardedBuildArmyCardId(c.Board), RecycleDestination.Hand)))
+            new RequirementStep(this, Choose.Fixed(c => new RecycleCardChangeEvent(Faction, Faction, DiscardedBuildArmyCardId(c.Board), RecycleDestination.Hand),
+                known: c => c.Board.ForFaction(Faction).Discarded.Any(id => CardState.ForId(id).CardData.CardType == CardType.BUILD_ARMY)))
             .WithPrice(StepPrice.SpendPlay(this))
             .WithPrice(StepPrice.HandDiscard(this, 2))
             .WithCondition(() => Condition.Build(new Condition.HasBuildableLand(Faction), this))

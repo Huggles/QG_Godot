@@ -80,8 +80,9 @@ public abstract class StepChoice
         List<StepOption> outcomes = new();
         try
         {
-            AddOutcomes(outcomes, context);
-            return outcomes;
+            if (TryAddOutcomes(outcomes, context)) return outcomes;
+            Release(outcomes);
+            return null;
         }
         catch (Exception)
         {
@@ -93,6 +94,13 @@ public abstract class StepChoice
     protected virtual void AddOutcomes(List<StepOption> into, StepContext context)
     {
         foreach (TargetRef target in Options(context)) into.Add(new StepOption(target, Outcome(target, context)));
+    }
+
+    /// <summary><see cref="AddOutcomes"/>, false when the outcomes cannot be known here (a fixed step missing its trigger), without a throw.</summary>
+    protected virtual bool TryAddOutcomes(List<StepOption> into, StepContext context)
+    {
+        AddOutcomes(into, context);
+        return true;
     }
 
     protected void NotifyChosen(TargetRef? chosen) => _onChosen?.Invoke(chosen);
@@ -132,8 +140,11 @@ public static class Choose
     public static StepChoice BattleTargetFrom(Func<StepContext, List<BattleTarget>> targets, Func<BattleTarget, StepContext, ChangeEvent> outcome)
         => new BattleTargetChoice(targets, outcome);
 
-    /// <summary>No prompt: the step has exactly one outcome.</summary>
-    public static StepChoice Fixed(Func<StepContext, ChangeEvent> outcome) => new FixedChoice(outcome);
+    /// <summary>
+    /// No prompt: the step has exactly one outcome. With <paramref name="known"/>, a situation it rejects (a reaction valued
+    /// without its trigger) leaves <see cref="Outcomes"/> unknown without the factory running and throwing.
+    /// </summary>
+    public static StepChoice Fixed(Func<StepContext, ChangeEvent> outcome, Func<StepContext, bool> known = null) => new FixedChoice(outcome, known);
 
     private sealed class CountryChoice(Func<StepContext, List<int>> ids, Func<int, StepContext, ChangeEvent> outcome) : StepChoice
     {
@@ -202,7 +213,7 @@ public static class Choose
             => new(r.Id, r.Kind == TargetKind.Unit ? TargetType.UNIT : TargetType.COUNTRY);
     }
 
-    private sealed class FixedChoice(Func<StepContext, ChangeEvent> outcome) : StepChoice
+    private sealed class FixedChoice(Func<StepContext, ChangeEvent> outcome, Func<StepContext, bool> known) : StepChoice
     {
         public override List<TargetRef> Options(StepContext context) => new();
 
@@ -220,5 +231,12 @@ public static class Choose
 
         protected override void AddOutcomes(List<StepOption> into, StepContext context)
             => into.Add(new StepOption(null, outcome(context)));
+
+        protected override bool TryAddOutcomes(List<StepOption> into, StepContext context)
+        {
+            if (known != null && !known(context)) return false;
+            AddOutcomes(into, context);
+            return true;
+        }
     }
 }

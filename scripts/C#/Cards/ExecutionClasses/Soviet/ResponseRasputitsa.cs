@@ -32,7 +32,7 @@ public partial class ResponseRasputitsa : ResponseCardLogic
                 var trigger = c.Situation.ReactionTrigger as DeployUnitChangeEvent;
                 if (trigger == null) throw new Exception("Reaction trigger is not a DeployUnitChangeEvent");
                 return new RemoveUnitChangeEvent(Faction, trigger.UnitId, UnitRemovalReason.ELIMINATE, c.Board);
-            }))
+            }, known: c => c.Situation.ReactionTrigger is DeployUnitChangeEvent))
             .WithGuidance("Eliminate the Axis Army just built near Moscow")
         };
     }

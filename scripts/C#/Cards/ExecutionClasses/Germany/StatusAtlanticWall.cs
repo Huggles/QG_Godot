@@ -30,7 +30,8 @@ public partial class StatusAtlanticWall : StatusCardLogic
         return new List<CardStep>
         {
             new ResultStep(this, Choose.Fixed(c =>
-                new ForceDiscardCardsChangeEvent(Faction, TriggerContextAs<BattleCountryChangeEvent>(c.Situation).TriggeringFaction, 3)))
+                new ForceDiscardCardsChangeEvent(Faction, TriggerContextAs<BattleCountryChangeEvent>(c.Situation).TriggeringFaction, 3),
+                known: c => TriggerContextAs<BattleCountryChangeEvent>(c.Situation) != null))
             .WithGuidance("Make the attacker discard 3 cards")
         };
     }
