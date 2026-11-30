@@ -421,6 +421,6 @@ public sealed class SavedBotTraits
     public Dictionary<Faction, Dictionary<BotTrait, int>> Values { get; set; } = new();
     /// <summary>Each faction's Focus enemy by name, so the file reads (and edits) as "GERMANY": "SOVIET".</summary>
     public Dictionary<Faction, string> Focus { get; set; } = new();
-    /// <summary>Each faction's persona and agenda as "PersonaId/AgendaId" (BotPersonas); null in a save from before personas.</summary>
+    /// <summary>Each faction's persona, agenda and own turns on it as "PersonaId/AgendaId/Turns" (BotPersonas); null in a save from before personas.</summary>
     public Dictionary<Faction, string> Personas { get; set; }
 }

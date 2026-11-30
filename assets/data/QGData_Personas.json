@@ -1,475 +1,353 @@
 {
-  "GERMANY": [
-    {
-      "Id": "Barbarossa",
-      "Name": "Barbarossa",
-      "Description": "Throws everything east: Moscow and the Ukraine first, the West later.",
-      "Traits": { "Aggressive": 1, "Naval": -1 },
-      "Focus": "SOVIET",
-      "Start": "DriveEast",
-      "Agendas": [
-        {
-          "Id": "DriveEast",
-          "Name": "Drive on Moscow",
-          "Description": "Take the Ukraine and Moscow.",
-          "Targets": { "UKRAINE": 1, "MOSCOW": 1, "EASTERN_EUROPE": 0.6, "BALKANS": 0.4 },
-          "Cards": { "StatusBlitzkrieg": 6, "StatusDiveBombers": 4, "EventMilitaryDictatorshipsInTheBalkans": 4, "StatusConscription": 3 },
-          "Switch": [
-            { "To": "Fortress", "When": { "CapitalThreatened": true } },
-            { "To": "TurnWest", "When": { "Holds": [ "UKRAINE", "MOSCOW" ] } }
-          ]
-        },
-        {
-          "Id": "TurnWest",
-          "Name": "Turn west",
-          "Description": "With the east won, strike at Britain.",
-          "Targets": { "UNITED_KINGDOM": 1, "WESTERN_EUROPE": 0.8, "NORTH_SEA": 0.6 },
-          "Cards": { "StatusWolfPacks": 4, "EWSubmarinesLeadtheBattleoftheAtlantic": 4, "EWVWeapons": 3 },
-          "Focus": "UNITED_KINGDOM",
-          "Switch": [
-            { "To": "Fortress", "When": { "CapitalThreatened": true } },
-            { "To": "DriveEast", "When": { "EnemyHolds": [ "UKRAINE", "EASTERN_EUROPE" ] } }
-          ]
-        },
-        {
-          "Id": "Fortress",
-          "Name": "Fortress Germany",
-          "Description": "An enemy at the gates: hold Germany and the coast.",
-          "Targets": { "GERMANY": 1, "WESTERN_EUROPE": 0.8, "EASTERN_EUROPE": 0.6 },
-          "Cards": { "StatusVolksturm": 5, "StatusAtlanticWall": 5 },
-          "Switch": [
-            { "To": "DriveEast", "When": { "CapitalThreatened": false } }
-          ]
-        }
-      ]
-    },
-    {
-      "Id": "SeaLion",
-      "Name": "Sea Lion",
-      "Description": "Starves and invades Britain before turning on the Soviets.",
-      "Traits": { "Naval": 1, "EconomicWarfare": 1 },
-      "Focus": "UNITED_KINGDOM",
-      "Start": "Atlantic",
-      "Agendas": [
-        {
-          "Id": "Atlantic",
-          "Name": "Battle of the Atlantic",
-          "Description": "Hold the Channel coast, sink the convoys, land in Britain.",
-          "Targets": { "WESTERN_EUROPE": 1, "NORTH_SEA": 0.8, "UNITED_KINGDOM": 1, "NORTH_ATLANTIC": 0.5 },
-          "Cards": { "StatusWolfPacks": 6, "EWSubmarinesLeadtheBattleoftheAtlantic": 5, "EWSubmarinesEnforceBlockade": 4, "EWVWeapons": 4, "StatusAtlanticWall": 3 },
-          "Switch": [
-            { "To": "Fortress", "When": { "CapitalThreatened": true } },
-            { "To": "Ostfront", "When": { "RoundAtLeast": 8 } },
-            { "To": "Ostfront", "When": { "EnemyNear": [ "EASTERN_EUROPE" ] } }
-          ]
-        },
-        {
-          "Id": "Ostfront",
-          "Name": "Eastern front",
-          "Description": "The Soviets are coming: meet them in the east.",
-          "Targets": { "EASTERN_EUROPE": 1, "UKRAINE": 0.8, "BALKANS": 0.4 },
-          "Cards": { "StatusBlitzkrieg": 5, "StatusDiveBombers": 3 },
-          "Focus": "SOVIET",
-          "Switch": [
-            { "To": "Fortress", "When": { "CapitalThreatened": true } }
-          ]
-        },
-        {
-          "Id": "Fortress",
-          "Name": "Fortress Germany",
-          "Description": "An enemy at the gates: hold Germany and the coast.",
-          "Targets": { "GERMANY": 1, "WESTERN_EUROPE": 0.8, "EASTERN_EUROPE": 0.6 },
-          "Cards": { "StatusVolksturm": 5, "StatusAtlanticWall": 5 },
-          "Switch": [
-            { "To": "Atlantic", "When": { "CapitalThreatened": false } }
-          ]
-        }
-      ]
-    }
-  ],
-  "UNITED_KINGDOM": [
-    {
-      "Id": "Island",
-      "Name": "Island Fortress",
-      "Description": "Holds the home islands and the North Sea, then returns to the continent.",
-      "Traits": { "Defensive": 1, "Naval": 1 },
-      "Focus": "GERMANY",
-      "Start": "HoldIsles",
-      "Agendas": [
-        {
-          "Id": "HoldIsles",
-          "Name": "Hold the isles",
-          "Description": "Keep Britain and the North Sea.",
-          "Targets": { "UNITED_KINGDOM": 1, "NORTH_SEA": 1, "NORTH_ATLANTIC": 0.6 },
-          "Cards": { "ResponseRAF": 6, "StatusTheRoyalNavy": 5, "ResponseDestroyers": 4, "ResponseASWTactics": 4, "ResponseEnigmaCodeCracked": 3 },
-          "Switch": [
-            { "To": "Liberation", "When": { "RoundAtLeast": 5, "NoEnemyNear": [ "UNITED_KINGDOM", "NORTH_SEA" ] } }
-          ]
-        },
-        {
-          "Id": "Liberation",
-          "Name": "Liberate Europe",
-          "Description": "Land in Western Europe and push for Germany.",
-          "Targets": { "WESTERN_EUROPE": 1, "GERMANY": 0.8, "SCANDINAVIA": 0.4 },
-          "Cards": { "StatusFreeFrance": 5, "StatusResistance": 4, "EWBomberCommand": 4 },
-          "Switch": [
-            { "To": "HoldIsles", "When": { "EnemyNear": [ "UNITED_KINGDOM", "NORTH_SEA" ] } }
-          ]
-        }
-      ]
-    },
-    {
-      "Id": "Empire",
-      "Name": "Empire",
-      "Description": "Builds up India, Australia and the Middle East against Japan and Italy.",
-      "Traits": { "Expansionism": 1, "Preparation": 1 },
-      "Focus": "JAPAN",
-      "Start": "Commonwealth",
-      "Agendas": [
-        {
-          "Id": "Commonwealth",
-          "Name": "Rally the Commonwealth",
-          "Description": "Hold India and Australia, keep the Middle East.",
-          "Targets": { "INDIA": 1, "AUSTRALIA": 1, "MIDDLE_EAST": 0.5, "SOUTH_EAST_ASIA": 0.4 },
-          "Cards": { "StatusLordLinlithgowDeclaresIndiatoBeatWar": 5, "StatusAustraliaFormstheDirectorateofManpower": 5, "EventIncreasedCommonwealthSupport": 4, "EventSingaporeFortified": 3, "EventLedoAndBurmaRoads": 3 },
-          "Switch": [
-            { "To": "HoldIsles", "When": { "CapitalThreatened": true } },
-            { "To": "Mediterranean", "When": { "Holds": [ "INDIA", "AUSTRALIA" ], "EnemyNear": [ "MIDDLE_EAST", "NORTH_AFRICA" ] } }
-          ]
-        },
-        {
-          "Id": "Mediterranean",
-          "Name": "Desert war",
-          "Description": "Throw Italy out of Africa.",
-          "Targets": { "NORTH_AFRICA": 1, "MIDDLE_EAST": 0.8, "MEDITERRANEAN_SEA": 0.6, "ITALY": 0.6 },
-          "Cards": { "EventGeneralSmutsStrengthensTiestoUK": 3, "EWMaltaSubmarines": 4 },
-          "Focus": "ITALY",
-          "Switch": [
-            { "To": "HoldIsles", "When": { "CapitalThreatened": true } },
-            { "To": "Commonwealth", "When": { "EnemyNear": [ "INDIA", "AUSTRALIA" ] } }
-          ]
-        },
-        {
-          "Id": "HoldIsles",
-          "Name": "Hold the isles",
-          "Description": "Britain itself is threatened.",
-          "Targets": { "UNITED_KINGDOM": 1, "NORTH_SEA": 1 },
-          "Cards": { "ResponseRAF": 6, "StatusTheRoyalNavy": 4 },
-          "Switch": [
-            { "To": "Commonwealth", "When": { "CapitalThreatened": false } }
-          ]
-        }
-      ]
-    }
-  ],
-  "JAPAN": [
-    {
-      "Id": "SouthernResources",
-      "Name": "Southern Resources",
-      "Description": "Strikes south for the islands and Australia.",
-      "Traits": { "Naval": 1, "Expansionism": 1 },
-      "Focus": "UNITED_KINGDOM",
-      "Start": "SouthernArea",
-      "Agendas": [
-        {
-          "Id": "SouthernArea",
-          "Name": "Southern area",
-          "Description": "Take South East Asia, the islands and Australia.",
-          "Targets": { "SOUTH_EAST_ASIA": 0.8, "INDONESIA": 0.8, "PHILIPPINES": 0.6, "AUSTRALIA": 1, "SOUTH_CHINA_SEA": 0.6 },
-          "Cards": { "StatusGreaterEastAsiaCoProsperitySphere": 5, "ResponseSpecialNavalLandingForces": 4, "StatusForwardBases": 4, "ResponseSurpriseAttack": 4, "EWSubmarinesSupportPacificIslands": 3 },
-          "Switch": [
-            { "To": "HomeDefence", "When": { "EnemyNear": [ "JAPAN", "SEA_OF_JAPAN" ] } },
-            { "To": "India", "When": { "Holds": [ "AUSTRALIA" ] } }
-          ]
-        },
-        {
-          "Id": "India",
-          "Name": "March on India",
-          "Description": "With Australia taken, cross into India.",
-          "Targets": { "INDIA": 1, "BAY_OF_BENGAL": 0.6, "SOUTH_EAST_ASIA": 0.6 },
-          "Cards": { "ResponseBanzaiCharge": 4, "EWIndianOceanPatrols": 4, "ResponseFallOfSingapore": 3 },
-          "Switch": [
-            { "To": "HomeDefence", "When": { "EnemyNear": [ "JAPAN", "SEA_OF_JAPAN" ] } },
-            { "To": "SouthernArea", "When": { "EnemyHolds": [ "AUSTRALIA", "INDONESIA" ] } }
-          ]
-        },
-        {
-          "Id": "HomeDefence",
-          "Name": "Defend the home islands",
-          "Description": "The enemy is at Japan's door.",
-          "Targets": { "JAPAN": 1, "SEA_OF_JAPAN": 1, "IWO_JIMA": 0.5, "NORTH_PACIFIC": 0.4 },
-          "Cards": { "ResponseKamikaze": 6, "ResponseBattleshipRepair": 4, "ResponseTruk": 4 },
-          "Switch": [
-            { "To": "SouthernArea", "When": { "NoEnemyNear": [ "JAPAN", "SEA_OF_JAPAN" ] } }
-          ]
-        }
-      ]
-    },
-    {
-      "Id": "ChinaIncident",
-      "Name": "China Incident",
-      "Description": "Wins the war on the mainland first.",
-      "Traits": { "Aggressive": 1, "Naval": -1 },
-      "Focus": "SOVIET",
-      "Start": "Mainland",
-      "Agendas": [
-        {
-          "Id": "Mainland",
-          "Name": "Mainland war",
-          "Description": "Take China and hold the Soviet border.",
-          "Targets": { "CHINA": 1, "SZECHUAN": 0.6, "MONGOLIA": 0.4, "VLADIVOSTOK": 0.4 },
-          "Cards": { "ResponseKwantungArmy": 6, "ResponseChinaOffensive": 5, "ResponseBanzaiCharge": 4 },
-          "Switch": [
-            { "To": "HomeDefence", "When": { "EnemyNear": [ "JAPAN", "SEA_OF_JAPAN" ] } },
-            { "To": "SouthernArea", "When": { "Holds": [ "CHINA" ], "RoundAtLeast": 5 } }
-          ]
-        },
-        {
-          "Id": "SouthernArea",
-          "Name": "Southern area",
-          "Description": "China secured: turn south.",
-          "Targets": { "SOUTH_EAST_ASIA": 0.8, "INDONESIA": 0.8, "AUSTRALIA": 1, "INDIA": 0.6 },
-          "Cards": { "StatusGreaterEastAsiaCoProsperitySphere": 5, "ResponseSpecialNavalLandingForces": 4 },
-          "Focus": "UNITED_KINGDOM",
-          "Switch": [
-            { "To": "HomeDefence", "When": { "EnemyNear": [ "JAPAN", "SEA_OF_JAPAN" ] } },
-            { "To": "Mainland", "When": { "EnemyHolds": [ "CHINA" ] } }
-          ]
-        },
-        {
-          "Id": "HomeDefence",
-          "Name": "Defend the home islands",
-          "Description": "The enemy is at Japan's door.",
-          "Targets": { "JAPAN": 1, "SEA_OF_JAPAN": 1 },
-          "Cards": { "ResponseKamikaze": 6, "ResponseBattleshipRepair": 4 },
-          "Switch": [
-            { "To": "Mainland", "When": { "NoEnemyNear": [ "JAPAN", "SEA_OF_JAPAN" ] } }
-          ]
-        }
-      ]
-    }
-  ],
-  "SOVIET": [
-    {
-      "Id": "DeepDefence",
-      "Name": "Deep Defence",
-      "Description": "Trades space for time, then counterattacks.",
-      "Traits": { "Defensive": 1, "Preparation": 1 },
-      "Focus": "GERMANY",
-      "Start": "Motherland",
-      "Agendas": [
-        {
-          "Id": "Motherland",
-          "Name": "Defend the Motherland",
-          "Description": "Hold Moscow and the Ukraine.",
-          "Targets": { "MOSCOW": 1, "UKRAINE": 1, "RUSSIA": 0.5 },
-          "Cards": { "ResponseStalingrad": 6, "ResponseMoscow": 6, "ResponseRasputitsa": 5, "ResponseDefenseoftheMotherland": 5, "ResponseLeningrad": 4, "StatusScorchedEarth": 4 },
-          "Switch": [
-            { "To": "Counteroffensive", "When": { "RoundAtLeast": 6, "NoEnemyNear": [ "MOSCOW", "UKRAINE" ] } }
-          ]
-        },
-        {
-          "Id": "Counteroffensive",
-          "Name": "Counteroffensive",
-          "Description": "Roll west into Europe.",
-          "Targets": { "EASTERN_EUROPE": 1, "GERMANY": 1, "BALKANS": 0.5 },
-          "Cards": { "StatusFrontalAssault": 5, "StatusGuards": 4, "StatusStavkaFormsArtilleryCorps": 4 },
-          "Switch": [
-            { "To": "Motherland", "When": { "EnemyNear": [ "MOSCOW" ] } }
-          ]
-        }
-      ]
-    },
-    {
-      "Id": "Steamroller",
-      "Name": "Red Steamroller",
-      "Description": "Meets Germany forward and keeps pushing.",
-      "Traits": { "Aggressive": 1, "Expansionism": 1 },
-      "Focus": "GERMANY",
-      "Start": "ForwardDefence",
-      "Agendas": [
-        {
-          "Id": "ForwardDefence",
-          "Name": "Forward defence",
-          "Description": "Fight in Eastern Europe, not at home.",
-          "Targets": { "EASTERN_EUROPE": 1, "UKRAINE": 0.8, "BALKANS": 0.6, "GERMANY": 0.6 },
-          "Cards": { "StatusFrontalAssault": 6, "StatusGuards": 5, "StatusWomenConscripts": 4 },
-          "Switch": [
-            { "To": "Motherland", "When": { "CapitalThreatened": true } },
-            { "To": "FarEast", "When": { "EnemyNear": [ "VLADIVOSTOK", "SIBERIA", "MONGOLIA" ], "NoEnemyNear": [ "UKRAINE", "EASTERN_EUROPE" ] } }
-          ]
-        },
-        {
-          "Id": "FarEast",
-          "Name": "Far East",
-          "Description": "Quiet in the west: deal with Japan.",
-          "Targets": { "VLADIVOSTOK": 1, "CHINA": 0.8, "MONGOLIA": 0.5 },
-          "Cards": { "EventVasilevskyTakesCommandInTheFarEast": 5, "EventMaoTsetung": 4, "EventTransSiberianRailroad": 3 },
-          "Focus": "JAPAN",
-          "Switch": [
-            { "To": "Motherland", "When": { "CapitalThreatened": true } },
-            { "To": "ForwardDefence", "When": { "EnemyNear": [ "UKRAINE", "EASTERN_EUROPE" ] } }
-          ]
-        },
-        {
-          "Id": "Motherland",
-          "Name": "Defend the Motherland",
-          "Description": "Moscow is threatened.",
-          "Targets": { "MOSCOW": 1, "UKRAINE": 0.8 },
-          "Cards": { "ResponseStalingrad": 6, "ResponseMoscow": 6 },
-          "Switch": [
-            { "To": "ForwardDefence", "When": { "CapitalThreatened": false } }
-          ]
-        }
-      ]
-    }
-  ],
-  "ITALY": [
-    {
-      "Id": "MareNostrum",
-      "Name": "Mare Nostrum",
-      "Description": "Rules the Mediterranean and Africa.",
-      "Traits": { "Naval": 1, "Expansionism": 1 },
-      "Focus": "UNITED_KINGDOM",
-      "Start": "Mediterranean",
-      "Agendas": [
-        {
-          "Id": "Mediterranean",
-          "Name": "Our sea",
-          "Description": "Hold the Mediterranean and take North Africa and the Middle East.",
-          "Targets": { "MEDITERRANEAN_SEA": 1, "NORTH_AFRICA": 1, "MIDDLE_EAST": 0.6, "AFRICA": 0.4 },
-          "Cards": { "StatusMareNostrum": 6, "StatusImperoItaliano": 5, "EventAfrikaKorps": 4, "EWRegiaMarinaClosesShippingLanes": 4, "EventItalianEastAfrica": 3 },
-          "Switch": [
-            { "To": "DefendItaly", "When": { "CapitalThreatened": true } }
-          ]
-        },
-        {
-          "Id": "DefendItaly",
-          "Name": "Defend Italy",
-          "Description": "The enemy is in Italy's reach.",
-          "Targets": { "ITALY": 1, "MEDITERRANEAN_SEA": 0.6, "BALKANS": 0.4 },
-          "Cards": { "ResponseMonteCassino": 6, "ResponseGermanReinforcementsCounterattack": 5 },
-          "Switch": [
-            { "To": "Mediterranean", "When": { "CapitalThreatened": false } }
-          ]
-        }
-      ]
-    },
-    {
-      "Id": "EasternCrusade",
-      "Name": "Eastern Crusade",
-      "Description": "Marches with Germany against the Soviets.",
-      "Traits": { "Aggressive": 1, "Naval": -1 },
-      "Focus": "SOVIET",
-      "Start": "Crusade",
-      "Agendas": [
-        {
-          "Id": "Crusade",
-          "Name": "Against communism",
-          "Description": "Through the Balkans into the Ukraine.",
-          "Targets": { "BALKANS": 0.8, "UKRAINE": 1, "EASTERN_EUROPE": 0.6, "BLACK_SEA": 0.4 },
-          "Cards": { "StatusAntiCommunistSentiment": 5, "EventItalyAttacksCommunists": 5, "ResponseRomanianReinforcements": 4, "StatusBalkanResources": 4, "EventDivisionAzul": 3 },
-          "Switch": [
-            { "To": "DefendItaly", "When": { "CapitalThreatened": true } }
-          ]
-        },
-        {
-          "Id": "DefendItaly",
-          "Name": "Defend Italy",
-          "Description": "The enemy is in Italy's reach.",
-          "Targets": { "ITALY": 1, "MEDITERRANEAN_SEA": 0.6, "BALKANS": 0.4 },
-          "Cards": { "ResponseMonteCassino": 6, "ResponseGermanReinforcementsCounterattack": 5 },
-          "Switch": [
-            { "To": "Crusade", "When": { "CapitalThreatened": false } }
-          ]
-        }
-      ]
-    }
-  ],
-  "UNITED_STATES": [
-    {
-      "Id": "PacificFirst",
-      "Name": "Pacific First",
-      "Description": "Island-hops across the Pacific to Japan.",
-      "Traits": { "Naval": 1, "Preparation": 1 },
-      "Focus": "JAPAN",
-      "Start": "IslandHopping",
-      "Agendas": [
-        {
-          "Id": "IslandHopping",
-          "Name": "Island hopping",
-          "Description": "Fleets and landings across the Pacific to Japan.",
-          "Targets": { "HAWAII": 0.5, "CENTRAL_PACIFIC": 0.6, "PHILIPPINES": 0.8, "IWO_JIMA": 0.6, "JAPAN": 1, "SEA_OF_JAPAN": 0.6 },
-          "Cards": { "StatusAmphibiousLandings": 6, "StatusAircraftCarriers": 6, "EventTheaterShift": 4, "EventGuadalcanal": 4, "EventFleetDeployedtoPearlHarbor": 3, "StatusSuperiorShipyards": 3, "EWSBDDauntless": 3, "EWB29Superfortress": 3 },
-          "Switch": [
-            { "To": "HomeFront", "When": { "EnemyNear": [ "US_EAST", "US_WEST" ] } },
-            { "To": "Europe", "When": { "Holds": [ "JAPAN" ] } }
-          ]
-        },
-        {
-          "Id": "Europe",
-          "Name": "Second front",
-          "Description": "Japan has fallen: cross the Atlantic.",
-          "Targets": { "WESTERN_EUROPE": 1, "GERMANY": 1, "NORTH_ATLANTIC": 0.5 },
-          "Cards": { "StatusAmphibiousLandings": 6, "EventPattonAdvances": 5, "StatusFlyingFortresses": 4 },
-          "Focus": "GERMANY",
-          "Switch": [
-            { "To": "HomeFront", "When": { "EnemyNear": [ "US_EAST", "US_WEST" ] } }
-          ]
-        },
-        {
-          "Id": "HomeFront",
-          "Name": "Home front",
-          "Description": "An enemy near the American coast.",
-          "Targets": { "US_EAST": 1, "US_WEST": 1 },
-          "Cards": { "StatusRadar": 4 },
-          "Switch": [
-            { "To": "IslandHopping", "When": { "NoEnemyNear": [ "US_EAST", "US_WEST" ] } }
-          ]
-        }
-      ]
-    },
-    {
-      "Id": "EuropeFirst",
-      "Name": "Europe First",
-      "Description": "Builds up in Britain and lands in France.",
-      "Traits": { "Aggressive": 1, "Expansionism": 1 },
-      "Focus": "GERMANY",
-      "Start": "Overlord",
-      "Agendas": [
-        {
-          "Id": "Overlord",
-          "Name": "Overlord",
-          "Description": "Across the Atlantic, through Britain, into France and Germany.",
-          "Targets": { "NORTH_ATLANTIC": 0.6, "UNITED_KINGDOM": 0.5, "WESTERN_EUROPE": 1, "GERMANY": 1, "NORTH_AFRICA": 0.4 },
-          "Cards": { "StatusAmphibiousLandings": 6, "EventPattonAdvances": 5, "EventLendLease": 4, "StatusFlyingFortresses": 4, "EventTheaterShift": 4, "EWB24Liberator": 3, "EWB26Marauder": 3, "EventFreeFrenchAllies": 3, "EventMurmanskConvoy": 3 },
-          "Switch": [
-            { "To": "HomeFront", "When": { "EnemyNear": [ "US_EAST", "US_WEST" ] } },
-            { "To": "Pacific", "When": { "Holds": [ "GERMANY" ] } }
-          ]
-        },
-        {
-          "Id": "Pacific",
-          "Name": "Turn to the Pacific",
-          "Description": "Germany has fallen: finish Japan.",
-          "Targets": { "PHILIPPINES": 0.6, "IWO_JIMA": 0.6, "JAPAN": 1 },
-          "Cards": { "StatusAmphibiousLandings": 6, "StatusAircraftCarriers": 5 },
-          "Focus": "JAPAN",
-          "Switch": [
-            { "To": "HomeFront", "When": { "EnemyNear": [ "US_EAST", "US_WEST" ] } }
-          ]
-        },
-        {
-          "Id": "HomeFront",
-          "Name": "Home front",
-          "Description": "An enemy near the American coast.",
-          "Targets": { "US_EAST": 1, "US_WEST": 1 },
-          "Cards": { "StatusRadar": 4 },
-          "Switch": [
-            { "To": "Overlord", "When": { "NoEnemyNear": [ "US_EAST", "US_WEST" ] } }
-          ]
-        }
-      ]
-    }
-  ]
+  "GERMANY": {
+    "Agendas": [
+      {
+        "Id": "DriveEast",
+        "Name": "Drive on Moscow",
+        "Description": "Take the Ukraine and Moscow.",
+        "Targets": { "UKRAINE": 1, "MOSCOW": 1, "EASTERN_EUROPE": 0.6, "BALKANS": 0.4 },
+        "Cards": { "StatusBlitzkrieg": 6, "StatusDiveBombers": 4, "EventMilitaryDictatorshipsInTheBalkans": 4, "StatusConscription": 3 },
+        "Focus": "SOVIET"
+      },
+      {
+        "Id": "Atlantic",
+        "Name": "Battle of the Atlantic",
+        "Description": "Hold the Channel coast, sink the convoys, land in Britain.",
+        "Targets": { "WESTERN_EUROPE": 1, "NORTH_SEA": 0.8, "UNITED_KINGDOM": 1, "NORTH_ATLANTIC": 0.5 },
+        "Cards": { "StatusWolfPacks": 6, "EWSubmarinesLeadtheBattleoftheAtlantic": 5, "EWSubmarinesEnforceBlockade": 4, "EWVWeapons": 4, "StatusAtlanticWall": 3 },
+        "Focus": "UNITED_KINGDOM"
+      },
+      {
+        "Id": "Fortress",
+        "Name": "Fortress Germany",
+        "Description": "An enemy at the gates: hold Germany and the coast.",
+        "Targets": { "GERMANY": 1, "WESTERN_EUROPE": 0.8, "EASTERN_EUROPE": 0.6 },
+        "Cards": { "StatusVolksturm": 5, "StatusAtlanticWall": 5 }
+      }
+    ],
+    "Personas": [
+      {
+        "Id": "Barbarossa",
+        "Name": "Barbarossa",
+        "Description": "Throws everything east: Moscow and the Ukraine first, Britain later.",
+        "Traits": { "Aggressive": 1, "Naval": -1 },
+        "Focus": "SOVIET",
+        "Start": "DriveEast",
+        "Switch": [
+          { "From": [ "DriveEast", "Atlantic" ], "To": "Fortress", "When": { "CapitalThreatened": true } },
+          { "From": [ "Fortress" ], "To": "DriveEast", "When": { "CapitalThreatened": false } },
+          { "From": [ "DriveEast" ], "To": "Atlantic", "When": { "Holds": [ "UKRAINE", "MOSCOW" ] } },
+          { "From": [ "Atlantic" ], "To": "DriveEast", "When": { "EnemyHolds": [ "UKRAINE", "EASTERN_EUROPE" ] } }
+        ]
+      },
+      {
+        "Id": "SeaLion",
+        "Name": "Sea Lion",
+        "Description": "Starves and invades Britain before turning on the Soviets.",
+        "Traits": { "Naval": 1, "EconomicWarfare": 1 },
+        "Focus": "UNITED_KINGDOM",
+        "Start": "Atlantic",
+        "Switch": [
+          { "From": [ "Atlantic", "DriveEast" ], "To": "Fortress", "When": { "CapitalThreatened": true } },
+          { "From": [ "Fortress" ], "To": "Atlantic", "When": { "CapitalThreatened": false } },
+          { "From": [ "Atlantic" ], "To": "DriveEast", "When": { "RoundAtLeast": 8 } },
+          { "From": [ "Atlantic" ], "To": "DriveEast", "When": { "EnemyNear": [ "EASTERN_EUROPE" ] } }
+        ]
+      }
+    ]
+  },
+  "UNITED_KINGDOM": {
+    "Agendas": [
+      {
+        "Id": "HoldIsles",
+        "Name": "Hold the isles",
+        "Description": "Keep Britain and the North Sea.",
+        "Targets": { "UNITED_KINGDOM": 1, "NORTH_SEA": 1, "NORTH_ATLANTIC": 0.6 },
+        "Cards": { "ResponseRAF": 6, "StatusTheRoyalNavy": 5, "ResponseDestroyers": 4, "ResponseASWTactics": 4, "ResponseEnigmaCodeCracked": 3 },
+        "Focus": "GERMANY"
+      },
+      {
+        "Id": "Liberation",
+        "Name": "Liberate Europe",
+        "Description": "Land in Western Europe and push for Germany.",
+        "Targets": { "WESTERN_EUROPE": 1, "GERMANY": 0.8, "SCANDINAVIA": 0.4 },
+        "Cards": { "StatusFreeFrance": 5, "StatusResistance": 4, "EWBomberCommand": 4 },
+        "Focus": "GERMANY"
+      },
+      {
+        "Id": "Commonwealth",
+        "Name": "Rally the Commonwealth",
+        "Description": "Hold India and Australia, keep the Middle East.",
+        "Targets": { "INDIA": 1, "AUSTRALIA": 1, "MIDDLE_EAST": 0.5, "SOUTH_EAST_ASIA": 0.4 },
+        "Cards": { "StatusLordLinlithgowDeclaresIndiatoBeatWar": 5, "StatusAustraliaFormstheDirectorateofManpower": 5, "EventIncreasedCommonwealthSupport": 4, "EventSingaporeFortified": 3, "EventLedoAndBurmaRoads": 3 },
+        "Focus": "JAPAN"
+      },
+      {
+        "Id": "Desert",
+        "Name": "Desert war",
+        "Description": "Throw Italy out of Africa.",
+        "Targets": { "NORTH_AFRICA": 1, "MIDDLE_EAST": 0.8, "MEDITERRANEAN_SEA": 0.6, "ITALY": 0.6 },
+        "Cards": { "EWMaltaSubmarines": 4, "EventGeneralSmutsStrengthensTiestoUK": 3 },
+        "Focus": "ITALY"
+      }
+    ],
+    "Personas": [
+      {
+        "Id": "Island",
+        "Name": "Island Fortress",
+        "Description": "Holds the home islands and the North Sea, then returns to the continent.",
+        "Traits": { "Defensive": 1, "Naval": 1 },
+        "Focus": "GERMANY",
+        "Start": "HoldIsles",
+        "Switch": [
+          { "From": [ "HoldIsles" ], "To": "Liberation", "When": { "RoundAtLeast": 5, "NoEnemyNear": [ "UNITED_KINGDOM", "NORTH_SEA" ] } },
+          { "From": [ "Liberation" ], "To": "HoldIsles", "When": { "EnemyNear": [ "UNITED_KINGDOM", "NORTH_SEA" ] } }
+        ]
+      },
+      {
+        "Id": "Empire",
+        "Name": "Empire",
+        "Description": "Builds up India, Australia and the Middle East against Japan and Italy.",
+        "Traits": { "Expansionism": 1, "Preparation": 1 },
+        "Focus": "JAPAN",
+        "Start": "Commonwealth",
+        "Switch": [
+          { "From": [ "Commonwealth", "Desert" ], "To": "HoldIsles", "When": { "CapitalThreatened": true } },
+          { "From": [ "HoldIsles" ], "To": "Commonwealth", "When": { "CapitalThreatened": false } },
+          { "From": [ "Commonwealth" ], "To": "Desert", "When": { "Holds": [ "INDIA", "AUSTRALIA" ], "EnemyNear": [ "MIDDLE_EAST", "NORTH_AFRICA" ] } },
+          { "From": [ "Desert" ], "To": "Commonwealth", "When": { "EnemyNear": [ "INDIA", "AUSTRALIA" ] } }
+        ]
+      }
+    ]
+  },
+  "JAPAN": {
+    "Agendas": [
+      {
+        "Id": "SouthernArea",
+        "Name": "Southern area",
+        "Description": "Take South East Asia, the islands and Australia.",
+        "Targets": { "SOUTH_EAST_ASIA": 0.8, "INDONESIA": 0.8, "PHILIPPINES": 0.6, "AUSTRALIA": 1, "SOUTH_CHINA_SEA": 0.6 },
+        "Cards": { "StatusGreaterEastAsiaCoProsperitySphere": 5, "ResponseSpecialNavalLandingForces": 4, "StatusForwardBases": 4, "ResponseSurpriseAttack": 4, "EWSubmarinesSupportPacificIslands": 3 },
+        "Focus": "UNITED_KINGDOM"
+      },
+      {
+        "Id": "India",
+        "Name": "March on India",
+        "Description": "Cross into India.",
+        "Targets": { "INDIA": 1, "BAY_OF_BENGAL": 0.6, "SOUTH_EAST_ASIA": 0.6 },
+        "Cards": { "ResponseBanzaiCharge": 4, "EWIndianOceanPatrols": 4, "ResponseFallOfSingapore": 3 },
+        "Focus": "UNITED_KINGDOM"
+      },
+      {
+        "Id": "Mainland",
+        "Name": "Mainland war",
+        "Description": "Take China and hold the Soviet border.",
+        "Targets": { "CHINA": 1, "SZECHUAN": 0.6, "MONGOLIA": 0.4, "VLADIVOSTOK": 0.4 },
+        "Cards": { "ResponseKwantungArmy": 6, "ResponseChinaOffensive": 5, "ResponseBanzaiCharge": 4 },
+        "Focus": "SOVIET"
+      },
+      {
+        "Id": "HomeDefence",
+        "Name": "Defend the home islands",
+        "Description": "The enemy is at Japan's door.",
+        "Targets": { "JAPAN": 1, "SEA_OF_JAPAN": 1, "IWO_JIMA": 0.5, "NORTH_PACIFIC": 0.4 },
+        "Cards": { "ResponseKamikaze": 6, "ResponseBattleshipRepair": 4, "ResponseTruk": 4 },
+        "Focus": "UNITED_STATES"
+      }
+    ],
+    "Personas": [
+      {
+        "Id": "SouthernResources",
+        "Name": "Southern Resources",
+        "Description": "Strikes south for the islands and Australia, then India.",
+        "Traits": { "Naval": 1, "Expansionism": 1 },
+        "Focus": "UNITED_KINGDOM",
+        "Start": "SouthernArea",
+        "Switch": [
+          { "From": [ "SouthernArea", "India" ], "To": "HomeDefence", "When": { "EnemyNear": [ "JAPAN", "SEA_OF_JAPAN" ] } },
+          { "From": [ "HomeDefence" ], "To": "SouthernArea", "When": { "NoEnemyNear": [ "JAPAN", "SEA_OF_JAPAN" ] } },
+          { "From": [ "SouthernArea" ], "To": "India", "When": { "Holds": [ "AUSTRALIA" ] } },
+          { "From": [ "India" ], "To": "SouthernArea", "When": { "EnemyHolds": [ "AUSTRALIA", "INDONESIA" ] } }
+        ]
+      },
+      {
+        "Id": "ChinaIncident",
+        "Name": "China Incident",
+        "Description": "Wins the war on the mainland first, then turns south.",
+        "Traits": { "Aggressive": 1, "Naval": -1 },
+        "Focus": "SOVIET",
+        "Start": "Mainland",
+        "Switch": [
+          { "From": [ "Mainland", "SouthernArea" ], "To": "HomeDefence", "When": { "EnemyNear": [ "JAPAN", "SEA_OF_JAPAN" ] } },
+          { "From": [ "HomeDefence" ], "To": "Mainland", "When": { "NoEnemyNear": [ "JAPAN", "SEA_OF_JAPAN" ] } },
+          { "From": [ "Mainland" ], "To": "SouthernArea", "When": { "Holds": [ "CHINA" ], "RoundAtLeast": 5 } },
+          { "From": [ "SouthernArea" ], "To": "Mainland", "When": { "EnemyHolds": [ "CHINA" ] } }
+        ]
+      }
+    ]
+  },
+  "SOVIET": {
+    "Agendas": [
+      {
+        "Id": "Motherland",
+        "Name": "Defend the Motherland",
+        "Description": "Hold Moscow and the Ukraine.",
+        "Targets": { "MOSCOW": 1, "UKRAINE": 1, "RUSSIA": 0.5 },
+        "Cards": { "ResponseStalingrad": 6, "ResponseMoscow": 6, "ResponseRasputitsa": 5, "ResponseDefenseoftheMotherland": 5, "ResponseLeningrad": 4, "StatusScorchedEarth": 4 },
+        "Focus": "GERMANY"
+      },
+      {
+        "Id": "Counteroffensive",
+        "Name": "Counteroffensive",
+        "Description": "Fight in Eastern Europe and roll west.",
+        "Targets": { "EASTERN_EUROPE": 1, "GERMANY": 0.8, "UKRAINE": 0.6, "BALKANS": 0.5 },
+        "Cards": { "StatusFrontalAssault": 6, "StatusGuards": 5, "StatusStavkaFormsArtilleryCorps": 4, "StatusWomenConscripts": 4 },
+        "Focus": "GERMANY"
+      },
+      {
+        "Id": "FarEast",
+        "Name": "Far East",
+        "Description": "Quiet in the west: deal with Japan.",
+        "Targets": { "VLADIVOSTOK": 1, "CHINA": 0.8, "MONGOLIA": 0.5 },
+        "Cards": { "EventVasilevskyTakesCommandInTheFarEast": 5, "EventMaoTsetung": 4, "EventTransSiberianRailroad": 3 },
+        "Focus": "JAPAN"
+      }
+    ],
+    "Personas": [
+      {
+        "Id": "DeepDefence",
+        "Name": "Deep Defence",
+        "Description": "Trades space for time, then counterattacks.",
+        "Traits": { "Defensive": 1, "Preparation": 1 },
+        "Focus": "GERMANY",
+        "Start": "Motherland",
+        "Switch": [
+          { "From": [ "Motherland" ], "To": "Counteroffensive", "When": { "RoundAtLeast": 6, "NoEnemyNear": [ "MOSCOW", "UKRAINE" ] } },
+          { "From": [ "Counteroffensive", "FarEast" ], "To": "Motherland", "When": { "EnemyNear": [ "MOSCOW" ] } }
+        ]
+      },
+      {
+        "Id": "Steamroller",
+        "Name": "Red Steamroller",
+        "Description": "Meets Germany forward and keeps pushing.",
+        "Traits": { "Aggressive": 1, "Expansionism": 1 },
+        "Focus": "GERMANY",
+        "Start": "Counteroffensive",
+        "Switch": [
+          { "From": [ "Counteroffensive", "FarEast" ], "To": "Motherland", "When": { "CapitalThreatened": true } },
+          { "From": [ "Motherland" ], "To": "Counteroffensive", "When": { "CapitalThreatened": false } },
+          { "From": [ "Counteroffensive" ], "To": "FarEast", "When": { "EnemyNear": [ "VLADIVOSTOK", "SIBERIA", "MONGOLIA" ], "NoEnemyNear": [ "UKRAINE", "EASTERN_EUROPE" ] } },
+          { "From": [ "FarEast" ], "To": "Counteroffensive", "When": { "EnemyNear": [ "UKRAINE", "EASTERN_EUROPE" ] } }
+        ]
+      }
+    ]
+  },
+  "ITALY": {
+    "Agendas": [
+      {
+        "Id": "Mediterranean",
+        "Name": "Our sea",
+        "Description": "Hold the Mediterranean and take North Africa and the Middle East.",
+        "Targets": { "MEDITERRANEAN_SEA": 1, "NORTH_AFRICA": 1, "MIDDLE_EAST": 0.6, "AFRICA": 0.4 },
+        "Cards": { "StatusMareNostrum": 6, "StatusImperoItaliano": 5, "EventAfrikaKorps": 4, "EWRegiaMarinaClosesShippingLanes": 4, "EventItalianEastAfrica": 3 },
+        "Focus": "UNITED_KINGDOM"
+      },
+      {
+        "Id": "Crusade",
+        "Name": "Against communism",
+        "Description": "Through the Balkans into the Ukraine.",
+        "Targets": { "BALKANS": 0.8, "UKRAINE": 1, "EASTERN_EUROPE": 0.6, "BLACK_SEA": 0.4 },
+        "Cards": { "StatusAntiCommunistSentiment": 5, "EventItalyAttacksCommunists": 5, "ResponseRomanianReinforcements": 4, "StatusBalkanResources": 4, "EventDivisionAzul": 3 },
+        "Focus": "SOVIET"
+      },
+      {
+        "Id": "DefendItaly",
+        "Name": "Defend Italy",
+        "Description": "The enemy is in Italy's reach.",
+        "Targets": { "ITALY": 1, "MEDITERRANEAN_SEA": 0.6, "BALKANS": 0.4 },
+        "Cards": { "ResponseMonteCassino": 6, "ResponseGermanReinforcementsCounterattack": 5 }
+      }
+    ],
+    "Personas": [
+      {
+        "Id": "MareNostrum",
+        "Name": "Mare Nostrum",
+        "Description": "Rules the Mediterranean and Africa.",
+        "Traits": { "Naval": 1, "Expansionism": 1 },
+        "Focus": "UNITED_KINGDOM",
+        "Start": "Mediterranean",
+        "Switch": [
+          { "From": [ "Mediterranean" ], "To": "DefendItaly", "When": { "CapitalThreatened": true } },
+          { "From": [ "DefendItaly" ], "To": "Mediterranean", "When": { "CapitalThreatened": false } }
+        ]
+      },
+      {
+        "Id": "EasternCrusade",
+        "Name": "Eastern Crusade",
+        "Description": "Marches with Germany against the Soviets.",
+        "Traits": { "Aggressive": 1, "Naval": -1 },
+        "Focus": "SOVIET",
+        "Start": "Crusade",
+        "Switch": [
+          { "From": [ "Crusade" ], "To": "DefendItaly", "When": { "CapitalThreatened": true } },
+          { "From": [ "DefendItaly" ], "To": "Crusade", "When": { "CapitalThreatened": false } }
+        ]
+      }
+    ]
+  },
+  "UNITED_STATES": {
+    "Agendas": [
+      {
+        "Id": "IslandHopping",
+        "Name": "Island hopping",
+        "Description": "Fleets and landings across the Pacific to Japan.",
+        "Targets": { "HAWAII": 0.5, "CENTRAL_PACIFIC": 0.6, "PHILIPPINES": 0.8, "IWO_JIMA": 0.6, "JAPAN": 1, "SEA_OF_JAPAN": 0.6 },
+        "Cards": { "StatusAmphibiousLandings": 6, "StatusAircraftCarriers": 6, "EventTheaterShift": 4, "EventGuadalcanal": 4, "EventFleetDeployedtoPearlHarbor": 3, "StatusSuperiorShipyards": 3, "EWSBDDauntless": 3, "EWB29Superfortress": 3 },
+        "Focus": "JAPAN"
+      },
+      {
+        "Id": "Overlord",
+        "Name": "Overlord",
+        "Description": "Across the Atlantic, through Britain, into France and Germany.",
+        "Targets": { "NORTH_ATLANTIC": 0.6, "UNITED_KINGDOM": 0.5, "WESTERN_EUROPE": 1, "GERMANY": 1, "NORTH_AFRICA": 0.4 },
+        "Cards": { "StatusAmphibiousLandings": 6, "EventPattonAdvances": 5, "EventLendLease": 4, "StatusFlyingFortresses": 4, "EventTheaterShift": 4, "EWB24Liberator": 3, "EWB26Marauder": 3, "EventFreeFrenchAllies": 3, "EventMurmanskConvoy": 3 },
+        "Focus": "GERMANY"
+      },
+      {
+        "Id": "HomeFront",
+        "Name": "Home front",
+        "Description": "An enemy near the American coast.",
+        "Targets": { "US_EAST": 1, "US_WEST": 1 },
+        "Cards": { "StatusRadar": 4 }
+      }
+    ],
+    "Personas": [
+      {
+        "Id": "PacificFirst",
+        "Name": "Pacific First",
+        "Description": "Island-hops across the Pacific to Japan, then turns to Europe.",
+        "Traits": { "Naval": 1, "Preparation": 1 },
+        "Focus": "JAPAN",
+        "Start": "IslandHopping",
+        "Switch": [
+          { "From": [ "IslandHopping", "Overlord" ], "To": "HomeFront", "When": { "EnemyNear": [ "US_EAST", "US_WEST" ] } },
+          { "From": [ "HomeFront" ], "To": "IslandHopping", "When": { "NoEnemyNear": [ "US_EAST", "US_WEST" ] } },
+          { "From": [ "IslandHopping" ], "To": "Overlord", "When": { "Holds": [ "JAPAN" ] } }
+        ]
+      },
+      {
+        "Id": "EuropeFirst",
+        "Name": "Europe First",
+        "Description": "Builds up in Britain and lands in France, then turns to the Pacific.",
+        "Traits": { "Aggressive": 1, "Expansionism": 1 },
+        "Focus": "GERMANY",
+        "Start": "Overlord",
+        "Switch": [
+          { "From": [ "Overlord", "IslandHopping" ], "To": "HomeFront", "When": { "EnemyNear": [ "US_EAST", "US_WEST" ] } },
+          { "From": [ "HomeFront" ], "To": "Overlord", "When": { "NoEnemyNear": [ "US_EAST", "US_WEST" ] } },
+          { "From": [ "Overlord" ], "To": "IslandHopping", "When": { "Holds": [ "GERMANY" ] } }
+        ]
+      }
+    ]
+  }
 }
