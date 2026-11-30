@@ -44,7 +44,18 @@ public static class SpaceMaps
     /// <summary>The worth to <paramref name="faction"/> of a piece standing in <paramref name="countryId"/>: its own value less the enemy's.</summary>
     public static double Value(Faction faction, int countryId) => Own(faction, countryId) - Enemy(faction, countryId);
 
-    public static double Own(Faction faction, int countryId) => Read(_own, faction, countryId);
+    /// <summary>The faction's own map value of a space, plus its persona's agenda pull toward it (<see cref="BotPersonas.Pull"/>).</summary>
+    public static double Own(Faction faction, int countryId) => Read(_own, faction, countryId) + BotPersonas.Pull(faction, countryId);
+
+    /// <summary>Steps from <paramref name="start"/> to every space: by Navy to a sea, by Army (a sea crossing costing more) to land.</summary>
+    internal static int[] StepsFor(int start)
+    {
+        List<CountryState> countries = CountryState.AllCountryStates;
+        int size = countries.Max(c => c.Id) + 1;
+        int[] army = StepsFrom(start, size, SeaStepForArmies), navy = StepsFrom(start, size, 1);
+        foreach (CountryState sea in countries.Where(c => c.IsSea)) army[sea.Id] = navy[sea.Id];
+        return army;
+    }
 
     public static double Enemy(Faction faction, int countryId) => Read(_enemy, faction, countryId);
 

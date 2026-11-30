@@ -3,7 +3,8 @@ using System;
 using System.Linq;
 
 /// <summary>
-/// The traits of a faction an AI plays (<see cref="BotTraits"/>), hung under its pennant: a 1-5 slider per trait and its
+/// The persona and agenda of a faction an AI plays (<see cref="BotPersonas"/>) and its traits (<see cref="BotTraits"/>), hung
+/// under its pennant: a 1-5 slider per trait with the board's step beside it, and its
 /// Focus enemy, changed live while a game runs. <see cref="FactionInfoRow"/> fades it in as the tail slides out. Never
 /// made in a production build. Built in C#, in the pennant's white-on-black ink.
 /// </summary>
@@ -13,6 +14,12 @@ public partial class BotTraitsView : PanelContainer
     private const int FontSize = 11;
     /// <summary>The faction whose traits this shows; set before it enters the tree.</summary>
     public Faction Faction;
+
+    private Label _persona;
+    private readonly System.Collections.Generic.Dictionary<BotTrait, Label> _values = new();
+    private OptionButton _focus;
+    private Faction[] _enemies;
+    private double _refresh;
 
     public override void _Ready()
     {
@@ -30,7 +37,11 @@ public partial class BotTraitsView : PanelContainer
         var rows = new VBoxContainer();
         rows.AddThemeConstantOverride("separation", 2);
         AddChild(rows);
-        rows.AddChild(Text("AI traits  (1-5, 3 neutral)", new Color(0.961f, 0.851f, 0.541f)));
+        rows.AddChild(Text("AI traits  (1-5, 3 neutral; board step in brackets)", new Color(0.961f, 0.851f, 0.541f)));
+        _persona = Text(PersonaText(), Colors.White);
+        _persona.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _persona.CustomMinimumSize = new Vector2(330, 0);
+        rows.AddChild(_persona);
 
         var grid = new GridContainer { Columns = 2 };
         grid.AddThemeConstantOverride("h_separation", 14);
@@ -64,6 +75,28 @@ public partial class BotTraitsView : PanelContainer
         return row;
     }
 
+    /// <summary>Twice a second: the persona and agenda, each trait's board step and the Focus enemy, which the game moves on its own.</summary>
+    public override void _Process(double delta)
+    {
+        if ((_refresh += delta) < 0.5) return;
+        _refresh = 0;
+        _persona.Text = PersonaText();
+        foreach ((BotTrait trait, Label value) in _values) value.Text = ValueText(trait);
+        int focus = Array.IndexOf(_enemies, BotTraits.FocusEnemy(Faction));
+        if (focus >= 0 && _focus.Selected != focus) _focus.Selected = focus;
+    }
+
+    private string PersonaText() => BotPersonas.For(Faction) is { } state
+        ? $"Persona {state.Persona.Name}, agenda {state.Agenda?.Name ?? "-"}" + (state.Agenda?.Description is { Length: > 0 } d ? $": {d}" : "")
+        : "No persona";
+
+    /// <summary>"4", or "4 (+1)" while the board steps it.</summary>
+    private string ValueText(BotTrait trait)
+    {
+        int step = BotTraits.Situation(Faction, trait);
+        return BotTraits.Get(Faction, trait) + (step != 0 ? $" ({step:+0;-0})" : "");
+    }
+
     public override void _ExitTree()
     {
         // A view freed while one of its buttons is hovered must not leave the numbers on the map.
@@ -76,7 +109,8 @@ public partial class BotTraitsView : PanelContainer
         var cell = new HBoxContainer();
         cell.AddThemeConstantOverride("separation", 4);
         cell.AddChild(Text(Words(trait), Colors.White, 92));
-        var value = Text(BotTraits.Get(Faction, trait).ToString(), Colors.White, 10);
+        var value = Text(ValueText(trait), Colors.White, 34);
+        _values[trait] = value;
         var slider = new HSlider
         {
             MinValue = BotTraits.Min, MaxValue = BotTraits.Max, Step = 1, TickCount = BotTraits.Max, TicksOnBorders = true,
@@ -85,7 +119,7 @@ public partial class BotTraitsView : PanelContainer
         slider.ValueChanged += v =>
         {
             BotTraits.Set(Faction, trait, (int)v);
-            value.Text = ((int)v).ToString();
+            value.Text = ValueText(trait);
         };
         cell.AddChild(slider);
         cell.AddChild(value);
@@ -102,7 +136,8 @@ public partial class BotTraitsView : PanelContainer
         picker.AddThemeFontOverride("font", Font);
         picker.AddThemeFontSizeOverride("font_size", FontSize);
         FactionTeam team = StaticGameData.FactionTeamForFaction(Faction);
-        Faction[] enemies = StaticGameData.PlayableFactions.Where(f => StaticGameData.FactionTeamForFaction(f) != team).ToArray();
+        Faction[] enemies = _enemies = StaticGameData.PlayableFactions.Where(f => StaticGameData.FactionTeamForFaction(f) != team).ToArray();
+        _focus = picker;
         foreach (Faction enemy in enemies) picker.AddItem(enemy.Label());
         picker.Selected = Math.Max(Array.IndexOf(enemies, BotTraits.FocusEnemy(Faction)), 0);
         picker.ItemSelected += index => BotTraits.SetFocusEnemy(Faction, enemies[index]);

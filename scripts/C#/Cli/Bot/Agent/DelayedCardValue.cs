@@ -76,8 +76,10 @@ public static class DelayedCardValue
         if (!PlayValues.TryGetValue(cardId, out double? now)) PlayValues[cardId] = now = ProjectionValuer.ValueCard(cardId, faction);
         double value = now ?? ProjectionValuer.CardWorth(faction);
         double held = inHand && card.Faction == faction ? HeldCardValue.Of(faction).GetValueOrDefault(cardId) : 0;
-        if (!table) return Math.Max(value, held);
-        return value + Math.Max(Applies(faction) ? Of(cardId, faction) : 0, held);
+        // The agenda of the faction's persona keeps the cards it names at a floor (Amphibious Landings for a Pacific war).
+        double floor = BotPersonas.CardFloor(faction, cardId);
+        if (!table) return Math.Max(Math.Max(value, held), floor);
+        return Math.Max(value + Math.Max(Applies(faction) ? Of(cardId, faction) : 0, held), floor);
     }
 
     /// <summary>

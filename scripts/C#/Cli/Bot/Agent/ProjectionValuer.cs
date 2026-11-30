@@ -52,7 +52,7 @@ public static class ProjectionValuer
 
         BoardState live = BoardState.Live;
         FactionRecord own = live.ForFaction(faction);
-        var stamp = (live.GameTurn, string.Join(",", own.Hand), own.Deck.Count);
+        var stamp = (live.GameTurn, string.Join(",", own.Hand) + "/" + BotPersonas.For(faction)?.Agenda?.Id, own.Deck.Count);
         if (Worth.TryGetValue(faction, out var known) && known.Stamp == stamp) return known.Worth;
 
         double worth;
@@ -64,7 +64,8 @@ public static class ProjectionValuer
             Dictionary<int, double?> values = hand.Distinct().ToDictionary(id => id, id => ValueCard(id, faction));
             double total = hand.Sum(id => Math.Max(values[id] ?? 0, 0));
             worth = hand.Count == 0 ? CardValue : Math.Max(total / hand.Count, CardValue);
-            foreach ((int id, double? value) in values) prices[id] = Price(value, worth);
+            // A card the persona's agenda names costs at least its floor to give up (BotPersonas.CardFloor).
+            foreach ((int id, double? value) in values) prices[id] = Math.Max(Price(value, worth), BotPersonas.CardFloor(faction, id));
         }
         finally
         {

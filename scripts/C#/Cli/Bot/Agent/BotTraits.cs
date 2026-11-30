@@ -16,9 +16,10 @@ public enum BotTrait
 ///
 /// A card's traits come from its type (a Land Battle is Aggressive, a Build Navy Expansionism and Naval, a Status card
 /// Preparation) and its text ("eliminate", "recruit", "Navy", "victory points", "discard"). Focus favours cards naming the
-/// faction's chosen enemy. Defensive counts twice on a Response guarding a piece on the board. Preparation above 3 fades as the faction's Status cards reach a quarter on the table. With an
-/// enemy piece at its capital a faction turns defensive and thrifty, and presses a battle on that piece (<see cref="Effective"/>).
-/// Defaults below, changeable during a game from the debug overlay. <c>bot_traits=all|none|AXIS|ALLIES</c>, all by default.
+/// faction's chosen enemy. Defensive counts twice on a Response guarding a piece on the board. Preparation above 3 fades as the faction's Status cards reach a quarter on the table. An
+/// enemy piece at its capital presses a battle on that piece. A trait plays at its set value, neutral moved one step by
+/// the faction's persona (<see cref="BotPersonas"/>), plus one step either way from the board (<see cref="Situation"/>).
+/// Changeable during a game from the traits view. <c>bot_traits=all|none|AXIS|ALLIES</c>, all by default.
 /// </summary>
 public static class BotTraits
 {
@@ -34,7 +35,7 @@ public static class BotTraits
     private static readonly Dictionary<Faction, Dictionary<BotTrait, int>> Values = new()
     {
         // Aggressive, Defensive, Expansionism, Preparation, EconomicWarfare, Opportunistic, Thrifty, Naval, Focus.
-        // All neutral: a purpose roll's weight is exponential (BotPurposes), so even one step off 3 is a strong lean.
+        // All neutral until a game's personas move them (BotPersonas): a purpose roll's weight is exponential, so one step is a strong lean.
         [Faction.GERMANY]        = Row(3, 3, 3, 3, 3, 3, 3, 3, 3),
         [Faction.UNITED_KINGDOM] = Row(3, 3, 3, 3, 3, 3, 3, 3, 3),
         [Faction.JAPAN]          = Row(3, 3, 3, 3, 3, 3, 3, 3, 3),
@@ -64,8 +65,10 @@ public static class BotTraits
     private static Dictionary<BotTrait, int> Row(params int[] values) =>
         Enum.GetValues<BotTrait>().Select((t, i) => (t, i)).ToDictionary(p => p.t, p => values[p.i]);
 
+    /// <summary>The trait as set: neutral moved by the faction's persona (<see cref="BotPersonas"/>), or by hand in the traits view.</summary>
     public static int Get(Faction faction, BotTrait trait)
     {
+        BotPersonas.For(faction);
         lock (Gate) return Values.TryGetValue(faction, out var row) ? row[trait] : Neutral;
     }
 
@@ -75,19 +78,55 @@ public static class BotTraits
             if (Values.TryGetValue(faction, out var row)) row[trait] = Math.Clamp(value, Min, Max);
     }
 
+    /// <summary><paramref name="faction"/>'s trait as it plays now: its set value and the board's step (<see cref="Situation"/>), within 1-5.</summary>
+    public static int Effective(Faction faction, BotTrait trait) => Math.Clamp(Get(faction, trait) + Situation(faction, trait), Min, Max);
+
+    /// <summary>Rounds counted as the opening, when Preparation and Expansionism step up (<c>bot_opening_rounds</c>, 3).</summary>
+    public static int OpeningRounds => CliArgs.GetInt("bot_opening_rounds", 3);
+
     /// <summary>
-    /// <paramref name="faction"/>'s trait as it plays now: its set value, raised while an enemy piece stands in or next to
-    /// its capital (<see cref="CapitalThreatened"/>) — Defensive +2, Thrifty +1, Aggressive +1 — and capped at 5.
+    /// The step the board adds to a trait now, -1 to +1 however many reasons agree (<c>bot_trait_situation=all|none|AXIS|ALLIES</c>):
+    /// in the opening rounds Preparation and Expansionism +1; in contact with an enemy, Aggressive +1 where the faction's
+    /// pieces in contact outnumber the enemy's, else Defensive +1; an enemy at the capital, Defensive, Thrifty and Aggressive
+    /// +1; cards that cannot last the game, Thrifty +1.
     /// </summary>
-    public static int Effective(Faction faction, BotTrait trait)
+    public static int Situation(Faction faction, BotTrait trait)
     {
-        int raise = !CapitalThreatened(faction) ? 0 : trait switch
+        if (GameFlow.Instance == null || !BotSides.Includes("bot_trait_situation", "all", faction)) return 0;
+        int step = 0;
+        if (GameFlow.Instance.Round <= OpeningRounds && trait is BotTrait.Preparation or BotTrait.Expansionism) step++;
+        if (trait is BotTrait.Aggressive or BotTrait.Defensive && Contact(faction) is { Own: > 0 } contact
+            && (trait == BotTrait.Aggressive) == (contact.Own > contact.Enemy)) step++;
+        if (trait is BotTrait.Defensive or BotTrait.Thrifty or BotTrait.Aggressive && CapitalThreatened(faction)) step++;
+        if (trait == BotTrait.Thrifty && CardsRunOut(faction)) step++;
+        return Math.Clamp(step, -1, 1);
+    }
+
+    /// <summary>The faction's pieces next to an enemy piece, and the enemy pieces next to them.</summary>
+    private static (int Own, int Enemy) Contact(Faction faction)
+    {
+        BoardState live = BoardState.Live;
+        FactionTeam team = StaticGameData.FactionTeamForFaction(faction);
+        int own = 0;
+        HashSet<(int, Faction)> enemies = new();
+        foreach (UnitState unit in live.ActiveUnits(faction))
         {
-            BotTrait.Defensive => 2,
-            BotTrait.Thrifty or BotTrait.Aggressive => 1,
-            _ => 0,
-        };
-        return Math.Clamp(Get(faction, trait) + raise, Min, Max);
+            if (live.CountryStateOf(unit) is not { } at) continue;
+            bool touching = false;
+            foreach (int id in at.ConnectedCountryIds)
+                if (CountryState.ForId(id) is { } next)
+                    foreach (Faction occupant in live.UnitsIn(next).Keys)
+                        if (StaticGameData.FactionTeamForFaction(occupant) != team) { enemies.Add((id, occupant)); touching = true; }
+            if (touching) own++;
+        }
+        return (own, enemies.Count);
+    }
+
+    /// <summary>Whether the faction's hand and deck hold fewer cards than it has turns left to play.</summary>
+    private static bool CardsRunOut(Faction faction)
+    {
+        FactionRecord piles = BoardState.Live.ForFaction(faction);
+        return piles.Hand.Count + piles.Deck.Count < ProjectionValuer.Horizon;
     }
 
     /// <summary>How hard a battle on a piece at the capital is pressed, in points of the options' 1-10 scale.</summary>
@@ -268,6 +307,7 @@ public static class BotTraits
             {
                 Values = Values.ToDictionary(row => row.Key, row => new Dictionary<BotTrait, int>(row.Value)),
                 Focus = FocusEnemies.ToDictionary(pair => pair.Key, pair => pair.Value.ToString()),
+                Personas = BotPersonas.Snapshot(),
             };
     }
 
@@ -275,6 +315,7 @@ public static class BotTraits
     public static void Restore(SavedBotTraits saved)
     {
         if (saved == null) return;
+        BotPersonas.Restore(saved.Personas);
         lock (Gate)
         {
             foreach ((Faction faction, Dictionary<BotTrait, int> row) in saved.Values ?? new())
@@ -380,4 +421,6 @@ public sealed class SavedBotTraits
     public Dictionary<Faction, Dictionary<BotTrait, int>> Values { get; set; } = new();
     /// <summary>Each faction's Focus enemy by name, so the file reads (and edits) as "GERMANY": "SOVIET".</summary>
     public Dictionary<Faction, string> Focus { get; set; } = new();
+    /// <summary>Each faction's persona and agenda as "PersonaId/AgendaId" (BotPersonas); null in a save from before personas.</summary>
+    public Dictionary<Faction, string> Personas { get; set; }
 }

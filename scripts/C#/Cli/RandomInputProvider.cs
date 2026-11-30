@@ -345,6 +345,8 @@ public sealed class RandomInputProvider : IInputProvider
         InputRequestSpec spec = InputRequestSpec.For(request);
         Answered++;
 
+        // The persona's agenda may move on, once a turn, before its card play is weighed (BotPersonas).
+        if (spec.Kind == "HandCardPlay") BotPersonas.Review(spec.Faction);
         BotAgenda agenda = BuildAgenda(spec.Faction);
         BotDecision decision = BotDecision.Build(spec, request, agenda);
         BotRuleEngine engine = EngineFor(spec.Faction);
@@ -402,8 +404,9 @@ public sealed class RandomInputProvider : IInputProvider
         string hand = string.Join(", ", CardState.ForIds(piles.Hand.ToList()).Select(c => c.CardName));
         string picked = chosen == null ? "pass" : string.Join(", ", chosen.Select(c => c.Label));
         string purpose = BotPurposes.CarriedFor(spec.Faction) is { } choice ? $" | {choice.Summary}" : "";
+        string persona = BotPersonas.Describe(spec.Faction) is { Length: > 0 } described ? $" | persona {described}" : "";
         DebugUtilities.PrintPeer($"AI PICK {spec.Faction} round {GameFlow.Instance?.Round ?? 0}: played {picked} | hand [{hand}] | " +
-                                 $"scores [{ScaledScores(spec, advice)}] | {advice.VetoCount} vetoed, deck {piles.Deck.Count}{purpose}");
+                                 $"scores [{ScaledScores(spec, advice)}] | {advice.VetoCount} vetoed, deck {piles.Deck.Count}{purpose}{persona}");
     }
 
     /// <summary>
