@@ -168,7 +168,9 @@ public static class BotPurposes
         CardState card = CardState.ForId(cardId);
         HashSet<BotPurpose> tagged = Tagged(card);
         string type = card?.CardData?.Type ?? "";
-        if (type is "STATUS" or "EW") return new CardUse(tagged ?? ByType(card), false, false, null);
+        // A card already beside the hand that plays another (Reallocate Resources, Conscription) is read by what it would fetch.
+        bool activation = card?.IsPlayed == true && card.CardLogic?.IsPlayStepActivation == true;
+        if (type is "STATUS" or "EW" && !activation) return new CardUse(tagged ?? ByType(card), false, false, null);
         if (type == "RESPONSE")
         {
             bool holds = danger.Hold.Count > 0 && BotTraits.GuardsPieceIn(cardId, faction, danger.Hold);
