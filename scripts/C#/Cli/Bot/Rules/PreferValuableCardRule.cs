@@ -108,10 +108,12 @@ public sealed class PreferValuableCardRule : IBotLateRule
 
         // Written as differences on top of what Apply scored, so this rule's total is the new value.
         foreach (int i in found) advice.Score(i, searched[decision.Options[i].Id] + trait[i] - values[i].Value);
-        double floor = found.Min(i => searched[decision.Options[i].Id] + later[i] + trait[i]) - 0.01;
+        // Held on the totals, every rule's points included, so no other rule lifts an unsearched card over the searched ones.
+        double floor = found.Min(advice.ScoreAt) - 0.01;
+        double weight = advice.CurrentWeight;
         for (int i = 0; i < values.Length; i++)
-            if (values[i] != null && !advice.IsVetoed(i) && !found.Contains(i) && values[i].Value + later[i] > floor)
-                advice.Score(i, floor - values[i].Value - later[i]);
+            if (weight > 0 && decision.Options[i].Kind == CliOptionKind.Card && !advice.IsVetoed(i) && !found.Contains(i) && advice.ScoreAt(i) > floor)
+                advice.Score(i, (floor - advice.ScoreAt(i)) / weight);
 
         if (CliArgs.Verbose)
         {

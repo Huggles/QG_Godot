@@ -71,6 +71,9 @@ public sealed class BotAdvice : IBotVerdictSink
     public bool IsVetoed(int index) => _vetoed[index];
     public double ScoreAt(int index) => _scores[index];
 
+    /// <summary>The weight the rule now writing scores with: its points are multiplied by it.</summary>
+    public double CurrentWeight => _currentWeight;
+
     public IEnumerable<string> RulesThatVetoed => _vetoesByRule.Keys;
     public int VetoCount => _vetoed.Count(v => v);
     public int VetoesBy(string ruleName) => _vetoesByRule.TryGetValue(ruleName, out int n) ? n : 0;

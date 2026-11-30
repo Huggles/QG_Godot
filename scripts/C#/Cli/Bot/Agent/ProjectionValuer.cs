@@ -453,7 +453,8 @@ public static class ProjectionValuer
 
     /// <summary>
     /// What a play step would gain by playing <paramref name="cardId"/> now: the card is played onto the
-    /// fork and all its steps are projected. For the prompt in which such a step asks which card to take.
+    /// fork and all its steps are projected. For the prompt in which such a step asks which card to take; a card
+    /// taken from the deck is charged its deck tempo, as in the play's own valuation.
     /// </summary>
     public static double? ValuePlay(int cardId, Faction faction)
     {
@@ -462,8 +463,12 @@ public static class ProjectionValuer
         List<StepOption> built = new();
         try
         {
-            GameSituation board = PlayCard(cardId, Start(), faction, 1, built);
-            return board == null ? null : Value(board.Board, faction);
+            GameSituation start = Start();
+            BoardState before = start.Board.Fork();
+            GameSituation board = PlayCard(cardId, start, faction, 1, built);
+            if (board == null) return null;
+            ChargeDeckTempo(cardId, before, board.Board, faction, Value(before, faction));
+            return Value(board.Board, faction);
         }
         finally
         {
@@ -669,13 +674,10 @@ public static class ProjectionValuer
     }
 
     /// <summary>
-    /// For <c>bot_deck_tempo=all|none|AXIS|ALLIES</c>: a card played straight out of its deck
-    /// (Reallocate Resources) would have been drawn and played later anyway, so what it gains now is
-    /// mostly borrowed from that later turn. It is about half the deck away, at a card a turn; of what
-    /// it gains, the part it would still have earned after that wait is charged to its faction on
-    /// <paramref name="after"/>: <c>gain × max(0, 1 − (deck ÷ 2) ÷ rounds left)</c>. A deck deeper
-    /// than the game would never have reached it, and is charged nothing. Pulling a card early pays for
-    /// the turns it saves, not for the card.
+    /// For <c>bot_deck_tempo=all|none|AXIS|ALLIES</c> (on for Hard seats): a card played straight out of its deck
+    /// (Reallocate Resources) only brings forward a play a copy of it would make anyway: at once with a copy in hand, else
+    /// when one is drawn, about (deck + 1) ÷ (copies + 1) turns away. The gain past that wait is charged on
+    /// <paramref name="after"/>: <c>gain × max(0, 1 − wait ÷ rounds left)</c>, so the fetch is worth the turns it saves.
     /// </summary>
     private static void ChargeDeckTempo(int cardId, BoardState before, BoardState after, Faction faction, double valueBefore)
     {
@@ -689,14 +691,17 @@ public static class ProjectionValuer
 
         double gain = Value(after, faction) - valueBefore;
         if (gain <= 0) return;
-        double wait = owner.Deck.Count / 2.0;
+        bool inHand = owner.Hand.Any(id => CardState.ForId(id)?.CardName == card.CardName);
+        int copies = owner.Deck.Count(id => CardState.ForId(id)?.CardName == card.CardName);
+        double wait = inHand ? 0 : (owner.Deck.Count + 1.0) / (copies + 1);
         double share = Math.Max(0, 1 - wait / Horizon);
         double charge = gain * share;
         if (charge <= 0) return;
 
         after.ForFaction(card.Faction).ProjectedCharge += charge;
         if (CliArgs.Verbose)
-            DebugUtilities.PrintPeer($"DECKTEMPO {card.CardName} ({card.Faction}) gain={gain:0.##} deck={owner.Deck.Count} share={share:0.##} charge={charge:0.##}");
+            DebugUtilities.PrintPeer($"DECKTEMPO {card.CardName} ({card.Faction}) gain={gain:0.##} deck={owner.Deck.Count} copies={copies} " +
+                                     $"hand={inHand} wait={wait:0.#} share={share:0.##} charge={charge:0.##}");
     }
 
     /// <summary>

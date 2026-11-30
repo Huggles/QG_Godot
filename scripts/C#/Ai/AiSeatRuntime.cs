@@ -33,9 +33,10 @@ public static class AiSeatRuntime
     /// again the thinking time. The multi-turn lookahead is left out: three to six times the time per
     /// move, and no gain yet measured on top of these. The own card play is searched with bot_ismcts (a tree of
     /// every faction's choices to our next turn, about 0.9 s a play), which takes over from bot_pimc; neither's
-    /// strength is measured yet, they were judged on example picks.
+    /// strength is measured yet, they were judged on example picks. bot_deck_tempo prices a card Reallocate takes from
+    /// the deck by the turns it saves over drawing a copy.
     /// </summary>
-    public static readonly string[] HardSwitches = { "bot_material", "bot_reach", "bot_card_value", "bot_scarcity", "bot_threat", "bot_pimc", "bot_ismcts" };
+    public static readonly string[] HardSwitches = { "bot_material", "bot_reach", "bot_card_value", "bot_scarcity", "bot_threat", "bot_pimc", "bot_ismcts", "bot_deck_tempo" };
 
     /// <summary>On at every difficulty: they price choices that were otherwise random (pool recalls, equal targets), not play strength.</summary>
     public static readonly string[] SeatSwitches = { "bot_fund_builds", "bot_tiebreak_nudges", "bot_delayed_cards" };
