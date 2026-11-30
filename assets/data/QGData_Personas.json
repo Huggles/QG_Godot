@@ -424,7 +424,7 @@
       {
         "Id": "Comeback",
         "Name": "Come back",
-        "Description": "Moscow or the Ukraine lost: recruit, eliminate, retake the heartland.",
+        "Description": "An enemy in Moscow: recruit, eliminate, retake the heartland.",
         "Targets": { "MOSCOW": 1, "UKRAINE": 1, "RUSSIA": 0.6, "EASTERN_EUROPE": 0.4 },
         "Cards": {
           "EventGeneralWinter": 6,
@@ -457,8 +457,8 @@
         "Focus": "GERMANY",
         "Start": "Motherland",
         "Switch": [
-          { "From": [ "Motherland", "Counteroffensive", "FarEast" ], "To": "Comeback", "When": { "EnemyHolds": ["MOSCOW", "UKRAINE"] } },
-          { "From": [ "Comeback" ], "To": "Motherland", "When": { "Holds": ["MOSCOW", "UKRAINE"] } },
+          { "From": [ "Motherland", "Counteroffensive", "FarEast" ], "To": "Comeback", "When": { "EnemyHolds": ["MOSCOW"] } },
+          { "From": [ "Comeback" ], "To": "Motherland", "When": { "Holds": ["MOSCOW"], "NoEnemyNear": ["MOSCOW"] } },
           { "From": [ "Motherland" ], "To": "Counteroffensive", "When": { "RoundAtLeast": 6, "NoEnemyNear": ["MOSCOW", "UKRAINE"] } },
           { "From": [ "Counteroffensive", "FarEast" ], "To": "Motherland", "When": { "EnemyNear": ["MOSCOW"] } }
         ]
@@ -471,8 +471,8 @@
         "Focus": "GERMANY",
         "Start": "Counteroffensive",
         "Switch": [
-          { "From": [ "Motherland", "Counteroffensive", "FarEast" ], "To": "Comeback", "When": { "EnemyHolds": ["MOSCOW", "UKRAINE"] } },
-          { "From": [ "Comeback" ], "To": "Counteroffensive", "When": { "Holds": ["MOSCOW", "UKRAINE"] } },
+          { "From": [ "Motherland", "Counteroffensive", "FarEast" ], "To": "Comeback", "When": { "EnemyHolds": ["MOSCOW"] } },
+          { "From": [ "Comeback" ], "To": "Counteroffensive", "When": { "Holds": ["MOSCOW"], "NoEnemyNear": ["MOSCOW"] } },
           { "From": [ "Counteroffensive", "FarEast" ], "To": "Motherland", "When": { "CapitalThreatened": true } },
           { "From": [ "Motherland" ], "To": "Counteroffensive", "When": { "CapitalThreatened": false } },
           { "From": [ "Counteroffensive" ], "To": "FarEast", "When": { "EnemyNear": ["VLADIVOSTOK", "SIBERIA", "MONGOLIA"], "NoEnemyNear": ["UKRAINE", "EASTERN_EUROPE"] } },
