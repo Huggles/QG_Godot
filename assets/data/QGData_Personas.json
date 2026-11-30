@@ -53,7 +53,10 @@
           "StatusSuperiorPlanning": 3,
           "EventTheAutobahn": 3,
           "EventPlunder_Germany": 3,
-          "EWSubmarinesRaidMurmanskConvoy": 3
+          "EWSubmarinesRaidMurmanskConvoy": 3,
+          "StatusBlitzkrieg": 2,
+          "StatusSyntheticFuel": 2,
+          "StatusDiveBombers": 1
         },
         "Focus": "UNITED_KINGDOM"
       },
