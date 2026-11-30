@@ -368,14 +368,14 @@
           "ResponseDefenseoftheMotherland": 6,
           "StatusWomenConscripts": 6,
           "StatusFrontalAssault": 6,
+          "StatusScorchedEarth": 6,
           "ResponseLeningrad": 5,
           "ResponseRasputitsa": 5,
-          "StatusScorchedEarth": 5,
           "StatusGuards": 5,
+          "StatusShverniksEvacuationCouncil": 5,
           "EventGermanSovietTreatyofFriendshipCooperationandDemarcation": 4,
           "EventTransSiberianRailroad": 4,
-          "StatusStavkaFormsArtilleryCorps": 3,
-          "StatusShverniksEvacuationCouncil": 3
+          "StatusStavkaFormsArtilleryCorps": 2
         },
         "Focus": "GERMANY"
       },
@@ -387,14 +387,14 @@
         "Cards": {
           "StatusFrontalAssault": 6,
           "StatusWomenConscripts": 6,
+          "StatusShverniksEvacuationCouncil": 6,
           "StatusGuards": 5,
-          "StatusStavkaFormsArtilleryCorps": 5,
-          "StatusShverniksEvacuationCouncil": 5,
           "EventGermanSovietTreatyofFriendshipCooperationandDemarcation": 5,
           "EventTitosPartisans": 5,
           "ResponseMoscow": 4,
           "ResponseStalingrad": 4,
           "ResponseDefenseoftheMotherland": 4,
+          "StatusStavkaFormsArtilleryCorps": 3,
           "EventGeneralWinter": 3,
           "ResponseLeningrad": 3,
           "ResponseRasputitsa": 3,
@@ -417,9 +417,35 @@
           "StatusShverniksEvacuationCouncil": 4,
           "EventTransSiberianRailroad": 4,
           "ResponseMoscow": 4,
-          "StatusStavkaFormsArtilleryCorps": 3
+          "StatusStavkaFormsArtilleryCorps": 2
         },
         "Focus": "JAPAN"
+      },
+      {
+        "Id": "Comeback",
+        "Name": "Come back",
+        "Description": "Moscow or the Ukraine lost: recruit, eliminate, retake the heartland.",
+        "Targets": { "MOSCOW": 1, "UKRAINE": 1, "RUSSIA": 0.6, "EASTERN_EUROPE": 0.4 },
+        "Cards": {
+          "EventGeneralWinter": 6,
+          "ResponseDefenseoftheMotherland": 6,
+          "EventGermanSovietTreatyofFriendshipCooperationandDemarcation": 6,
+          "ResponseRasputitsa": 6,
+          "StatusGuards": 6,
+          "StatusWomenConscripts": 6,
+          "StatusFrontalAssault": 6,
+          "EventTitosPartisans": 5,
+          "StatusShverniksEvacuationCouncil": 5,
+          "ResponseMoscow": 5,
+          "ResponseStalingrad": 5,
+          "EventVasilevskyTakesCommandInTheFarEast": 4,
+          "EventMaoTsetung": 4,
+          "EventTransSiberianRailroad": 4,
+          "StatusScorchedEarth": 4,
+          "ResponseLeningrad": 4,
+          "StatusStavkaFormsArtilleryCorps": 2
+        },
+        "Focus": "GERMANY"
       }
     ],
     "Personas": [
@@ -431,6 +457,8 @@
         "Focus": "GERMANY",
         "Start": "Motherland",
         "Switch": [
+          { "From": [ "Motherland", "Counteroffensive", "FarEast" ], "To": "Comeback", "When": { "EnemyHolds": ["MOSCOW", "UKRAINE"] } },
+          { "From": [ "Comeback" ], "To": "Motherland", "When": { "Holds": ["MOSCOW", "UKRAINE"] } },
           { "From": [ "Motherland" ], "To": "Counteroffensive", "When": { "RoundAtLeast": 6, "NoEnemyNear": ["MOSCOW", "UKRAINE"] } },
           { "From": [ "Counteroffensive", "FarEast" ], "To": "Motherland", "When": { "EnemyNear": ["MOSCOW"] } }
         ]
@@ -443,6 +471,8 @@
         "Focus": "GERMANY",
         "Start": "Counteroffensive",
         "Switch": [
+          { "From": [ "Motherland", "Counteroffensive", "FarEast" ], "To": "Comeback", "When": { "EnemyHolds": ["MOSCOW", "UKRAINE"] } },
+          { "From": [ "Comeback" ], "To": "Counteroffensive", "When": { "Holds": ["MOSCOW", "UKRAINE"] } },
           { "From": [ "Counteroffensive", "FarEast" ], "To": "Motherland", "When": { "CapitalThreatened": true } },
           { "From": [ "Motherland" ], "To": "Counteroffensive", "When": { "CapitalThreatened": false } },
           { "From": [ "Counteroffensive" ], "To": "FarEast", "When": { "EnemyNear": ["VLADIVOSTOK", "SIBERIA", "MONGOLIA"], "NoEnemyNear": ["UKRAINE", "EASTERN_EUROPE"] } },
