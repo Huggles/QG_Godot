@@ -6,7 +6,29 @@
         "Name": "Drive on Moscow",
         "Description": "Take the Ukraine and Moscow.",
         "Targets": { "UKRAINE": 1, "MOSCOW": 1, "EASTERN_EUROPE": 0.6, "BALKANS": 0.4 },
-        "Cards": { "StatusBlitzkrieg": 6, "StatusDiveBombers": 4, "EventMilitaryDictatorshipsInTheBalkans": 4, "StatusConscription": 3 },
+        "Cards": {
+          "StatusBlitzkrieg": 6,
+          "EventBroadFront": 6,
+          "StatusSyntheticFuel": 5,
+          "StatusBiasForAction": 5,
+          "StatusDiveBombers": 5,
+          "StatusAbundantResources": 5,
+          "EventMilitaryDictatorshipsInTheBalkans": 5,
+          "StatusConscription": 4,
+          "StatusVolksturm": 4,
+          "EventForcedConscription": 4,
+          "EventGunsAndButter": 4,
+          "EventPlunder_Germany": 4,
+          "StatusAtlanticWall": 3,
+          "StatusWolfPacks": 3,
+          "StatusJetFighters": 3,
+          "StatusSuperiorPlanning": 3,
+          "EventTheAutobahn": 3,
+          "EWSubmarinesRaidMurmanskConvoy": 3,
+          "EWSubmarinesoftheMonsoonGroup": 3,
+          "EWSubmarinesPreyonUnprotectedShipping": 3,
+          "EWVWeapons": 3
+        },
         "Focus": "SOVIET"
       },
       {
@@ -14,7 +36,29 @@
         "Name": "Battle of the Atlantic",
         "Description": "Hold the Channel coast, sink the convoys, land in Britain.",
         "Targets": { "WESTERN_EUROPE": 1, "NORTH_SEA": 0.8, "UNITED_KINGDOM": 1, "NORTH_ATLANTIC": 0.5 },
-        "Cards": { "StatusWolfPacks": 6, "EWSubmarinesLeadtheBattleoftheAtlantic": 5, "EWSubmarinesEnforceBlockade": 4, "EWVWeapons": 4, "StatusAtlanticWall": 3 },
+        "Cards": {
+          "StatusWolfPacks": 6,
+          "StatusAtlanticWall": 5,
+          "EWSubmarinesLeadtheBattleoftheAtlantic": 5,
+          "EWSubmarinesEnforceBlockade": 5,
+          "EWSubmarinesPreyonUnprotectedShipping": 5,
+          "EWVWeapons": 5,
+          "StatusBlitzkrieg": 4,
+          "StatusConscription": 4,
+          "StatusVolksturm": 4,
+          "StatusSwedishIronOre": 4,
+          "EventForcedConscription": 4,
+          "EventGunsAndButter": 4,
+          "EWSubmarinesoftheMonsoonGroup": 4,
+          "StatusSyntheticFuel": 3,
+          "StatusBiasForAction": 3,
+          "StatusDiveBombers": 3,
+          "StatusJetFighters": 3,
+          "StatusSuperiorPlanning": 3,
+          "EventTheAutobahn": 3,
+          "EventPlunder_Germany": 3,
+          "EWSubmarinesRaidMurmanskConvoy": 3
+        },
         "Focus": "UNITED_KINGDOM"
       },
       {
@@ -22,7 +66,24 @@
         "Name": "Fortress Germany",
         "Description": "An enemy at the gates: hold Germany and the coast.",
         "Targets": { "GERMANY": 1, "WESTERN_EUROPE": 0.8, "EASTERN_EUROPE": 0.6 },
-        "Cards": { "StatusVolksturm": 5, "StatusAtlanticWall": 5 }
+        "Cards": {
+          "StatusVolksturm": 6,
+          "EventForcedConscription": 6,
+          "StatusAtlanticWall": 5,
+          "StatusConscription": 5,
+          "StatusBlitzkrieg": 4,
+          "StatusSyntheticFuel": 4,
+          "StatusBiasForAction": 4,
+          "StatusDiveBombers": 4,
+          "StatusJetFighters": 4,
+          "EventTheAutobahn": 4,
+          "EventGunsAndButter": 4,
+          "EWVWeapons": 4,
+          "StatusSuperiorPlanning": 3,
+          "EWSubmarinesEnforceBlockade": 3,
+          "EWSubmarinesoftheMonsoonGroup": 3,
+          "EWSubmarinesPreyonUnprotectedShipping": 3
+        }
       }
     ],
     "Personas": [
@@ -36,8 +97,8 @@
         "Switch": [
           { "From": [ "DriveEast", "Atlantic" ], "To": "Fortress", "When": { "CapitalThreatened": true } },
           { "From": [ "Fortress" ], "To": "DriveEast", "When": { "CapitalThreatened": false } },
-          { "From": [ "DriveEast" ], "To": "Atlantic", "When": { "Holds": [ "UKRAINE", "MOSCOW" ] } },
-          { "From": [ "Atlantic" ], "To": "DriveEast", "When": { "EnemyHolds": [ "UKRAINE", "EASTERN_EUROPE" ] } }
+          { "From": [ "DriveEast" ], "To": "Atlantic", "When": { "Holds": ["UKRAINE", "MOSCOW"] } },
+          { "From": [ "Atlantic" ], "To": "DriveEast", "When": { "EnemyHolds": ["UKRAINE", "EASTERN_EUROPE"] } }
         ]
       },
       {
@@ -51,7 +112,7 @@
           { "From": [ "Atlantic", "DriveEast" ], "To": "Fortress", "When": { "CapitalThreatened": true } },
           { "From": [ "Fortress" ], "To": "Atlantic", "When": { "CapitalThreatened": false } },
           { "From": [ "Atlantic" ], "To": "DriveEast", "When": { "RoundAtLeast": 8 } },
-          { "From": [ "Atlantic" ], "To": "DriveEast", "When": { "EnemyNear": [ "EASTERN_EUROPE" ] } }
+          { "From": [ "Atlantic" ], "To": "DriveEast", "When": { "EnemyNear": ["EASTERN_EUROPE"] } }
         ]
       }
     ]
@@ -63,7 +124,20 @@
         "Name": "Hold the isles",
         "Description": "Keep Britain and the North Sea.",
         "Targets": { "UNITED_KINGDOM": 1, "NORTH_SEA": 1, "NORTH_ATLANTIC": 0.6 },
-        "Cards": { "ResponseRAF": 6, "StatusTheRoyalNavy": 5, "ResponseDestroyers": 4, "ResponseASWTactics": 4, "ResponseEnigmaCodeCracked": 3 },
+        "Cards": {
+          "ResponseRAF": 6,
+          "ResponseASWTactics": 5,
+          "ResponseDestroyers": 5,
+          "StatusTheRoyalNavy": 5,
+          "ResponseDefensivePosture": 4,
+          "ResponseEnigmaCodeCracked": 4,
+          "EWBomberCommand": 4,
+          "StatusMackenzieKingDraftstheNationalResourcesMobilizationAct": 4,
+          "EWMaltaSubmarines": 3,
+          "ResponseRationing": 3,
+          "EventIncreasedCommonwealthSupport": 3,
+          "StatusFreeFrance": 3
+        },
         "Focus": "GERMANY"
       },
       {
@@ -71,7 +145,21 @@
         "Name": "Liberate Europe",
         "Description": "Land in Western Europe and push for Germany.",
         "Targets": { "WESTERN_EUROPE": 1, "GERMANY": 0.8, "SCANDINAVIA": 0.4 },
-        "Cards": { "StatusFreeFrance": 5, "StatusResistance": 4, "EWBomberCommand": 4 },
+        "Cards": {
+          "StatusFreeFrance": 6,
+          "ResponseDefensivePosture": 5,
+          "StatusResistance": 5,
+          "EWBomberCommand": 5,
+          "ResponseRAF": 4,
+          "ResponseASWTactics": 4,
+          "ResponseDestroyers": 4,
+          "ResponseEnigmaCodeCracked": 4,
+          "StatusTheRoyalNavy": 4,
+          "EventKingPeterEnthronedinYugoslavia": 4,
+          "EWMaltaSubmarines": 3,
+          "ResponseRationing": 3,
+          "StatusMackenzieKingDraftstheNationalResourcesMobilizationAct": 3
+        },
         "Focus": "GERMANY"
       },
       {
@@ -79,7 +167,25 @@
         "Name": "Rally the Commonwealth",
         "Description": "Hold India and Australia, keep the Middle East.",
         "Targets": { "INDIA": 1, "AUSTRALIA": 1, "MIDDLE_EAST": 0.5, "SOUTH_EAST_ASIA": 0.4 },
-        "Cards": { "StatusLordLinlithgowDeclaresIndiatoBeatWar": 5, "StatusAustraliaFormstheDirectorateofManpower": 5, "EventIncreasedCommonwealthSupport": 4, "EventSingaporeFortified": 3, "EventLedoAndBurmaRoads": 3 },
+        "Cards": {
+          "ResponseLoyaltotheCrown": 6,
+          "EventIncreasedCommonwealthSupport": 5,
+          "EventSingaporeFortified": 5,
+          "EventDutchEastIndies": 5,
+          "StatusLordLinlithgowDeclaresIndiatoBeatWar": 5,
+          "StatusAustraliaFormstheDirectorateofManpower": 5,
+          "ResponseDefensivePosture": 4,
+          "ResponseASWTactics": 4,
+          "EventLedoAndBurmaRoads": 4,
+          "EventGeneralSmutsStrengthensTiestoUK": 4,
+          "EWBomberCommand": 4,
+          "ResponseRAF": 3,
+          "ResponseDestroyers": 3,
+          "ResponseEnigmaCodeCracked": 3,
+          "StatusTheRoyalNavy": 3,
+          "EWMaltaSubmarines": 3,
+          "ResponseRationing": 3
+        },
         "Focus": "JAPAN"
       },
       {
@@ -87,7 +193,22 @@
         "Name": "Desert war",
         "Description": "Throw Italy out of Africa.",
         "Targets": { "NORTH_AFRICA": 1, "MIDDLE_EAST": 0.8, "MEDITERRANEAN_SEA": 0.6, "ITALY": 0.6 },
-        "Cards": { "EWMaltaSubmarines": 4, "EventGeneralSmutsStrengthensTiestoUK": 3 },
+        "Cards": {
+          "EWMaltaSubmarines": 5,
+          "ResponseDefensivePosture": 4,
+          "ResponseASWTactics": 4,
+          "ResponseDestroyers": 4,
+          "StatusTheRoyalNavy": 4,
+          "StatusResistance": 4,
+          "EventKingPeterEnthronedinYugoslavia": 4,
+          "EventGeneralSmutsStrengthensTiestoUK": 4,
+          "EWBomberCommand": 4,
+          "ResponseRAF": 3,
+          "ResponseEnigmaCodeCracked": 3,
+          "ResponseRationing": 3,
+          "EventIncreasedCommonwealthSupport": 3,
+          "StatusLordLinlithgowDeclaresIndiatoBeatWar": 3
+        },
         "Focus": "ITALY"
       }
     ],
@@ -100,8 +221,8 @@
         "Focus": "GERMANY",
         "Start": "HoldIsles",
         "Switch": [
-          { "From": [ "HoldIsles" ], "To": "Liberation", "When": { "RoundAtLeast": 5, "NoEnemyNear": [ "UNITED_KINGDOM", "NORTH_SEA" ] } },
-          { "From": [ "Liberation" ], "To": "HoldIsles", "When": { "EnemyNear": [ "UNITED_KINGDOM", "NORTH_SEA" ] } }
+          { "From": [ "HoldIsles" ], "To": "Liberation", "When": { "RoundAtLeast": 5, "NoEnemyNear": ["UNITED_KINGDOM", "NORTH_SEA"] } },
+          { "From": [ "Liberation" ], "To": "HoldIsles", "When": { "EnemyNear": ["UNITED_KINGDOM", "NORTH_SEA"] } }
         ]
       },
       {
@@ -114,8 +235,8 @@
         "Switch": [
           { "From": [ "Commonwealth", "Desert" ], "To": "HoldIsles", "When": { "CapitalThreatened": true } },
           { "From": [ "HoldIsles" ], "To": "Commonwealth", "When": { "CapitalThreatened": false } },
-          { "From": [ "Commonwealth" ], "To": "Desert", "When": { "Holds": [ "INDIA", "AUSTRALIA" ], "EnemyNear": [ "MIDDLE_EAST", "NORTH_AFRICA" ] } },
-          { "From": [ "Desert" ], "To": "Commonwealth", "When": { "EnemyNear": [ "INDIA", "AUSTRALIA" ] } }
+          { "From": [ "Commonwealth" ], "To": "Desert", "When": { "Holds": ["INDIA", "AUSTRALIA"], "EnemyNear": ["MIDDLE_EAST", "NORTH_AFRICA"] } },
+          { "From": [ "Desert" ], "To": "Commonwealth", "When": { "EnemyNear": ["INDIA", "AUSTRALIA"] } }
         ]
       }
     ]
@@ -127,7 +248,23 @@
         "Name": "Southern area",
         "Description": "Take South East Asia, the islands and Australia.",
         "Targets": { "SOUTH_EAST_ASIA": 0.8, "INDONESIA": 0.8, "PHILIPPINES": 0.6, "AUSTRALIA": 1, "SOUTH_CHINA_SEA": 0.6 },
-        "Cards": { "StatusGreaterEastAsiaCoProsperitySphere": 5, "ResponseSpecialNavalLandingForces": 4, "StatusForwardBases": 4, "ResponseSurpriseAttack": 4, "EWSubmarinesSupportPacificIslands": 3 },
+        "Cards": {
+          "StatusGreaterEastAsiaCoProsperitySphere": 6,
+          "ResponseSpecialNavalLandingForces": 5,
+          "ResponseDestroyerTransport": 5,
+          "ResponseSurpriseAttack": 5,
+          "ResponseFallOfSingapore": 5,
+          "ResponseBanzaiCharge": 4,
+          "ResponseBattleshipRepair": 4,
+          "ResponseKamikaze": 4,
+          "ResponseMobileForce": 4,
+          "StatusImperialDesigns": 4,
+          "EWIndianOceanPatrols": 3,
+          "EWSubmarinesSupportPacificIslands": 3,
+          "ResponseTruk": 3,
+          "StatusForwardBases": 3,
+          "StatusUnimpededMerchantShipping": 3
+        },
         "Focus": "UNITED_KINGDOM"
       },
       {
@@ -135,7 +272,19 @@
         "Name": "March on India",
         "Description": "Cross into India.",
         "Targets": { "INDIA": 1, "BAY_OF_BENGAL": 0.6, "SOUTH_EAST_ASIA": 0.6 },
-        "Cards": { "ResponseBanzaiCharge": 4, "EWIndianOceanPatrols": 4, "ResponseFallOfSingapore": 3 },
+        "Cards": {
+          "EWIndianOceanPatrols": 5,
+          "ResponseBanzaiCharge": 5,
+          "ResponseSpecialNavalLandingForces": 4,
+          "ResponseDestroyerTransport": 4,
+          "ResponseSurpriseAttack": 4,
+          "ResponseFallOfSingapore": 4,
+          "StatusGreaterEastAsiaCoProsperitySphere": 4,
+          "ResponseBattleshipRepair": 3,
+          "ResponseKamikaze": 3,
+          "ResponseMobileForce": 3,
+          "StatusUnimpededMerchantShipping": 3
+        },
         "Focus": "UNITED_KINGDOM"
       },
       {
@@ -143,7 +292,16 @@
         "Name": "Mainland war",
         "Description": "Take China and hold the Soviet border.",
         "Targets": { "CHINA": 1, "SZECHUAN": 0.6, "MONGOLIA": 0.4, "VLADIVOSTOK": 0.4 },
-        "Cards": { "ResponseKwantungArmy": 6, "ResponseChinaOffensive": 5, "ResponseBanzaiCharge": 4 },
+        "Cards": {
+          "ResponseChinaOffensive": 6,
+          "ResponseKwantungArmy": 6,
+          "ResponseBanzaiCharge": 5,
+          "ResponseBattleshipRepair": 3,
+          "ResponseKamikaze": 3,
+          "ResponseMobileForce": 3,
+          "ResponseSpecialNavalLandingForces": 3,
+          "StatusUnimpededMerchantShipping": 3
+        },
         "Focus": "SOVIET"
       },
       {
@@ -151,7 +309,18 @@
         "Name": "Defend the home islands",
         "Description": "The enemy is at Japan's door.",
         "Targets": { "JAPAN": 1, "SEA_OF_JAPAN": 1, "IWO_JIMA": 0.5, "NORTH_PACIFIC": 0.4 },
-        "Cards": { "ResponseKamikaze": 6, "ResponseBattleshipRepair": 4, "ResponseTruk": 4 },
+        "Cards": {
+          "ResponseKamikaze": 6,
+          "ResponseMobileForce": 5,
+          "ResponseBattleshipRepair": 4,
+          "ResponseSurpriseAttack": 4,
+          "ResponseTruk": 4,
+          "StatusImperialDesigns": 4,
+          "ResponseBanzaiCharge": 3,
+          "ResponseDestroyerTransport": 3,
+          "ResponseSpecialNavalLandingForces": 3,
+          "StatusUnimpededMerchantShipping": 3
+        },
         "Focus": "UNITED_STATES"
       }
     ],
@@ -164,10 +333,10 @@
         "Focus": "UNITED_KINGDOM",
         "Start": "SouthernArea",
         "Switch": [
-          { "From": [ "SouthernArea", "India" ], "To": "HomeDefence", "When": { "EnemyNear": [ "JAPAN", "SEA_OF_JAPAN" ] } },
-          { "From": [ "HomeDefence" ], "To": "SouthernArea", "When": { "NoEnemyNear": [ "JAPAN", "SEA_OF_JAPAN" ] } },
-          { "From": [ "SouthernArea" ], "To": "India", "When": { "Holds": [ "AUSTRALIA" ] } },
-          { "From": [ "India" ], "To": "SouthernArea", "When": { "EnemyHolds": [ "AUSTRALIA", "INDONESIA" ] } }
+          { "From": [ "SouthernArea", "India" ], "To": "HomeDefence", "When": { "EnemyNear": ["JAPAN", "SEA_OF_JAPAN"] } },
+          { "From": [ "HomeDefence" ], "To": "SouthernArea", "When": { "NoEnemyNear": ["JAPAN", "SEA_OF_JAPAN"] } },
+          { "From": [ "SouthernArea" ], "To": "India", "When": { "Holds": ["AUSTRALIA"] } },
+          { "From": [ "India" ], "To": "SouthernArea", "When": { "EnemyHolds": ["AUSTRALIA", "INDONESIA"] } }
         ]
       },
       {
@@ -178,10 +347,10 @@
         "Focus": "SOVIET",
         "Start": "Mainland",
         "Switch": [
-          { "From": [ "Mainland", "SouthernArea" ], "To": "HomeDefence", "When": { "EnemyNear": [ "JAPAN", "SEA_OF_JAPAN" ] } },
-          { "From": [ "HomeDefence" ], "To": "Mainland", "When": { "NoEnemyNear": [ "JAPAN", "SEA_OF_JAPAN" ] } },
-          { "From": [ "Mainland" ], "To": "SouthernArea", "When": { "Holds": [ "CHINA" ], "RoundAtLeast": 5 } },
-          { "From": [ "SouthernArea" ], "To": "Mainland", "When": { "EnemyHolds": [ "CHINA" ] } }
+          { "From": [ "Mainland", "SouthernArea" ], "To": "HomeDefence", "When": { "EnemyNear": ["JAPAN", "SEA_OF_JAPAN"] } },
+          { "From": [ "HomeDefence" ], "To": "Mainland", "When": { "NoEnemyNear": ["JAPAN", "SEA_OF_JAPAN"] } },
+          { "From": [ "Mainland" ], "To": "SouthernArea", "When": { "Holds": ["CHINA"], "RoundAtLeast": 5 } },
+          { "From": [ "SouthernArea" ], "To": "Mainland", "When": { "EnemyHolds": ["CHINA"] } }
         ]
       }
     ]
@@ -193,7 +362,22 @@
         "Name": "Defend the Motherland",
         "Description": "Hold Moscow and the Ukraine.",
         "Targets": { "MOSCOW": 1, "UKRAINE": 1, "RUSSIA": 0.5 },
-        "Cards": { "ResponseStalingrad": 6, "ResponseMoscow": 6, "ResponseRasputitsa": 5, "ResponseDefenseoftheMotherland": 5, "ResponseLeningrad": 4, "StatusScorchedEarth": 4 },
+        "Cards": {
+          "ResponseMoscow": 6,
+          "ResponseStalingrad": 6,
+          "EventGeneralWinter": 6,
+          "ResponseDefenseoftheMotherland": 6,
+          "ResponseLeningrad": 5,
+          "ResponseRasputitsa": 5,
+          "StatusScorchedEarth": 5,
+          "StatusGuards": 5,
+          "EventGermanSovietTreatyofFriendshipCooperationandDemarcation": 4,
+          "EventTransSiberianRailroad": 4,
+          "StatusWomenConscripts": 4,
+          "StatusFrontalAssault": 3,
+          "StatusStavkaFormsArtilleryCorps": 3,
+          "StatusShverniksEvacuationCouncil": 3
+        },
         "Focus": "GERMANY"
       },
       {
@@ -201,7 +385,23 @@
         "Name": "Counteroffensive",
         "Description": "Fight in Eastern Europe and roll west.",
         "Targets": { "EASTERN_EUROPE": 1, "GERMANY": 0.8, "UKRAINE": 0.6, "BALKANS": 0.5 },
-        "Cards": { "StatusFrontalAssault": 6, "StatusGuards": 5, "StatusStavkaFormsArtilleryCorps": 4, "StatusWomenConscripts": 4 },
+        "Cards": {
+          "StatusFrontalAssault": 6,
+          "StatusGuards": 5,
+          "StatusStavkaFormsArtilleryCorps": 5,
+          "StatusShverniksEvacuationCouncil": 5,
+          "StatusWomenConscripts": 5,
+          "EventGermanSovietTreatyofFriendshipCooperationandDemarcation": 5,
+          "EventTitosPartisans": 5,
+          "ResponseMoscow": 4,
+          "ResponseStalingrad": 4,
+          "ResponseDefenseoftheMotherland": 4,
+          "EventGeneralWinter": 3,
+          "ResponseLeningrad": 3,
+          "ResponseRasputitsa": 3,
+          "StatusScorchedEarth": 3,
+          "EventTransSiberianRailroad": 3
+        },
         "Focus": "GERMANY"
       },
       {
@@ -209,7 +409,17 @@
         "Name": "Far East",
         "Description": "Quiet in the west: deal with Japan.",
         "Targets": { "VLADIVOSTOK": 1, "CHINA": 0.8, "MONGOLIA": 0.5 },
-        "Cards": { "EventVasilevskyTakesCommandInTheFarEast": 5, "EventMaoTsetung": 4, "EventTransSiberianRailroad": 3 },
+        "Cards": {
+          "EventVasilevskyTakesCommandInTheFarEast": 6,
+          "EventMaoTsetung": 5,
+          "StatusFrontalAssault": 4,
+          "StatusGuards": 4,
+          "StatusShverniksEvacuationCouncil": 4,
+          "StatusWomenConscripts": 4,
+          "EventTransSiberianRailroad": 4,
+          "ResponseMoscow": 4,
+          "StatusStavkaFormsArtilleryCorps": 3
+        },
         "Focus": "JAPAN"
       }
     ],
@@ -222,8 +432,8 @@
         "Focus": "GERMANY",
         "Start": "Motherland",
         "Switch": [
-          { "From": [ "Motherland" ], "To": "Counteroffensive", "When": { "RoundAtLeast": 6, "NoEnemyNear": [ "MOSCOW", "UKRAINE" ] } },
-          { "From": [ "Counteroffensive", "FarEast" ], "To": "Motherland", "When": { "EnemyNear": [ "MOSCOW" ] } }
+          { "From": [ "Motherland" ], "To": "Counteroffensive", "When": { "RoundAtLeast": 6, "NoEnemyNear": ["MOSCOW", "UKRAINE"] } },
+          { "From": [ "Counteroffensive", "FarEast" ], "To": "Motherland", "When": { "EnemyNear": ["MOSCOW"] } }
         ]
       },
       {
@@ -236,8 +446,8 @@
         "Switch": [
           { "From": [ "Counteroffensive", "FarEast" ], "To": "Motherland", "When": { "CapitalThreatened": true } },
           { "From": [ "Motherland" ], "To": "Counteroffensive", "When": { "CapitalThreatened": false } },
-          { "From": [ "Counteroffensive" ], "To": "FarEast", "When": { "EnemyNear": [ "VLADIVOSTOK", "SIBERIA", "MONGOLIA" ], "NoEnemyNear": [ "UKRAINE", "EASTERN_EUROPE" ] } },
-          { "From": [ "FarEast" ], "To": "Counteroffensive", "When": { "EnemyNear": [ "UKRAINE", "EASTERN_EUROPE" ] } }
+          { "From": [ "Counteroffensive" ], "To": "FarEast", "When": { "EnemyNear": ["VLADIVOSTOK", "SIBERIA", "MONGOLIA"], "NoEnemyNear": ["UKRAINE", "EASTERN_EUROPE"] } },
+          { "From": [ "FarEast" ], "To": "Counteroffensive", "When": { "EnemyNear": ["UKRAINE", "EASTERN_EUROPE"] } }
         ]
       }
     ]
@@ -249,7 +459,22 @@
         "Name": "Our sea",
         "Description": "Hold the Mediterranean and take North Africa and the Middle East.",
         "Targets": { "MEDITERRANEAN_SEA": 1, "NORTH_AFRICA": 1, "MIDDLE_EAST": 0.6, "AFRICA": 0.4 },
-        "Cards": { "StatusMareNostrum": 6, "StatusImperoItaliano": 5, "EventAfrikaKorps": 4, "EWRegiaMarinaClosesShippingLanes": 4, "EventItalianEastAfrica": 3 },
+        "Cards": {
+          "StatusImperoItaliano": 6,
+          "StatusMareNostrum": 6,
+          "EventAfrikaKorps": 5,
+          "EventItalianEastAfrica": 5,
+          "EWRegiaMarinaClosesShippingLanes": 5,
+          "EWDecimaFlottigliaMASFrogmen": 4,
+          "EventPlunder_Italy": 4,
+          "StatusBravado": 4,
+          "ResponseGermanReinforcementsCounterattack": 4,
+          "ResponseSkilledPilots": 4,
+          "ResponseMonteCassino": 3,
+          "ResponseRomanianReinforcements": 3,
+          "EventGermanAidinGreece": 3,
+          "StatusBalkanResources": 3
+        },
         "Focus": "UNITED_KINGDOM"
       },
       {
@@ -257,7 +482,21 @@
         "Name": "Against communism",
         "Description": "Through the Balkans into the Ukraine.",
         "Targets": { "BALKANS": 0.8, "UKRAINE": 1, "EASTERN_EUROPE": 0.6, "BLACK_SEA": 0.4 },
-        "Cards": { "StatusAntiCommunistSentiment": 5, "EventItalyAttacksCommunists": 5, "ResponseRomanianReinforcements": 4, "StatusBalkanResources": 4, "EventDivisionAzul": 3 },
+        "Cards": {
+          "EventItalyAttacksCommunists": 6,
+          "StatusAntiCommunistSentiment": 6,
+          "EventDivisionAzul": 5,
+          "ResponseRomanianReinforcements": 5,
+          "StatusBalkanResources": 5,
+          "StatusBravado": 5,
+          "EventGermanAidinGreece": 4,
+          "EventPlunder_Italy": 4,
+          "ResponseGermanReinforcementsCounterattack": 4,
+          "ResponseSkilledPilots": 4,
+          "ResponseMonteCassino": 3,
+          "EWDecimaFlottigliaMASFrogmen": 3,
+          "StatusMareNostrum": 3
+        },
         "Focus": "SOVIET"
       },
       {
@@ -265,7 +504,19 @@
         "Name": "Defend Italy",
         "Description": "The enemy is in Italy's reach.",
         "Targets": { "ITALY": 1, "MEDITERRANEAN_SEA": 0.6, "BALKANS": 0.4 },
-        "Cards": { "ResponseMonteCassino": 6, "ResponseGermanReinforcementsCounterattack": 5 }
+        "Cards": {
+          "ResponseMonteCassino": 6,
+          "ResponseGermanReinforcementsCounterattack": 6,
+          "ResponseSkilledPilots": 5,
+          "StatusBravado": 4,
+          "StatusMareNostrum": 4,
+          "StatusBalkanResources": 4,
+          "EventGermanAidinGreece": 4,
+          "EventAfrikaKorps": 3,
+          "EWRegiaMarinaClosesShippingLanes": 3,
+          "EWDecimaFlottigliaMASFrogmen": 3,
+          "ResponseRomanianReinforcements": 3
+        }
       }
     ],
     "Personas": [
@@ -302,7 +553,26 @@
         "Name": "Island hopping",
         "Description": "Fleets and landings across the Pacific to Japan.",
         "Targets": { "HAWAII": 0.5, "CENTRAL_PACIFIC": 0.6, "PHILIPPINES": 0.8, "IWO_JIMA": 0.6, "JAPAN": 1, "SEA_OF_JAPAN": 0.6 },
-        "Cards": { "StatusAmphibiousLandings": 6, "StatusAircraftCarriers": 6, "EventTheaterShift": 4, "EventGuadalcanal": 4, "EventFleetDeployedtoPearlHarbor": 3, "StatusSuperiorShipyards": 3, "EWSBDDauntless": 3, "EWB29Superfortress": 3 },
+        "Cards": {
+          "StatusAmphibiousLandings": 6,
+          "StatusAircraftCarriers": 6,
+          "StatusWartimeProduction": 5,
+          "StatusSuperiorShipyards": 5,
+          "StatusRadar": 5,
+          "EventFleetDeployedtoPearlHarbor": 5,
+          "EventOperationMagic": 5,
+          "EWSBDDauntless": 5,
+          "EWFirestormBombing": 5,
+          "EventTheaterShift": 4,
+          "EventGuadalcanal": 4,
+          "EventFlexibleResources": 4,
+          "StatusFlyingFortresses": 4,
+          "EWB26Marauder": 4,
+          "EventArsenalofDemocracy": 3,
+          "EventLendLease": 3,
+          "StatusAmericanVolunteerGroupExpands": 3,
+          "StatusRosietheRiveter": 3
+        },
         "Focus": "JAPAN"
       },
       {
@@ -310,7 +580,26 @@
         "Name": "Overlord",
         "Description": "Across the Atlantic, through Britain, into France and Germany.",
         "Targets": { "NORTH_ATLANTIC": 0.6, "UNITED_KINGDOM": 0.5, "WESTERN_EUROPE": 1, "GERMANY": 1, "NORTH_AFRICA": 0.4 },
-        "Cards": { "StatusAmphibiousLandings": 6, "EventPattonAdvances": 5, "EventLendLease": 4, "StatusFlyingFortresses": 4, "EventTheaterShift": 4, "EWB24Liberator": 3, "EWB26Marauder": 3, "EventFreeFrenchAllies": 3, "EventMurmanskConvoy": 3 },
+        "Cards": {
+          "StatusAmphibiousLandings": 6,
+          "EventPattonAdvances": 6,
+          "StatusWartimeProduction": 5,
+          "StatusFlyingFortresses": 5,
+          "EventLendLease": 5,
+          "EventArsenalofDemocracy": 5,
+          "EWB29Superfortress": 5,
+          "EWFirestormBombing": 5,
+          "EventTheaterShift": 4,
+          "EventFlexibleResources": 4,
+          "EventMurmanskConvoy": 4,
+          "EventFreeFrenchAllies": 4,
+          "EWB24Liberator": 4,
+          "EWB26Marauder": 4,
+          "StatusAircraftCarriers": 4,
+          "StatusSuperiorShipyards": 4,
+          "StatusRadar": 4,
+          "StatusRosietheRiveter": 3
+        },
         "Focus": "GERMANY"
       },
       {
@@ -318,7 +607,18 @@
         "Name": "Home front",
         "Description": "An enemy near the American coast.",
         "Targets": { "US_EAST": 1, "US_WEST": 1 },
-        "Cards": { "StatusRadar": 4 }
+        "Cards": {
+          "StatusRadar": 5,
+          "StatusWartimeProduction": 5,
+          "EventTheaterShift": 5,
+          "StatusSuperiorShipyards": 4,
+          "EventFlexibleResources": 4,
+          "StatusAmphibiousLandings": 3,
+          "StatusAircraftCarriers": 3,
+          "EventFleetDeployedtoPearlHarbor": 3,
+          "EventLendLease": 3,
+          "StatusRosietheRiveter": 3
+        }
       }
     ],
     "Personas": [
@@ -330,9 +630,9 @@
         "Focus": "JAPAN",
         "Start": "IslandHopping",
         "Switch": [
-          { "From": [ "IslandHopping", "Overlord" ], "To": "HomeFront", "When": { "EnemyNear": [ "US_EAST", "US_WEST" ] } },
-          { "From": [ "HomeFront" ], "To": "IslandHopping", "When": { "NoEnemyNear": [ "US_EAST", "US_WEST" ] } },
-          { "From": [ "IslandHopping" ], "To": "Overlord", "When": { "Holds": [ "JAPAN" ] } }
+          { "From": [ "IslandHopping", "Overlord" ], "To": "HomeFront", "When": { "EnemyNear": ["US_EAST", "US_WEST"] } },
+          { "From": [ "HomeFront" ], "To": "IslandHopping", "When": { "NoEnemyNear": ["US_EAST", "US_WEST"] } },
+          { "From": [ "IslandHopping" ], "To": "Overlord", "When": { "Holds": ["JAPAN"] } }
         ]
       },
       {
@@ -343,9 +643,9 @@
         "Focus": "GERMANY",
         "Start": "Overlord",
         "Switch": [
-          { "From": [ "Overlord", "IslandHopping" ], "To": "HomeFront", "When": { "EnemyNear": [ "US_EAST", "US_WEST" ] } },
-          { "From": [ "HomeFront" ], "To": "Overlord", "When": { "NoEnemyNear": [ "US_EAST", "US_WEST" ] } },
-          { "From": [ "Overlord" ], "To": "IslandHopping", "When": { "Holds": [ "GERMANY" ] } }
+          { "From": [ "Overlord", "IslandHopping" ], "To": "HomeFront", "When": { "EnemyNear": ["US_EAST", "US_WEST"] } },
+          { "From": [ "HomeFront" ], "To": "Overlord", "When": { "NoEnemyNear": ["US_EAST", "US_WEST"] } },
+          { "From": [ "Overlord" ], "To": "IslandHopping", "When": { "Holds": ["GERMANY"] } }
         ]
       }
     ]
