@@ -125,11 +125,11 @@
         "Targets": { "UNITED_KINGDOM": 1, "NORTH_SEA": 1, "NORTH_ATLANTIC": 0.6 },
         "Cards": {
           "ResponseRAF": 6,
+          "ResponseEnigmaCodeCracked": 6,
           "ResponseASWTactics": 5,
           "ResponseDestroyers": 5,
           "StatusTheRoyalNavy": 5,
           "ResponseDefensivePosture": 4,
-          "ResponseEnigmaCodeCracked": 4,
           "EWBomberCommand": 4,
           "StatusMackenzieKingDraftstheNationalResourcesMobilizationAct": 4,
           "EWMaltaSubmarines": 3,
@@ -146,13 +146,13 @@
         "Targets": { "WESTERN_EUROPE": 1, "GERMANY": 0.8, "SCANDINAVIA": 0.4 },
         "Cards": {
           "StatusFreeFrance": 6,
+          "ResponseEnigmaCodeCracked": 6,
           "ResponseDefensivePosture": 5,
           "StatusResistance": 5,
           "EWBomberCommand": 5,
           "ResponseRAF": 4,
           "ResponseASWTactics": 4,
           "ResponseDestroyers": 4,
-          "ResponseEnigmaCodeCracked": 4,
           "StatusTheRoyalNavy": 4,
           "EventKingPeterEnthronedinYugoslavia": 4,
           "EWMaltaSubmarines": 3,
@@ -168,6 +168,7 @@
         "Targets": { "INDIA": 1, "AUSTRALIA": 1, "MIDDLE_EAST": 0.5, "SOUTH_EAST_ASIA": 0.4 },
         "Cards": {
           "ResponseLoyaltotheCrown": 6,
+          "ResponseEnigmaCodeCracked": 6,
           "EventIncreasedCommonwealthSupport": 5,
           "EventSingaporeFortified": 5,
           "EventDutchEastIndies": 5,
@@ -180,7 +181,6 @@
           "EWBomberCommand": 4,
           "ResponseRAF": 3,
           "ResponseDestroyers": 3,
-          "ResponseEnigmaCodeCracked": 3,
           "StatusTheRoyalNavy": 3,
           "EWMaltaSubmarines": 3,
           "ResponseRationing": 3
@@ -193,6 +193,7 @@
         "Description": "Throw Italy out of Africa.",
         "Targets": { "NORTH_AFRICA": 1, "MIDDLE_EAST": 0.8, "MEDITERRANEAN_SEA": 0.6, "ITALY": 0.6 },
         "Cards": {
+          "ResponseEnigmaCodeCracked": 6,
           "EWMaltaSubmarines": 5,
           "ResponseDefensivePosture": 4,
           "ResponseASWTactics": 4,
@@ -203,7 +204,6 @@
           "EventGeneralSmutsStrengthensTiestoUK": 4,
           "EWBomberCommand": 4,
           "ResponseRAF": 3,
-          "ResponseEnigmaCodeCracked": 3,
           "ResponseRationing": 3,
           "EventIncreasedCommonwealthSupport": 3,
           "StatusLordLinlithgowDeclaresIndiatoBeatWar": 3
