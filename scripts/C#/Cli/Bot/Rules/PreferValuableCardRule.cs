@@ -46,6 +46,8 @@ public sealed class PreferValuableCardRule : IBotLateRule
             // A Response whose steps cannot run now (Rasputitsa) is only put down: nothing changes this turn, its worth is later.
             if (values[i] == null && !line && delayed && CardState.ForId(cardId)?.CardLogic?.IsResponse == true) values[i] = 0;
             if (!line && values[i] != null && delayed) later[i] = DelayedCardValue.Of(cardId, decision.Faction);
+            // A card its persona's agenda names is played for that agenda: part of its floor on top of what the play shows.
+            if (values[i] != null && decision.Spec.Kind == "HandCardPlay") later[i] += BotPersonas.PlayBonus(decision.Faction, cardId);
         }
 
         for (int i = 0; i < decision.Options.Count; i++)

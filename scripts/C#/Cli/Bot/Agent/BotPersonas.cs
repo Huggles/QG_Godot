@@ -58,6 +58,15 @@ public static class BotPersonas
         return For(faction)?.Agenda?.Cards?.GetValueOrDefault(name) ?? 0;
     }
 
+    /// <summary>Share of an agenda card's floor added to its value when played (<c>bot_agenda_play_share</c>, 0.5).</summary>
+    public static double PlayShare => CliArgs.GetDouble("bot_agenda_play_share", 0.5);
+
+    /// <summary>
+    /// What playing <paramref name="cardId"/> is worth on top of its own outcome, because the agenda names it: <see cref="PlayShare"/>
+    /// of its floor. A Response or Status only works once down (Enigma Code Cracked), which its projection rarely sees.
+    /// </summary>
+    public static double PlayBonus(Faction faction, int cardId) => PlayShare * CardFloor(faction, cardId);
+
     /// <summary>"Sea Lion: Battle of the Atlantic", for log lines and the traits view.</summary>
     public static string Describe(Faction faction) =>
         For(faction) is { } state ? $"{state.Persona.Name}: {state.Agenda?.Name ?? "-"}" : "";
