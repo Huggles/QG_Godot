@@ -1,0 +1,2565 @@
+# Quartermaster General: English translation.
+# Every msgid is a translation key, never display text. See docs/LOCALIZATION.md.
+msgid ""
+msgstr ""
+"Project-Id-Version: Quartermaster General\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+# ---- Common ----
+
+msgid "COMMON_BTN_CLOSE"
+msgstr "Close"
+
+msgid "COMMON_BTN_APPLY"
+msgstr "Apply"
+
+# ---- Main menu ----
+
+msgid "MENU_KICKER"
+msgstr "WORLD WAR II  ·  1939 – 1945"
+
+msgid "MENU_TITLE_TOP"
+msgstr "QUARTERMASTER"
+
+msgid "MENU_TITLE_BOTTOM"
+msgstr "GENERAL"
+
+msgid "MENU_HDR_PLAY"
+msgstr "PLAY"
+
+msgid "MENU_HDR_MULTIPLAYER"
+msgstr "MULTIPLAYER"
+
+msgid "MENU_BTN_TUTORIAL"
+msgstr "Tutorial"
+
+msgid "MENU_BTN_SKIRMISH"
+msgstr "Skirmish"
+
+msgid "MENU_BTN_LOAD_GAME"
+msgstr "Load Game"
+
+msgid "MENU_BTN_HOST_GAME"
+msgstr "Host Game"
+
+msgid "MENU_BTN_JOIN_GAME"
+msgstr "Join Game"
+
+msgid "MENU_BTN_LEADERBOARD"
+msgstr "Leaderboard"
+
+msgid "MENU_BTN_SETTINGS"
+msgstr "Settings"
+
+msgid "MENU_BTN_QUIT"
+msgstr "Quit"
+
+msgid "MENU_INVITE_PROMPT"
+msgstr "{0} invited you to their game."
+
+# ---- Settings ----
+
+msgid "SETTINGS_TITLE"
+msgstr "Settings"
+
+msgid "SETTINGS_TAB_GENERAL"
+msgstr "General"
+
+msgid "SETTINGS_TAB_VIDEO"
+msgstr "Video"
+
+msgid "SETTINGS_TAB_AUDIO"
+msgstr "Audio"
+
+msgid "SETTINGS_TAB_GAMEPLAY"
+msgstr "Gameplay"
+
+# ---- Settings: General ----
+
+msgid "SETTINGS_GENERAL_LANGUAGE_SECTION"
+msgstr "LANGUAGE"
+
+msgid "SETTINGS_GENERAL_LANGUAGE_LABEL"
+msgstr "Language"
+
+msgid "SETTINGS_GENERAL_LANGUAGE_HINT"
+msgstr "The language the game is shown in. A change takes effect straight away."
+
+# ---- Settings: Video ----
+
+msgid "SETTINGS_VIDEO_DISPLAY_SECTION"
+msgstr "DISPLAY"
+
+msgid "SETTINGS_VIDEO_DISPLAY_MODE_LABEL"
+msgstr "Display Mode"
+
+msgid "SETTINGS_VIDEO_DISPLAY_MODE_WINDOWED"
+msgstr "Windowed"
+
+msgid "SETTINGS_VIDEO_DISPLAY_MODE_BORDERLESS"
+msgstr "Windowed Fullscreen"
+
+msgid "SETTINGS_VIDEO_DISPLAY_MODE_EXCLUSIVE"
+msgstr "Fullscreen (exclusive)"
+
+msgid "SETTINGS_VIDEO_RESOLUTION_LABEL"
+msgstr "Resolution"
+
+msgid "SETTINGS_VIDEO_RESOLUTION_HINT"
+msgstr "Both fullscreen modes run at your desktop resolution. The board is drawn for a 16:9 screen, so only 16:9 sizes are offered."
+
+# ---- Settings: Audio ----
+
+msgid "SETTINGS_AUDIO_VOLUME_SECTION"
+msgstr "VOLUME"
+
+msgid "SETTINGS_AUDIO_MASTER_LABEL"
+msgstr "Master"
+
+msgid "SETTINGS_AUDIO_MUSIC_LABEL"
+msgstr "Music"
+
+msgid "SETTINGS_AUDIO_SFX_LABEL"
+msgstr "Sound Effects"
+
+msgid "SETTINGS_AUDIO_SOUNDS_SECTION"
+msgstr "SOUNDS"
+
+# ---- Settings: Gameplay ----
+
+msgid "SETTINGS_GAMEPLAY_PACE_SECTION"
+msgstr "PACE"
+
+msgid "SETTINGS_GAMEPLAY_SPEED_LABEL"
+msgstr "Presentation Speed"
+
+msgid "SETTINGS_GAMEPLAY_SPEED_SLOW"
+msgstr "Slow"
+
+msgid "SETTINGS_GAMEPLAY_SPEED_NORMAL"
+msgstr "Normal"
+
+msgid "SETTINGS_GAMEPLAY_SPEED_FAST"
+msgstr "Fast"
+
+msgid "SETTINGS_GAMEPLAY_SPEED_HINT"
+msgstr "How fast animations play and how long the game pauses between them."
+
+msgid "SETTINGS_GAMEPLAY_AUTO_DISMISS_LABEL"
+msgstr "Auto-skip Messages"
+
+msgid "SETTINGS_GAMEPLAY_AUTO_DISMISS_HINT"
+msgstr "Messages that only report what happened close themselves after a moment instead of waiting for a click."
+
+msgid "SETTINGS_GAMEPLAY_REACTION_PROMPTS_LABEL"
+msgstr "Only Ask When I Can React"
+
+msgid "SETTINGS_GAMEPLAY_REACTION_PROMPTS_HINT"
+msgstr "A reaction window with nothing you can play is answered for you, so it never stops the game. The toggle in each faction's info row still changes it for one game."
+
+msgid "SETTINGS_GAMEPLAY_CARDS_SECTION"
+msgstr "CARDS"
+
+msgid "SETTINGS_GAMEPLAY_MODAL_CARD_SIZE_LABEL"
+msgstr "Pop-up Card Size"
+
+msgid "SETTINGS_GAMEPLAY_MODAL_CARD_SIZE_HINT"
+msgstr "How big cards are drawn in pop-ups that show drawn, discarded or offered cards. Bigger cards are easier to read; smaller ones leave more of the board in view."
+
+msgid "SETTINGS_GAMEPLAY_ACTIVE_CARDS_LABEL"
+msgstr "Show Active Cards"
+
+msgid "SETTINGS_GAMEPLAY_ACTIVE_CARDS_HINT"
+msgstr "When choosing a card to play, your Status and Response cards already on the table are drawn beside your hand, next to the cards you can activate instead of playing."
+
+msgid "SETTINGS_GAMEPLAY_PENNANTS_OPEN_LABEL"
+msgstr "Open Faction Banners"
+
+msgid "SETTINGS_GAMEPLAY_PENNANTS_OPEN_HINT"
+msgstr "The faction banners down the left start slid open, showing each faction's hand, score and pieces in reserve. Click a banner to open or close it either way."
+
+msgid "SETTINGS_GAMEPLAY_BANNER_SIZE_LABEL"
+msgstr "Faction Banner Size"
+
+msgid "SETTINGS_GAMEPLAY_BANNER_SIZE_HINT"
+msgstr "How big the flagpole and faction banners down the left are drawn, with the cards fanned out of each flag."
+
+msgid "SETTINGS_GAMEPLAY_CHAT_SECTION"
+msgstr "CHAT"
+
+msgid "SETTINGS_GAMEPLAY_CHAT_HIDE_LABEL"
+msgstr "Hide Chat After"
+
+msgid "SETTINGS_GAMEPLAY_CHAT_HIDE_NEVER"
+msgstr "Never"
+
+msgid "SETTINGS_GAMEPLAY_CHAT_HIDE_5S"
+msgstr "5 seconds"
+
+msgid "SETTINGS_GAMEPLAY_CHAT_HIDE_10S"
+msgstr "10 seconds"
+
+msgid "SETTINGS_GAMEPLAY_CHAT_HIDE_HINT"
+msgstr "How long the chat stays on screen after a player message or once the mouse leaves it."
+
+msgid "SETTINGS_GAMEPLAY_DIAGNOSTICS_SECTION"
+msgstr "DIAGNOSTICS"
+
+msgid "SETTINGS_GAMEPLAY_DEBUG_LEVEL_LABEL"
+msgstr "Debug Logging"
+
+msgid "SETTINGS_GAMEPLAY_DEBUG_LEVEL_INFO"
+msgstr "Info"
+
+msgid "SETTINGS_GAMEPLAY_DEBUG_LEVEL_FINEST"
+msgstr "Finest"
+
+msgid "SETTINGS_GAMEPLAY_DEBUG_LEVEL_HINT"
+msgstr "How much detail is written to the console. Finest is loud and only useful when diagnosing a problem."
+
+# ---- Settings: Audio sound names ----
+
+msgid "SFX_INPUTREQUEST"
+msgstr "Input Request"
+
+msgid "SFX_PING"
+msgstr "Ping"
+
+msgid "SFX_AIRHORN"
+msgstr "Airhorn"
+
+msgid "SFX_MENUBUTTONCLICK"
+msgstr "Menu Button Click"
+
+msgid "SFX_MENUBUTTONCLICK1"
+msgstr "Metal Click"
+
+# ---- Scenarios ----
+
+msgid "SCENARIO_BASIC_TITLE"
+msgstr "Standard Game"
+
+msgid "SCENARIO_BASIC_DESCRIPTION"
+msgstr "All factions begin deployed to home territories with no pre-loaded cards."
+
+msgid "SCENARIO_ONEROUND_TITLE"
+msgstr "One Round Blitz"
+
+msgid "SCENARIO_ONEROUND_DESCRIPTION"
+msgstr "A single round format with random starting Victory Points and quick, chaotic action."
+
+msgid "SCENARIO_ALLCARDS_TITLE"
+msgstr "All Cards In Play"
+
+msgid "SCENARIO_ALLCARDS_DESCRIPTION"
+msgstr "Every faction's Status and Response cards are already played so you can test interactions immediately."
+
+msgid "SCENARIO_TUTORIAL_01_TITLE"
+msgstr "Tutorial 1: Your First Turn"
+
+msgid "SCENARIO_TUTORIAL_01_DESCRIPTION"
+msgstr "Three guided rounds. Fixed hands, no surprises, and the commander tells you what to do."
+
+msgid "SCENARIO_TUTORIAL_02_TITLE"
+msgstr "Tutorial 2: Status and Response Cards"
+
+msgid "SCENARIO_TUTORIAL_02_DESCRIPTION"
+msgstr "Command Germany with two Status cards already on the table. Chain them, then watch five rivals answer with Responses, Events, recruits, straits and Reallocate Resources."
+
+# ---- Game options (Skirmish and Lobby) ----
+
+msgid "GAMEOPTS_SEED_LABEL"
+msgstr "Seed"
+
+msgid "GAMEOPTS_SEED_PLACEHOLDER"
+msgstr "random"
+
+msgid "GAMEOPTS_RANDOMIZE"
+msgstr "Randomize"
+
+msgid "GAMEOPTS_DISCARD_AT_START"
+msgstr "Discard cards at start"
+
+msgid "GAMEOPTS_DISCARD_TOOLTIP"
+msgstr "On: deal 10 cards and every player immediately discards 3. Off: deal 7 and start."
+
+msgid "GAMEOPTS_FACTION_INTRO"
+msgstr "Faction intro at start"
+
+msgid "GAMEOPTS_FACTION_INTRO_TOOLTIP"
+msgstr "On: after loading, the camera visits each capital and names the faction and its player."
+
+# ---- Multiplayer lobby ----
+
+msgid "LOBBY_KICKER"
+msgstr "QUARTERMASTER GENERAL  ·  MULTIPLAYER"
+
+msgid "LOBBY_TITLE"
+msgstr "LOBBY"
+
+msgid "LOBBY_STATUS_WAITING"
+msgstr "Waiting to host or join..."
+
+msgid "LOBBY_HDR_COMMANDERS"
+msgstr "COMMANDERS"
+
+msgid "LOBBY_PLAYERS_HINT"
+msgstr "Claim your factions on your own row  —  Axis, then Allies, or the random pick on the right."
+
+msgid "LOBBY_HDR_GAME_OPTIONS"
+msgstr "GAME OPTIONS"
+
+msgid "LOBBY_HDR_CHAT"
+msgstr "CHAT"
+
+msgid "LOBBY_CHAT_PLACEHOLDER"
+msgstr "Message the lobby"
+
+msgid "LOBBY_BTN_LEAVE"
+msgstr "Leave"
+
+msgid "LOBBY_BTN_INVITE"
+msgstr "Invite Friends"
+
+msgid "LOBBY_BTN_START"
+msgstr "Start Game"
+
+msgid "LOBBY_STATUS_CONNECTED"
+msgstr "Connected – waiting for lobby data..."
+
+msgid "LOBBY_STATUS_HOST_FAILED"
+msgstr "Failed to host: {0}"
+
+msgid "LOBBY_STATUS_HOSTING_PORT"
+msgstr "Hosting on port {0}"
+
+msgid "LOBBY_STATUS_STEAM_HOST_FAILED"
+msgstr "Failed to host via Steam — {0}"
+
+msgid "LOBBY_STATUS_HOSTING_STEAM"
+msgstr "Hosting via Steam as {0}"
+
+msgid "LOBBY_STATUS_JOIN_FAILED"
+msgstr "Failed to join: {0}"
+
+msgid "LOBBY_STATUS_CONNECTING"
+msgstr "Connecting to {0}:{1}..."
+
+msgid "LOBBY_BTN_CANCEL"
+msgstr "Cancel"
+
+msgid "LOBBY_TOOLTIP_READY"
+msgstr "All factions accounted for – ready to start!"
+
+msgid "LOBBY_STATUS_CONNECTION_FAILED"
+msgstr "Connection failed!"
+
+msgid "LOBBY_STATUS_DISCONNECTED"
+msgstr "Disconnected from server"
+
+msgid "LOBBY_TOOLTIP_RANDOM"
+msgstr "Random – take whatever nobody picked, drawn when the game starts"
+
+msgid "LOBBY_STATUS_EXPANSIONS_MISSING"
+msgstr "The host chose {0}, which cannot be played here: {1}"
+
+# ---- Skirmish ----
+
+msgid "SKIRMISH_KICKER"
+msgstr "NEW GAME  ·  VERSUS THE AI"
+
+msgid "SKIRMISH_TITLE"
+msgstr "SKIRMISH"
+
+msgid "SKIRMISH_HDR_SCENARIO"
+msgstr "SCENARIO"
+
+msgid "SKIRMISH_DESCRIPTION_PLACEHOLDER"
+msgstr "Select a scenario to see its description."
+
+msgid "SKIRMISH_HDR_OPTIONS"
+msgstr "OPTIONS"
+
+msgid "SKIRMISH_OPPONENTS_LABEL"
+msgstr "Opponents"
+
+msgid "SKIRMISH_AI_TOOLTIP"
+msgstr "Normal: the original AI. Hard: values its pieces, the income within reach, its cards and its deck — a stronger, slightly slower opponent."
+
+msgid "SKIRMISH_HDR_YOUR_FACTIONS"
+msgstr "YOUR FACTIONS"
+
+msgid "SKIRMISH_SEATS_HINT"
+msgstr "Click a faction to hand it to the AI, or take it back."
+
+msgid "SKIRMISH_AI_NORMAL"
+msgstr "Normal AI"
+
+msgid "SKIRMISH_AI_HARD"
+msgstr "Hard AI"
+
+msgid "SKIRMISH_BTN_START"
+msgstr "Start Game"
+
+msgid "SKIRMISH_BTN_BACK"
+msgstr "Back"
+
+msgid "SKIRMISH_COL_AXIS"
+msgstr "AXIS"
+
+msgid "SKIRMISH_COL_ALLIES"
+msgstr "ALLIES"
+
+msgid "SKIRMISH_SEAT_TOOLTIP"
+msgstr "Play as {0}"
+
+msgid "SKIRMISH_SUMMARY_WATCHING"
+msgstr "You are watching: all six factions are played by the AI."
+
+msgid "SKIRMISH_SUMMARY_ONE"
+msgstr "You command {0} faction  ·  the AI plays {1}"
+
+msgid "SKIRMISH_SUMMARY_OTHER"
+msgstr "You command {0} factions  ·  the AI plays {1}"
+
+msgid "SKIRMISH_SUMMARY_AI_NONE"
+msgstr "none"
+
+msgid "SKIRMISH_SEAT_YOU"
+msgstr "YOU"
+
+msgid "SKIRMISH_NO_SCENARIO"
+msgstr "No scenario selected."
+
+# ---- Menu scenario picker ----
+
+msgid "MENU_PICKER_NO_SCENARIOS"
+msgstr "No scenarios available. Make sure the scenario files are present in assets/data/scenarios."
+
+msgid "MENU_PICKER_EXPANSION"
+msgstr "Expansion: {0}"
+
+# ---- Host options ----
+
+msgid "HOST_TITLE"
+msgstr "Host Game"
+
+msgid "HOST_HINT"
+msgstr "Hosts through Steam, so no port forwarding is needed."
+
+msgid "HOST_EXPANSION_HINT"
+msgstr "Everyone who joins needs the expansions you tick."
+
+msgid "HOST_PLAYERS_LABEL"
+msgstr "Players"
+
+msgid "HOST_VISIBILITY_LABEL"
+msgstr "Visibility"
+
+msgid "HOST_PRIVACY_FRIENDS"
+msgstr "Friends only"
+
+msgid "HOST_PRIVACY_PRIVATE"
+msgstr "Private (invite only)"
+
+msgid "HOST_PRIVACY_HINT"
+msgstr "Friends-only games appear in your friends' game list. Private games do not — invite players from the lobby instead."
+
+msgid "HOST_BTN_CANCEL"
+msgstr "CANCEL"
+
+msgid "HOST_IP_TOOLTIP"
+msgstr "Hosts over a direct connection instead. Players join with your IP address, and port 7777 may need forwarding."
+
+msgid "HOST_BTN_IP_INSTEAD"
+msgstr "Host over IP instead"
+
+msgid "HOST_BTN_CREATE_LOBBY"
+msgstr "CREATE STEAM LOBBY"
+
+msgid "HOST_BTN_IP"
+msgstr "Host over IP"
+
+msgid "HOST_EXPANSION_HINT_FIXED"
+msgstr "The save was played with these, so they cannot be changed."
+
+msgid "HOST_STEAM_UNAVAILABLE"
+msgstr "Steam is unavailable: {0}."
+
+msgid "HOST_NO_STEAM_NETWORKING"
+msgstr "This build has no Steam networking support."
+
+msgid "HOST_CREATING_LOBBY"
+msgstr "Creating Steam lobby..."
+
+msgid "HOST_LOBBY_FAILED_TITLE"
+msgstr "Could not create a Steam lobby"
+
+msgid "HOST_LOBBY_FAILED_MESSAGE"
+msgstr "Steam did not create the lobby. You can still host over Godot networking."
+
+# ---- Join game ----
+
+msgid "JOIN_KICKER"
+msgstr "MULTIPLAYER  ·  DIRECT CONNECTION"
+
+msgid "JOIN_TITLE"
+msgstr "JOIN GAME"
+
+msgid "JOIN_ADDRESS_LABEL"
+msgstr "SERVER ADDRESS"
+
+msgid "JOIN_PORT_LABEL"
+msgstr "PORT"
+
+msgid "JOIN_BTN_JOIN"
+msgstr "Join"
+
+msgid "JOIN_BTN_LEAVE"
+msgstr "Leave"
+
+msgid "JOIN_STATUS_PROMPT"
+msgstr "Enter the host's address, then press Join."
+
+msgid "JOIN_STATUS_NO_ADDRESS"
+msgstr "Enter a server address."
+
+msgid "JOIN_STATUS_BAD_PORT"
+msgstr "Invalid port — must be a number between 1 and 65535."
+
+msgid "JOIN_STATUS_FAILED"
+msgstr "Failed to join: {0}"
+
+msgid "JOIN_STATUS_CONNECTING"
+msgstr "Connecting to {0}:{1}..."
+
+msgid "JOIN_STATUS_CONNECTED"
+msgstr "Connected — joining..."
+
+msgid "JOIN_STATUS_REJOINING"
+msgstr "Rejoining the game..."
+
+msgid "JOIN_STATUS_CONNECTION_FAILED"
+msgstr "Connection failed — check the address and that the host is running."
+
+msgid "JOIN_STATUS_TIMED_OUT"
+msgstr "Connection timed out — is the host running and the port reachable?"
+
+# ---- Join options ----
+
+msgid "JOIN_OPTIONS_TITLE"
+msgstr "Join Game"
+
+msgid "JOIN_BTN_BY_IP"
+msgstr "Join by IP"
+
+msgid "JOIN_BTN_FRIENDS"
+msgstr "Friends' Games"
+
+msgid "JOIN_OPTIONS_HINT"
+msgstr "Joining by IP needs the host's address. Friends' games are found through Steam."
+
+msgid "JOIN_BTN_CANCEL"
+msgstr "CANCEL"
+
+msgid "JOIN_STEAM_UNAVAILABLE"
+msgstr "Steam is unavailable: {0}."
+
+msgid "JOIN_NO_STEAM_NETWORKING"
+msgstr "This build has no Steam networking support."
+
+# ---- Load game ----
+
+msgid "LOAD_KICKER"
+msgstr "CAMPAIGN ARCHIVE"
+
+msgid "LOAD_TITLE"
+msgstr "LOAD GAME"
+
+msgid "LOAD_BTN_BACK"
+msgstr "Back"
+
+msgid "LOAD_STATUS_EMPTY"
+msgstr "No saved games yet. Save from the in-game menu with Escape."
+
+msgid "LOAD_STATUS_COUNT_ONE"
+msgstr "{0} saved game."
+
+msgid "LOAD_STATUS_COUNT_OTHER"
+msgstr "{0} saved games."
+
+msgid "LOAD_UNNAMED"
+msgstr "(unnamed)"
+
+msgid "LOAD_TYPE_SKIRMISH"
+msgstr "Skirmish"
+
+msgid "LOAD_TYPE_ONLINE"
+msgstr "Online"
+
+msgid "LOAD_TYPE_RANKED"
+msgstr "Ranked"
+
+msgid "LOAD_BTN_LOAD"
+msgstr "Load"
+
+msgid "LOAD_BTN_DELETE"
+msgstr "Delete"
+
+msgid "LOAD_ERROR_UNREADABLE"
+msgstr "That save could not be read. See the log for details."
+
+msgid "LOAD_ERROR_VERSION"
+msgstr "That save was written by an incompatible version ({0})."
+
+msgid "LOAD_ERROR_NO_SCENARIO"
+msgstr "That save carries no scenario and cannot be restored."
+
+msgid "LOAD_ERROR_EXPANSIONS"
+msgstr "That save was played with {0}, which cannot be played here: {1}."
+
+msgid "LOAD_CONFIRM_DELETE_TITLE"
+msgstr "Delete save?"
+
+msgid "LOAD_ERROR_DELETE"
+msgstr "That save could not be deleted. See the log for details."
+
+# ---- Leaderboard ----
+
+msgid "LEADERBOARD_TITLE"
+msgstr "Leaderboard"
+
+msgid "LEADERBOARD_BTN_REFRESH"
+msgstr "REFRESH"
+
+msgid "LEADERBOARD_BTN_CLOSE"
+msgstr "CLOSE"
+
+msgid "LEADERBOARD_STATUS_STEAM_UNAVAILABLE"
+msgstr "Steam is unavailable: {0}."
+
+msgid "LEADERBOARD_STATUS_LOADING"
+msgstr "Loading rankings…"
+
+msgid "LEADERBOARD_STATUS_EMPTY"
+msgstr "Nobody has been ranked yet — you are the first."
+
+msgid "LEADERBOARD_STATUS_COUNT_ONE"
+msgstr "{0} ranked player."
+
+msgid "LEADERBOARD_STATUS_COUNT_OTHER"
+msgstr "{0} ranked players."
+
+msgid "LEADERBOARD_STATUS_COUNT_UNRANKED_ONE"
+msgstr "{0} ranked player. Your entry has not appeared yet — you start at {1}."
+
+msgid "LEADERBOARD_STATUS_COUNT_UNRANKED_OTHER"
+msgstr "{0} ranked players. Your entry has not appeared yet — you start at {1}."
+
+msgid "LEADERBOARD_HDR_PLAYER"
+msgstr "Player"
+
+msgid "LEADERBOARD_HDR_RATING"
+msgstr "Rating"
+
+# ---- Invite friends ----
+
+msgid "INVITE_TITLE"
+msgstr "Invite Friends"
+
+msgid "INVITE_BTN_REFRESH"
+msgstr "REFRESH"
+
+msgid "INVITE_BTN_CLOSE"
+msgstr "CLOSE"
+
+msgid "INVITE_STATUS_STEAM_UNAVAILABLE"
+msgstr "Steam is unavailable: {0}."
+
+msgid "INVITE_STATUS_NO_LOBBY"
+msgstr "You are not in a Steam lobby, so there is nothing to invite anyone to."
+
+msgid "INVITE_STATUS_NONE_ONLINE"
+msgstr "None of your friends are online right now."
+
+msgid "INVITE_STATUS_COUNT_ONE"
+msgstr "{0} friend online. Friends already playing are listed first."
+
+msgid "INVITE_STATUS_COUNT_OTHER"
+msgstr "{0} friends online. Friends already playing are listed first."
+
+msgid "INVITE_BTN_IN_LOBBY"
+msgstr "In lobby"
+
+msgid "INVITE_BTN_INVITED"
+msgstr "Invited"
+
+msgid "INVITE_BTN_INVITE"
+msgstr "Invite"
+
+msgid "INVITE_PRESENCE_IN_GAME"
+msgstr "In game"
+
+msgid "INVITE_PRESENCE_LOOKING_TO_PLAY"
+msgstr "Looking to play"
+
+msgid "INVITE_PRESENCE_AWAY"
+msgstr "Away"
+
+msgid "INVITE_PRESENCE_BUSY"
+msgstr "Busy"
+
+msgid "INVITE_PRESENCE_SNOOZING"
+msgstr "Snoozing"
+
+msgid "INVITE_PRESENCE_ONLINE"
+msgstr "Online"
+
+msgid "INVITE_BTN_FAILED"
+msgstr "Failed"
+
+msgid "INVITE_STATUS_REFUSED"
+msgstr "Could not invite {0} — Steam refused the invite."
+
+msgid "INVITE_STATUS_INVITED"
+msgstr "Invited {0}."
+
+# ---- Friends' games ----
+
+msgid "FRIENDS_KICKER"
+msgstr "MULTIPLAYER  ·  STEAM"
+
+msgid "FRIENDS_TITLE"
+msgstr "FRIENDS' GAMES"
+
+msgid "FRIENDS_BTN_REFRESH"
+msgstr "Refresh"
+
+msgid "FRIENDS_BTN_BACK"
+msgstr "Back"
+
+msgid "FRIENDS_STATUS_STEAM_UNAVAILABLE"
+msgstr "Steam is unavailable: {0}."
+
+msgid "FRIENDS_DESC_FRIEND_GAME"
+msgstr "your friend's game"
+
+msgid "FRIENDS_STATUS_SEARCHING"
+msgstr "Looking for friends' games..."
+
+msgid "FRIENDS_STATUS_NONE"
+msgstr "No friends are hosting a game right now."
+
+msgid "FRIENDS_STATUS_COUNT_ONE"
+msgstr "{0} game found."
+
+msgid "FRIENDS_STATUS_COUNT_OTHER"
+msgstr "{0} games found."
+
+msgid "FRIENDS_BTN_WRONG_VERSION"
+msgstr "Wrong version"
+
+msgid "FRIENDS_BTN_NEEDS_DLC"
+msgstr "Needs DLC"
+
+msgid "FRIENDS_BTN_FULL"
+msgstr "Full"
+
+msgid "FRIENDS_BTN_JOIN"
+msgstr "Join"
+
+msgid "FRIENDS_TOOLTIP_NEEDS_DLC"
+msgstr "This game is played with {0}, which you do not have."
+
+msgid "FRIENDS_TOOLTIP_VERSION_SAME"
+msgstr "Host is on the same version as you."
+
+msgid "FRIENDS_TOOLTIP_VERSION_DIFFERENT"
+msgstr "Host is on {0}; you are on v{1}. Both need the same version to play together."
+
+msgid "FRIENDS_VERSION_UNKNOWN"
+msgstr "an unknown version"
+
+msgid "FRIENDS_DESC_HOST_GAME"
+msgstr "{0}'s game"
+
+msgid "FRIENDS_STATUS_JOINING"
+msgstr "Joining {0}..."
+
+msgid "FRIENDS_ERROR_JOIN"
+msgstr "Could not join — {0}"
+
+msgid "FRIENDS_ERROR_CONNECT"
+msgstr "Could not connect — {0}"
+
+msgid "FRIENDS_STATUS_CONNECTING"
+msgstr "Connecting..."
+
+msgid "FRIENDS_STATUS_CONNECTED"
+msgstr "Connected — joining..."
+
+msgid "FRIENDS_STATUS_REJOINING"
+msgstr "Rejoining the game..."
+
+msgid "FRIENDS_ERROR_FAILED"
+msgstr "Connection failed — the host may have closed the game."
+
+msgid "FRIENDS_ERROR_TIMEOUT"
+msgstr "Connection timed out — the host may no longer be reachable."
+
+# ---- Tutorials ----
+
+msgid "TUTORIALS_TITLE"
+msgstr "TUTORIALS"
+
+msgid "TUTORIALS_EMPTY"
+msgstr "No tutorials found."
+
+msgid "TUTORIALS_BTN_BACK"
+msgstr "Back"
+
+# ---- Victory ----
+
+msgid "VICTORY_BTN_MAIN_MENU"
+msgstr "Main Menu"
+
+msgid "VICTORY_NO_RESULT"
+msgstr "[center][font_size=42][b]No Result[/b][/font_size][/center]"
+
+msgid "VICTORY_BANNER_AXIS"
+msgstr "AXIS VICTORY"
+
+msgid "VICTORY_BANNER_ALLIES"
+msgstr "ALLIES VICTORY"
+
+msgid "VICTORY_SCORE_LINE"
+msgstr "Axis {0}  —  Allies {1}"
+
+msgid "VICTORY_ENDED"
+msgstr "Game ended: {0} (Round {1})"
+
+msgid "VICTORY_RATING"
+msgstr "Rating {0}"
+
+msgid "VICTORY_TEAM_AXIS"
+msgstr "Axis"
+
+msgid "VICTORY_TEAM_ALLIES"
+msgstr "Allies"
+
+msgid "VICTORY_POINTS"
+msgstr "{0} pts"
+
+msgid "VICTORY_ROUND_POINTS"
+msgstr "R{0}: {1}"
+
+msgid "VICTORY_NO_POINTS"
+msgstr "no points scored"
+
+# ---- Disclaimer ----
+
+msgid "DISCLAIMER_KICKER"
+msgstr "BETA BUILD  ·  PLEASE READ"
+
+msgid "DISCLAIMER_TITLE"
+msgstr "BEFORE YOU PLAY"
+
+msgid "DISCLAIMER_BODY"
+msgstr "•  [b]This is a beta version of the game.[/b] It is still under active development: rules, cards, artwork, interface and balance are all being worked on, and anything you see here may change, break or disappear in a later build. Saved games may not survive an update. If something looks wrong, it may well be — please report it rather than assume it was intended.\n\n•  [b]All gameplay and assets are based on the board game designed by Ian Brody.[/b] The rules, the cards, the factions and the design as a whole originate with him, and all intellectual property in them remains his. This digital version is an unofficial fan project, made without his involvement or endorsement, and claims no ownership over any part of it. It is not a commercial product: it is not sold, carries no purchases or advertising, and is not intended to make a profit for anyone involved in it.\n\n•  [b]This version is not intended for distribution.[/b] It is provided to you personally, for testing. Do not pass the build, its files, or your access to it on to anyone outside the beta program. Doing so may result in removal from the beta program and a lifelong ban from future access.\n\nChoosing Accept confirms you have read and understood the above."
+
+msgid "DISCLAIMER_BTN_ACCEPT"
+msgstr "Accept"
+
+msgid "DISCLAIMER_BTN_DECLINE"
+msgstr "Decline"
+
+# ---- Game menu ----
+
+msgid "GAMEMENU_TITLE"
+msgstr "Game Menu"
+
+msgid "GAMEMENU_BTN_RESUME"
+msgstr "Resume"
+
+msgid "GAMEMENU_BTN_SAVE"
+msgstr "Save Game"
+
+msgid "GAMEMENU_BTN_QUIT"
+msgstr "Quit to Main Menu"
+
+msgid "GAMEMENU_HINT"
+msgstr "The game keeps running while this menu is open. Only the host can save."
+
+msgid "GAMEMENU_TOOLTIP_HOST_ONLY"
+msgstr "Only the host can save the game. Ask them to save it."
+
+msgid "GAMEMENU_SAVE_QUEUED_TITLE"
+msgstr "Save queued"
+
+msgid "GAMEMENU_SAVE_QUEUED_BODY"
+msgstr "'{0}' will be saved as soon as the current action finishes. Stay in the game until it is saved."
+
+msgid "GAMEMENU_SAVED_TITLE"
+msgstr "Game saved"
+
+msgid "GAMEMENU_SAVE_FAILED_TITLE"
+msgstr "Could not save"
+
+msgid "GAMEMENU_SAVE_FAILED_BODY"
+msgstr "The save file could not be written. See the log for details."
+
+msgid "GAMEMENU_QUIT_UNSAVED_TITLE"
+msgstr "Save not written yet"
+
+msgid "GAMEMENU_QUIT_UNSAVED_BODY"
+msgstr "Your save is waiting for the current action to finish and has not been written. Quit now and it will be lost."
+
+msgid "GAMEMENU_BTN_QUIT_ANYWAY"
+msgstr "Quit anyway"
+
+# ---- Notices and toasts ----
+
+msgid "NOTICE_BTN_OK"
+msgstr "OK"
+
+msgid "NOTICE_BTN_CONFIRM"
+msgstr "CONFIRM"
+
+msgid "NOTICE_BTN_CANCEL"
+msgstr "CANCEL"
+
+msgid "TOAST_BTN_IGNORE"
+msgstr "IGNORE"
+
+msgid "TOAST_BTN_OK"
+msgstr "OK"
+
+# ---- HUD chat ----
+
+msgid "HUD_CHAT_TOOLTIP_FILTER_PLAYERS"
+msgstr "Show messages from players"
+
+msgid "HUD_CHAT_FILTER_PLAYERS"
+msgstr "Player"
+
+msgid "HUD_CHAT_TOOLTIP_FILTER_GAME"
+msgstr "Show messages from the game"
+
+msgid "HUD_CHAT_FILTER_GAME"
+msgstr "Game"
+
+msgid "HUD_CHAT_TOOLTIP_CHANNEL"
+msgstr "Switch channel (Tab while typing)"
+
+msgid "HUD_CHAT_CHANNEL_ALL"
+msgstr "All"
+
+msgid "HUD_CHAT_PLACEHOLDER_ALL"
+msgstr "Message everyone (Tab: team)"
+
+msgid "HUD_CHAT_CHANNEL_TEAM"
+msgstr "Team"
+
+msgid "HUD_CHAT_PLACEHOLDER_TEAM"
+msgstr "Message your team (Tab: all)"
+
+msgid "HUD_CHAT_TEAM_PREFIX"
+msgstr "[Team] "
+
+# ---- HUD round track ----
+
+msgid "HUD_ROUND_LAST"
+msgstr "Last round {0}"
+
+msgid "HUD_ROUND_OF"
+msgstr "Round {0} of {1}"
+
+# ---- Connection lost dialog ----
+
+msgid "HUD_CONN_BTN_WAIT"
+msgstr "Wait"
+
+msgid "HUD_CONN_BTN_SAVE_QUIT"
+msgstr "Save & Quit"
+
+msgid "HUD_CONN_BTN_BOT"
+msgstr "Bot takes over"
+
+msgid "HUD_CONN_BTN_QUIT"
+msgstr "Quit"
+
+msgid "HUD_CONN_LOST_TITLE"
+msgstr "{0} lost connection"
+
+msgid "HUD_CONN_LOST_MESSAGE_CAN_SAVE"
+msgstr "The game is paused. Wait for them to reconnect, save the game and quit, or let a bot play their factions."
+
+msgid "HUD_CONN_LOST_MESSAGE_NO_SAVE"
+msgstr "The game is paused. Wait for them to reconnect, quit, or let a bot play their factions. The game is in the middle of an action, so it cannot be saved right now."
+
+msgid "HUD_CONN_HOST_LOST_TITLE"
+msgstr "The host has disconnected"
+
+msgid "HUD_CONN_HOST_LOST_MESSAGE"
+msgstr "The game cannot continue without the host."
+
+# ---- Connection banner ----
+
+msgid "HUD_CONN_REJOINING"
+msgstr "{0} is rejoining"
+
+msgid "HUD_CONN_CATCHING_UP"
+msgstr "Catching up on the game…"
+
+msgid "HUD_CONN_RECONNECTING"
+msgstr "Reconnecting… {0}s"
+
+msgid "HUD_CONN_GAME_PAUSED"
+msgstr "The game is paused"
+
+msgid "HUD_CONN_WAITING_FOR"
+msgstr "Waiting for {0} to reconnect"
+
+msgid "HUD_CONN_HOST_UNREACHABLE"
+msgstr "Connection to the host lost"
+
+# ---- Error popup ----
+
+msgid "HUD_ERROR_TITLE"
+msgstr "An error occurred"
+
+msgid "HUD_ERROR_STACK_TRACE_SHOW"
+msgstr "▸ Stack trace"
+
+msgid "HUD_ERROR_BTN_COPY"
+msgstr "Copy"
+
+msgid "HUD_ERROR_BTN_PREV"
+msgstr "◂ Prev"
+
+msgid "HUD_ERROR_BTN_NEXT"
+msgstr "Next ▸"
+
+msgid "HUD_ERROR_BTN_QUIT_TO_MENU"
+msgstr "Quit to menu"
+
+msgid "HUD_ERROR_BTN_CONTINUE"
+msgstr "Continue"
+
+msgid "HUD_ERROR_BTN_RETRY"
+msgstr "Retry"
+
+msgid "HUD_ERROR_HISTORY_COUNT"
+msgstr "Error history ({0})"
+
+msgid "HUD_ERROR_TITLE_RECOVERED"
+msgstr "An error occurred (recovered)"
+
+msgid "HUD_ERROR_TITLE_UNRECOVERABLE"
+msgstr "An unrecoverable error occurred"
+
+msgid "HUD_ERROR_RECOVERED_NOTE"
+msgstr "RECOVERED · no popup was shown"
+
+msgid "HUD_ERROR_BTN_SKIP_INPUT"
+msgstr "Skip input"
+
+msgid "HUD_ERROR_TOOLTIP_SKIP_INPUT"
+msgstr "Gives up on the input and continues the step as if the player had passed. A required choice (e.g. discarding down to the hand limit) will not happen at all."
+
+msgid "HUD_ERROR_THE_PLAYER"
+msgstr "the player"
+
+msgid "HUD_ERROR_TOOLTIP_RETRY"
+msgstr "Asks {0} for the same input again, with a fresh timer. Nothing has been skipped yet."
+
+msgid "HUD_ERROR_TOOLTIP_CLOSE"
+msgstr "Closes this window. Nothing is waiting — the game is not paused."
+
+msgid "HUD_ERROR_BTN_DISMISS"
+msgstr "Dismiss"
+
+msgid "HUD_ERROR_TOOLTIP_DISMISS"
+msgstr "Only the host can resume the turn loop."
+
+msgid "HUD_ERROR_TOOLTIP_CONTINUE_UNAVAILABLE"
+msgstr "Unavailable: the game state was modified before clients were notified, so peers have diverged."
+
+msgid "HUD_ERROR_TOOLTIP_CONTINUE"
+msgstr "Skips the rest of the failed step and resumes play. The game state may be inconsistent."
+
+msgid "HUD_ERROR_HISTORY"
+msgstr "Error history"
+
+msgid "HUD_ERROR_NONE_RECORDED"
+msgstr "No errors recorded this session."
+
+msgid "HUD_ERROR_STACK_TRACE_HIDE"
+msgstr "▾ Stack trace"
+
+# ---- Input timer ----
+
+msgid "HUD_TIMER_WAITING_FOR_INPUT"
+msgstr "Waiting for input"
+
+msgid "HUD_TIMER_TOOLTIP_FORCE_TIMEOUT"
+msgstr "Host only: time out this input request now"
+
+msgid "HUD_TIMER_YOUR_INPUT"
+msgstr "Your input"
+
+msgid "HUD_TIMER_WAITING_ON"
+msgstr "Waiting on {0}"
+
+msgid "HUD_WAITING_ON_INPUT"
+msgstr "Waiting on {0} input..."
+
+# ---- Deck composition ----
+
+msgid "HUD_DECK_TITLE"
+msgstr "CARD DISTRIBUTION"
+
+msgid "HUD_DECK_SUBTITLE"
+msgstr "Cards in each faction's deck at the start of the game"
+
+msgid "HUD_DECK_TOTAL"
+msgstr "Total"
+
+# ---- Score history ----
+
+msgid "HUD_SCORE_TITLE"
+msgstr "Score History"
+
+msgid "HUD_SCORE_NO_POINTS"
+msgstr "[color=#bbbbbb]No points scored yet.[/color]"
+
+msgid "HUD_SCORE_ROUND_LINE"
+msgstr "[color=#d9ad5c]Round {0}[/color]  [color=#bbbbbb]{1} VP[/color]"
+
+msgid "HUD_SCORE_START_LINE"
+msgstr "[color=#d9ad5c]Start[/color]  [color=#bbbbbb]{0} VP[/color]"
+
+# ---- Faction info ----
+
+msgid "HUD_PILE_EMPTY"
+msgstr "No cards"
+
+msgid "HUD_FACTION_TOOLTIP_HAND"
+msgstr "Cards in hand"
+
+msgid "HUD_FACTION_TOOLTIP_VP"
+msgstr "Victory points"
+
+msgid "HUD_FACTION_TOOLTIP_ARMIES"
+msgstr "Armies in reserve"
+
+msgid "HUD_FACTION_TOOLTIP_NAVIES"
+msgstr "Navies in reserve"
+
+msgid "HUD_FACTION_TOOLTIP_TOGGLE"
+msgstr "Click to show or hide the hand, score and pieces"
+
+# ---- Commander message ----
+
+msgid "HUD_COMMANDER_BTN_CONTINUE"
+msgstr "CONTINUE  ▶"
+
+# ---- Presentation modal ----
+
+msgid "HUD_MODAL_BTN_CANCEL"
+msgstr "Cancel"
+
+msgid "HUD_MODAL_TOOLTIP_PARK"
+msgstr "Hide — put this aside without answering it, and bring it back with Show my action."
+
+# ---- Mini menu ----
+
+msgid "HUD_MINIMENU_TOOLTIP_MENU"
+msgstr "Menu (Esc)"
+
+msgid "HUD_MINIMENU_TOOLTIP_DECKS"
+msgstr "Cards in each deck at the start of the game"
+
+msgid "HUD_MINIMENU_TOOLTIP_SCORE"
+msgstr "Score history"
+
+# ---- Players panel ----
+
+msgid "HUD_PLAYERS_STATUS_HOST"
+msgstr "host"
+
+msgid "HUD_PLAYERS_STATUS_BOT"
+msgstr "bot"
+
+msgid "HUD_PLAYERS_STATUS_REJOINING"
+msgstr "rejoining…"
+
+msgid "HUD_PLAYERS_STATUS_RECONNECTING"
+msgstr "reconnecting… {0}s"
+
+msgid "HUD_PLAYERS_STATUS_DISCONNECTED"
+msgstr "disconnected"
+
+msgid "HUD_PLAYERS_STATUS_UNSTABLE"
+msgstr "unstable"
+
+# ---- Turn sequence ----
+
+msgid "HUD_STEP_HINT_TITLE_OPTIONAL"
+msgstr "{0} Step (optional)"
+
+msgid "HUD_STEP_HINT_TITLE"
+msgstr "{0} Step"
+
+# ---- Trigger context ----
+
+msgid "HUD_TRIGGER_CAUSE"
+msgstr "Cause: {0}"
+
+msgid "HUD_TRIGGER_ASK_BLOCK"
+msgstr "Do you want to block this action?"
+
+msgid "HUD_TRIGGER_ASK_REACT"
+msgstr "Do you want to react to this action?"
+
+msgid "HUD_TRIGGER_REACTING_TO"
+msgstr "[b]Reacting to:[/b]"
+
+# ---- Reaction skip buttons ----
+
+msgid "HUD_REACTION_SKIP_ROUND"
+msgstr "Skip rest of round"
+
+msgid "HUD_REACTION_SKIP_UNTIL_ACTIVATABLE"
+msgstr "Only ask when I can react"
+
+msgid "HUD_REACTION_SKIP_TURN_STEP"
+msgstr "Skip rest of turn step"
+
+msgid "HUD_REACTION_TOOLTIP_SKIP_UNTIL_ACTIVATABLE"
+msgstr "Stop showing me empty reaction windows. You will still be asked the moment any of your cards can actually react."
+
+msgid "HUD_REACTION_TOOLTIP_SKIP_SCOPE"
+msgstr "Stop asking me for reactions. You will still be asked when you have a face-up card that can react."
+
+# ---- Turn badge ----
+
+msgid "HUD_TURN_BADGE"
+msgstr "{0}'s turn"
+
+# ---- Faction intro ----
+
+msgid "HUD_INTRO_SKIP"
+msgstr "Esc   skip intro"
+
+msgid "HUD_INTRO_YOU"
+msgstr "You"
+
+# ---- HUD buttons ----
+
+msgid "HUD_BTN_SHOW_MY_ACTION"
+msgstr "Show my action"
+
+msgid "HUD_BTN_SKIP"
+msgstr "Skip"
+
+# ---- Player info ----
+
+msgid "HUD_PLAYERINFO_HOST"
+msgstr "Host"
+
+msgid "HUD_PLAYERINFO_CLIENT"
+msgstr "Client"
+
+msgid "HUD_PLAYERINFO_NO_FACTIONS"
+msgstr "No factions assigned"
+
+# ---- Card prompt ----
+
+msgid "HUD_BTN_SKIP_COST"
+msgstr "Skip ({0})"
+
+msgid "HUD_INPUT_CHOOSE_BLOCK"
+msgstr "Choose a block reaction"
+
+msgid "HUD_INPUT_NO_BLOCK"
+msgstr "No block available"
+
+msgid "HUD_INPUT_CHOOSE_AFTER"
+msgstr "Choose an after reaction"
+
+msgid "HUD_INPUT_NO_REACTION"
+msgstr "No reaction available"
+
+msgid "HUD_INPUT_CHOOSE_CARD"
+msgstr "Choose a card"
+
+msgid "HUD_INPUT_CHOOSE_CARD_OR_PASS"
+msgstr "Choose a card, or pass ({0})"
+
+msgid "HUD_INPUT_NOTHING_TO_PLAY"
+msgstr "Nothing you can play"
+
+msgid "HUD_INPUT_NOTHING_TO_PLAY_MUST_PASS"
+msgstr "Nothing you can play — you must pass ({0})"
+
+# ---- Card pick ----
+
+msgid "HUD_PICK_ANY_CARDS"
+msgstr "any cards"
+
+msgid "HUD_PICK_UP_TO"
+msgstr "up to {0}"
+
+msgid "HUD_PICK_N_OR_MORE"
+msgstr "{0} or more cards"
+
+msgid "HUD_PICK_N_TO_M"
+msgstr "{0} to {1} cards"
+
+msgid "HUD_PICK_HINT_DISCARD"
+msgstr "Click {0} to discard"
+
+msgid "HUD_PICK_CARDS_ONE"
+msgstr "{0} card"
+
+msgid "HUD_PICK_CARDS_OTHER"
+msgstr "{0} cards"
+
+msgid "HUD_PICK_SELECT_MORE"
+msgstr "Select {0} more"
+
+msgid "HUD_PICK_DISCARD_NOTHING"
+msgstr "Discard nothing"
+
+msgid "HUD_PICK_DISCARD_N_ONE"
+msgstr "Discard {0} card"
+
+msgid "HUD_PICK_DISCARD_N_OTHER"
+msgstr "Discard {0} cards"
+
+# ---- Discard prompt ----
+
+msgid "HUD_DISCARD_SELECT_N_ONE"
+msgstr "Select {0} card to discard"
+
+msgid "HUD_DISCARD_SELECT_N_OTHER"
+msgstr "Select {0} cards to discard"
+
+msgid "HUD_DISCARD_SELECT_OPTIONAL"
+msgstr "Select card(s) to discard (or skip)"
+
+# ---- Factions ----
+
+msgid "FACTION_GERMANY"
+msgstr "Germany"
+
+msgid "FACTION_UNITED_KINGDOM"
+msgstr "United Kingdom"
+
+msgid "FACTION_JAPAN"
+msgstr "Japan"
+
+msgid "FACTION_SOVIET"
+msgstr "Soviet Union"
+
+msgid "FACTION_ITALY"
+msgstr "Italy"
+
+msgid "FACTION_UNITED_STATES"
+msgstr "United States"
+
+msgid "FACTION_FRANCE"
+msgstr "France"
+
+msgid "FACTION_CHINA"
+msgstr "China"
+
+# ---- Faction units and piles (one key per combination: Dutch adjectives inflect) ----
+
+msgid "FACTION_GERMANY_ARMY"
+msgstr "German Army"
+
+msgid "FACTION_GERMANY_NAVY"
+msgstr "German Navy"
+
+msgid "FACTION_GERMANY_AIR_FORCE"
+msgstr "German Air Force"
+
+msgid "FACTION_GERMANY_DISCARD_PILE"
+msgstr "German Discard Pile"
+
+msgid "FACTION_GERMANY_STATUS_CARDS"
+msgstr "German Status Cards"
+
+msgid "FACTION_GERMANY_RESPONSE_CARDS"
+msgstr "German Response Cards"
+
+msgid "FACTION_UNITED_KINGDOM_ARMY"
+msgstr "United Kingdom Army"
+
+msgid "FACTION_UNITED_KINGDOM_NAVY"
+msgstr "United Kingdom Navy"
+
+msgid "FACTION_UNITED_KINGDOM_AIR_FORCE"
+msgstr "United Kingdom Air Force"
+
+msgid "FACTION_UNITED_KINGDOM_DISCARD_PILE"
+msgstr "United Kingdom Discard Pile"
+
+msgid "FACTION_UNITED_KINGDOM_STATUS_CARDS"
+msgstr "United Kingdom Status Cards"
+
+msgid "FACTION_UNITED_KINGDOM_RESPONSE_CARDS"
+msgstr "United Kingdom Response Cards"
+
+msgid "FACTION_JAPAN_ARMY"
+msgstr "Japanese Army"
+
+msgid "FACTION_JAPAN_NAVY"
+msgstr "Japanese Navy"
+
+msgid "FACTION_JAPAN_AIR_FORCE"
+msgstr "Japanese Air Force"
+
+msgid "FACTION_JAPAN_DISCARD_PILE"
+msgstr "Japanese Discard Pile"
+
+msgid "FACTION_JAPAN_STATUS_CARDS"
+msgstr "Japanese Status Cards"
+
+msgid "FACTION_JAPAN_RESPONSE_CARDS"
+msgstr "Japanese Response Cards"
+
+msgid "FACTION_SOVIET_ARMY"
+msgstr "Soviet Army"
+
+msgid "FACTION_SOVIET_NAVY"
+msgstr "Soviet Navy"
+
+msgid "FACTION_SOVIET_AIR_FORCE"
+msgstr "Soviet Air Force"
+
+msgid "FACTION_SOVIET_DISCARD_PILE"
+msgstr "Soviet Discard Pile"
+
+msgid "FACTION_SOVIET_STATUS_CARDS"
+msgstr "Soviet Status Cards"
+
+msgid "FACTION_SOVIET_RESPONSE_CARDS"
+msgstr "Soviet Response Cards"
+
+msgid "FACTION_ITALY_ARMY"
+msgstr "Italian Army"
+
+msgid "FACTION_ITALY_NAVY"
+msgstr "Italian Navy"
+
+msgid "FACTION_ITALY_AIR_FORCE"
+msgstr "Italian Air Force"
+
+msgid "FACTION_ITALY_DISCARD_PILE"
+msgstr "Italian Discard Pile"
+
+msgid "FACTION_ITALY_STATUS_CARDS"
+msgstr "Italian Status Cards"
+
+msgid "FACTION_ITALY_RESPONSE_CARDS"
+msgstr "Italian Response Cards"
+
+msgid "FACTION_UNITED_STATES_ARMY"
+msgstr "United States Army"
+
+msgid "FACTION_UNITED_STATES_NAVY"
+msgstr "United States Navy"
+
+msgid "FACTION_UNITED_STATES_AIR_FORCE"
+msgstr "United States Air Force"
+
+msgid "FACTION_UNITED_STATES_DISCARD_PILE"
+msgstr "United States Discard Pile"
+
+msgid "FACTION_UNITED_STATES_STATUS_CARDS"
+msgstr "United States Status Cards"
+
+msgid "FACTION_UNITED_STATES_RESPONSE_CARDS"
+msgstr "United States Response Cards"
+
+msgid "FACTION_FRANCE_ARMY"
+msgstr "French Army"
+
+msgid "FACTION_FRANCE_NAVY"
+msgstr "French Navy"
+
+msgid "FACTION_FRANCE_AIR_FORCE"
+msgstr "French Air Force"
+
+msgid "FACTION_FRANCE_DISCARD_PILE"
+msgstr "French Discard Pile"
+
+msgid "FACTION_FRANCE_STATUS_CARDS"
+msgstr "French Status Cards"
+
+msgid "FACTION_FRANCE_RESPONSE_CARDS"
+msgstr "French Response Cards"
+
+msgid "FACTION_CHINA_ARMY"
+msgstr "Chinese Army"
+
+msgid "FACTION_CHINA_NAVY"
+msgstr "Chinese Navy"
+
+msgid "FACTION_CHINA_AIR_FORCE"
+msgstr "Chinese Air Force"
+
+msgid "FACTION_CHINA_DISCARD_PILE"
+msgstr "Chinese Discard Pile"
+
+msgid "FACTION_CHINA_STATUS_CARDS"
+msgstr "Chinese Status Cards"
+
+msgid "FACTION_CHINA_RESPONSE_CARDS"
+msgstr "Chinese Response Cards"
+
+# ---- Teams ----
+
+msgid "TEAM_AXIS"
+msgstr "Axis"
+
+msgid "TEAM_ALLIES"
+msgstr "Allies"
+
+# ---- Countries ----
+
+msgid "COUNTRY_AFRICA"
+msgstr "Africa"
+
+msgid "COUNTRY_AUSTRALIA"
+msgstr "Australia"
+
+msgid "COUNTRY_BALKANS"
+msgstr "Balkans"
+
+msgid "COUNTRY_BALTIC_SEA"
+msgstr "Baltic Sea"
+
+msgid "COUNTRY_BAY_OF_BENGAL"
+msgstr "Bay of Bengal"
+
+msgid "COUNTRY_BLACK_SEA"
+msgstr "Black Sea"
+
+msgid "COUNTRY_CANADA"
+msgstr "Canada"
+
+msgid "COUNTRY_CASPIAN_SEA"
+msgstr "Caspian Sea"
+
+msgid "COUNTRY_CENTRAL_PACIFIC"
+msgstr "Central Pacific"
+
+msgid "COUNTRY_CHINA"
+msgstr "China"
+
+msgid "COUNTRY_EASTERN_EUROPE"
+msgstr "Eastern Europe"
+
+msgid "COUNTRY_EAST_PACIFIC"
+msgstr "East Pacific"
+
+msgid "COUNTRY_GERMANY"
+msgstr "Germany"
+
+msgid "COUNTRY_HAWAII"
+msgstr "Hawaii"
+
+msgid "COUNTRY_ICELAND"
+msgstr "Iceland"
+
+msgid "COUNTRY_INDIA"
+msgstr "India"
+
+msgid "COUNTRY_INDIAN_OCEAN"
+msgstr "Indian Ocean"
+
+msgid "COUNTRY_INDONESIA"
+msgstr "Indonesia"
+
+msgid "COUNTRY_ITALY"
+msgstr "Italy"
+
+msgid "COUNTRY_IWO_JIMA"
+msgstr "Iwo Jima"
+
+msgid "COUNTRY_JAPAN"
+msgstr "Japan"
+
+msgid "COUNTRY_KAZAKHSTAN"
+msgstr "Kazakhstan"
+
+msgid "COUNTRY_LATIN_AMERICA"
+msgstr "Latin America"
+
+msgid "COUNTRY_MADAGASCAR"
+msgstr "Madagascar"
+
+msgid "COUNTRY_MEDITERRANEAN_SEA"
+msgstr "Mediterranean Sea"
+
+msgid "COUNTRY_MIDDLE_EAST"
+msgstr "Middle East"
+
+msgid "COUNTRY_MONGOLIA"
+msgstr "Mongolia"
+
+msgid "COUNTRY_MOSCOW"
+msgstr "Moscow"
+
+msgid "COUNTRY_NEW_GUINEA"
+msgstr "New Guinea"
+
+msgid "COUNTRY_NEW_ZEALAND"
+msgstr "New Zealand"
+
+msgid "COUNTRY_NORTH_AFRICA"
+msgstr "North Africa"
+
+msgid "COUNTRY_NORTH_ATLANTIC"
+msgstr "North Atlantic"
+
+msgid "COUNTRY_NORTH_PACIFIC"
+msgstr "North Pacific"
+
+msgid "COUNTRY_NORTH_SEA"
+msgstr "North Sea"
+
+msgid "COUNTRY_PACIFIC_NORTH_WEST"
+msgstr "Pacific Northwest"
+
+msgid "COUNTRY_PHILIPPINES"
+msgstr "Philippines"
+
+msgid "COUNTRY_RUSSIA"
+msgstr "Russia"
+
+msgid "COUNTRY_SCANDINAVIA"
+msgstr "Scandinavia"
+
+msgid "COUNTRY_SEA_OF_JAPAN"
+msgstr "Sea of Japan"
+
+msgid "COUNTRY_SIBERIA"
+msgstr "Siberia"
+
+msgid "COUNTRY_SOUTH_ATLANTIC"
+msgstr "South Atlantic"
+
+msgid "COUNTRY_SOUTH_CHINA_SEA"
+msgstr "South China Sea"
+
+msgid "COUNTRY_SOUTH_EAST_ASIA"
+msgstr "Southeast Asia"
+
+msgid "COUNTRY_SOUTH_EAST_PACIFIC"
+msgstr "Southeast Pacific"
+
+msgid "COUNTRY_SOUTHERN_OCEAN"
+msgstr "Southern Ocean"
+
+msgid "COUNTRY_SOUTH_PACIFIC"
+msgstr "South Pacific"
+
+msgid "COUNTRY_SZECHUAN"
+msgstr "Szechuan"
+
+msgid "COUNTRY_UKRAINE"
+msgstr "Ukraine"
+
+msgid "COUNTRY_UNITED_KINGDOM"
+msgstr "United Kingdom"
+
+msgid "COUNTRY_US_EAST"
+msgstr "US East"
+
+msgid "COUNTRY_US_WEST"
+msgstr "US West"
+
+msgid "COUNTRY_VLADIVOSTOK"
+msgstr "Vladivostok"
+
+msgid "COUNTRY_WESTERN_EUROPE"
+msgstr "Western Europe"
+
+# ---- Units ----
+
+msgid "UNIT_ARMY"
+msgstr "Army"
+
+msgid "UNIT_ARMY_PLURAL"
+msgstr "Armies"
+
+msgid "UNIT_NAVY"
+msgstr "Navy"
+
+msgid "UNIT_NAVY_PLURAL"
+msgstr "Navies"
+
+msgid "UNIT_AIR_FORCE"
+msgstr "Air Force"
+
+msgid "UNIT_AIR_FORCE_PLURAL"
+msgstr "Air Forces"
+
+# ---- Card types ----
+
+msgid "CARDTYPE_BUILD_ARMY"
+msgstr "Build Army"
+
+msgid "CARDTYPE_BUILD_NAVY"
+msgstr "Build Navy"
+
+msgid "CARDTYPE_LAND_BATTLE"
+msgstr "Land Battle"
+
+msgid "CARDTYPE_SEA_BATTLE"
+msgstr "Sea Battle"
+
+msgid "CARDTYPE_EVENT"
+msgstr "Event"
+
+msgid "CARDTYPE_STATUS"
+msgstr "Status"
+
+msgid "CARDTYPE_RESPONSE"
+msgstr "Response"
+
+msgid "CARDTYPE_ECONOMIC_WARFARE"
+msgstr "Economic Warfare"
+
+msgid "CARDTYPE_AIR_POWER"
+msgstr "Air Power"
+
+msgid "CARDTYPE_BOLSTER"
+msgstr "Bolster"
+
+# ---- Turn steps ----
+
+msgid "TURNSTEP_PLAY_CARD_NAME"
+msgstr "Play"
+
+msgid "TURNSTEP_PLAY_CARD_RULE"
+msgstr "Play or discard one card from your hand."
+
+msgid "TURNSTEP_SUPPLY_NAME"
+msgstr "Supply"
+
+msgid "TURNSTEP_SUPPLY_RULE"
+msgstr "Remove your unsupplied pieces from the board."
+
+msgid "TURNSTEP_VICTORY_POINT_NAME"
+msgstr "Victory"
+
+msgid "TURNSTEP_VICTORY_POINT_RULE"
+msgstr "Collect Victory Points."
+
+msgid "TURNSTEP_DISCARD_NAME"
+msgstr "Discard"
+
+msgid "TURNSTEP_DISCARD_RULE"
+msgstr "Discard as many cards as you want from your hand."
+
+msgid "TURNSTEP_DRAW_NAME"
+msgstr "Draw"
+
+msgid "TURNSTEP_DRAW_RULE"
+msgstr "Draw until your hand has seven cards."
+
+msgid "TURNSTEP_AIR_NAME"
+msgstr "Air"
+
+msgid "TURNSTEP_AIR_RULE"
+msgstr "Deploy or marshal an Air Force, or gain air superiority."
+
+# ---- In-game: faction labels ----
+
+msgid "HUD_RESERVE_ARMIES"
+msgstr "{0}: armies in reserve"
+
+msgid "HUD_RESERVE_NAVIES"
+msgstr "{0}: navies in reserve"
+
+msgid "HUD_RESERVE_AIR_FORCES"
+msgstr "{0}: air forces in reserve"
+
+msgid "HUD_SCORE_FACTION_HEADER"
+msgstr "[font_size=22][color=#d9ad5c]{0}[/color] — {1} VP[/font_size]"
+
+msgid "HUD_PLAYERINFO_PLAYING"
+msgstr "Playing: {0}"
+
+msgid "HUD_MINIMENU_SHOW_HAND"
+msgstr "Show the {0} hand"
+
+# ---- Card texts: base game ----
+
+msgid "CARD_EventMilitaryDictatorshipsInTheBalkans_TEXT"
+msgstr "Recruit an Italian Army in the Balkans: then eliminate an Allied Army in Ukraine."
+
+msgid "CARD_StatusDiveBombers_TEXT"
+msgstr "Use once per turn when you battle a land space. Discard the top 1 card of your draw deck to battle in the same or adjacent land space to the one battled."
+
+msgid "CARD_StatusWolfPacks_TEXT"
+msgstr "German Economic Warfare cards containing the word \"Submarines\" discard 2 extra Allied cards (in total); 3 if a German Army occupies Scandinavia."
+
+msgid "CARD_StatusBlitzkrieg_TEXT"
+msgstr "Use once per turn when you battle a land space. Discard the top 1 card of your draw deck to build an Army in the space battled."
+
+msgid "CARD_StatusBiasForAction_TEXT"
+msgstr "Use once per turn when you build an Army. Discard the top 1 card of your draw deck to battle a land space adjacent to the Army just built."
+
+msgid "CARD_StatusSuperiorPlanning_TEXT"
+msgstr "Use once per turn at the beginning of your turn. Examine the top 4 cards of your draw deck and put them back in the order of your choice."
+
+msgid "CARD_StatusAbundantResources_TEXT"
+msgstr "During your Victory step, gain +1 Victory Point for each German Army in Ukraine, Kazakhstan, or Russia."
+
+msgid "CARD_StatusSyntheticFuel_TEXT"
+msgstr "Use once per turn when you build an Army. Discard the top 2 cards of your draw deck to build an Army adjacent to the Army just built."
+
+msgid "CARD_EWSubmarinesRaidMurmanskConvoy_TEXT"
+msgstr "For each German Army or Navy in or adjacent to Scandinavia: gain +1 Victory Point and the Soviet Union must discard the top 2 cards of its draw deck."
+
+msgid "CARD_StatusAtlanticWall_TEXT"
+msgstr "Use once per turn when an Axis Army is battled in Western Europe. The country initiating the battle must discard the top 3 cards of its draw deck."
+
+msgid "CARD_StatusVolksturm_TEXT"
+msgstr "Use once per turn, at the beginning of your turn. Discard the top 1 card of your draw deck to recruit an Army in Germany. (This is in addition to your Play step.)"
+
+msgid "CARD_EWSubmarinesoftheMonsoonGroup_TEXT"
+msgstr "The Allied country of your choice must discard the top 2 cards of its draw deck. Gain +2 Victory Points."
+
+msgid "CARD_EventBroadFront_TEXT"
+msgstr "Conduct up to 3 battles, each in a space that was occupied by a Soviet Army adjacent to a German Army at the beginning of the turn."
+
+msgid "CARD_EventGunsAndButter_TEXT"
+msgstr "This card can be used to: build an Army; build a Navy; battle a land space; or battle a sea space."
+
+msgid "CARD_EWSubmarinesEnforceBlockade_TEXT"
+msgstr "For each German Army adjacent to the North Sea, gain +1 Victory Point and the United Kingdom must discard the top 2 cards of its draw deck."
+
+msgid "CARD_StatusSwedishIronOre_TEXT"
+msgstr "During your Victory step, gain +1 Victory Point if a German Navy is in the Baltic Sea; then gain +1 Victory Point if a German Army is in Scandinavia."
+
+msgid "CARD_EWSubmarinesLeadtheBattleoftheAtlantic_TEXT"
+msgstr "For each German Navy on the board, gain +1 Victory Point and the United Kingdom must discard the top 2 cards of its draw deck."
+
+msgid "CARD_EWVWeapons_TEXT"
+msgstr "If a German Army is in Western Europe, gain +3 Victory Points and the United Kingdom must discard the top 1 card of its draw deck."
+
+msgid "CARD_StatusConscription_TEXT"
+msgstr "During your Play step, instead of playing a card from hand, discard the top 2 cards of your draw deck to build an Army."
+
+msgid "CARD_EventPlunder_Germany_TEXT"
+msgstr "Gain +1 Victory Point for each German Army or Navy outside Germany."
+
+msgid "CARD_EventForcedConscription_TEXT"
+msgstr "Recruit 1 or 2 Armies in or adjacent to Germany."
+
+msgid "CARD_StatusJetFighters_TEXT"
+msgstr "When you are the target of an Economic Warfare card, reduce the number of cards you must discard by 3 (minimum 0)."
+
+msgid "CARD_EWSubmarinesPreyonUnprotectedShipping_TEXT"
+msgstr "The United Kingdom must discard the top 2 cards of its draw deck; and 3 more if there is no Allied Navy in the North Sea. Gain +1 Victory Point."
+
+msgid "CARD_EventTheAutobahn_TEXT"
+msgstr "One at a time, once per Army, you may eliminate each German Army on the board and then build that Army."
+
+msgid "CARD_StatusMackenzieKingDraftstheNationalResourcesMobilizationAct_TEXT"
+msgstr "During your Victory step, gain +1 Victory Point if a United Kingdom Navy is in the North Atlantic; then gain +1 Victory Point if a United Kingdom Army is in Canada."
+
+msgid "CARD_StatusAustraliaFormstheDirectorateofManpower_TEXT"
+msgstr "Whenever you may build an Army, you may instead recruit that Army in Australia."
+
+msgid "CARD_StatusLordLinlithgowDeclaresIndiatoBeatWar_TEXT"
+msgstr "Whenever you may build an Army, you may instead recruit that Army in India."
+
+msgid "CARD_EWBomberCommand_TEXT"
+msgstr "Your choice of Germany or Italy must discard the top 4 cards of its draw deck."
+
+msgid "CARD_EventSingaporeFortified_TEXT"
+msgstr "Recruit an Army in Southeast Asia and then a Navy in the South China Sea."
+
+msgid "CARD_EWMaltaSubmarines_TEXT"
+msgstr "Germany and Italy each must choose to either discard the top 2 cards of its draw deck or eliminate a Navy in the Mediterranean Sea."
+
+msgid "CARD_EventKingPeterEnthronedinYugoslavia_TEXT"
+msgstr "Eliminate an Axis Army in the Balkans; then recruit an Army in the Balkans."
+
+msgid "CARD_StatusResistance_TEXT"
+msgstr "During your Play step, instead of playing a card from hand, discard 2 cards from your hand to battle in Western Europe or Italy."
+
+msgid "CARD_ResponseASWTactics_TEXT"
+msgstr "Use immediately after an Axis player plays an Economic Warfare card. Ignore the game text of that Economic Warfare card."
+
+msgid "CARD_ResponseDefensivePosture_TEXT"
+msgstr "Use when your supplied Army is about to be removed. Do not remove that Army this turn."
+
+msgid "CARD_ResponseDestroyers_TEXT"
+msgstr "Use when a supplied United States or United Kingdom Navy is about to be removed. Do not remove that Navy this turn."
+
+msgid "CARD_EventIncreasedCommonwealthSupport_TEXT"
+msgstr "Recruit a United Kingdom Army in India, Australia, or Canada."
+
+msgid "CARD_ResponseEnigmaCodeCracked_TEXT"
+msgstr "Use immediately after Germany uses a Status card's game text. Discard the Status card just after is has been used."
+
+msgid "CARD_StatusTheRoyalNavy_TEXT"
+msgstr "Use once per turn when you battle a sea space. Discard 2 cards from your hand to battle the same or a different sea space."
+
+msgid "CARD_ResponseLoyaltotheCrown_TEXT"
+msgstr "Use immediately after an Axis Army is built in India, Australia, or Canada. Eliminate the Army just built."
+
+msgid "CARD_ResponseRationing_TEXT"
+msgstr "Use during your Play step after playing a card. Instead of placing that card in your discard pile, shuffle it into your draw deck."
+
+msgid "CARD_EventGeneralSmutsStrengthensTiestoUK_TEXT"
+msgstr "Recruit an Army in Africa and a Navy in the Southern Ocean or the Bay of Bengal."
+
+msgid "CARD_ResponseRAF_TEXT"
+msgstr "Use when your piece in or adjacent to the United Kingdom is about to be removed. Do not remove that piece this turn."
+
+msgid "CARD_EWSubmarinesSupportPacificIslands_TEXT"
+msgstr "For each Japanese Navy in or adjacent to the East Pacific, gain +2 Victory Points and the United States must discard the top 2 cards of its draw deck."
+
+msgid "CARD_ResponseChinaOffensive_TEXT"
+msgstr "Use when you battle in China or an adjacent land space. Build an Army in the space battled: then battle in China or an adjacent land space."
+
+msgid "CARD_ResponseDestroyerTransport_TEXT"
+msgstr "Use when you battle a sea space. Build 1 or 2 Armies adjacent to the space just battled."
+
+msgid "CARD_EWIndianOceanPatrols_TEXT"
+msgstr "For each Japanese Navy in or adjacent to the Bay of Bengal, gain +2 Victory Points and the United Kingdom must discard the top 2 cards of its draw deck."
+
+msgid "CARD_ResponseTruk_TEXT"
+msgstr "Use anytime during your turn. All Japanese pieces in or adjacent to the Central Pacific are in supply for the rest of this turn."
+
+msgid "CARD_StatusImperialDesigns_TEXT"
+msgstr "During your Victory step, gain +1 Victory Point if a Japanese Army is in Iwo Jima or the Philippines. (Only +1 Victory Point can be earned.)"
+
+msgid "CARD_ResponseKwantungArmy_TEXT"
+msgstr "Use when a supplied Japanese Army is about to be removed from China, Szechuan, Mongolia, or Vladivostok. Do not remove that Army this turn."
+
+msgid "CARD_StatusUnimpededMerchantShipping_TEXT"
+msgstr "During your Victory step, gain +1 Victory Point if the Allies do not have an Army in Hawaii."
+
+msgid "CARD_ResponseBanzaiCharge_TEXT"
+msgstr "Use when you battle a land space. Battle in the same or an adjacent land space to the one just battled."
+
+msgid "CARD_StatusForwardBases_TEXT"
+msgstr "During your Victory step, gain +2 Victory Points if a Japanese Army is in Hawaii, Pacific Northwest, or New Zealand. (Only +2 Victory Point can be earned.)"
+
+msgid "CARD_ResponseKamikaze_TEXT"
+msgstr "Use immediately after an Allied Navy is built adjacent to a Japanese piece. Eliminate the Navy just built."
+
+msgid "CARD_StatusGreaterEastAsiaCoProsperitySphere_TEXT"
+msgstr "During your Victory step, gain +1 Victory Point for each Japanese Army in Indonesia, New Guinea, or Southeast Asia."
+
+msgid "CARD_ResponseFallOfSingapore_TEXT"
+msgstr "Use when you battle in Southeast Asia. Battle the South China Sea; then recruit an Army in Southeast Asia."
+
+msgid "CARD_ResponseSurpriseAttack_TEXT"
+msgstr "Use when you battle a sea space. Battle a sea space; then battle a land space."
+
+msgid "CARD_ResponseMobileForce_TEXT"
+msgstr "Use at the beginning of your turn. Recruit a Navy in or adjacent to the North Pacific."
+
+msgid "CARD_ResponseBattleshipRepair_TEXT"
+msgstr "Use when your supplied Navy is about to be removed. Do not remove that Navy this turn."
+
+msgid "CARD_ResponseSpecialNavalLandingForces_TEXT"
+msgstr "Use when you build a Navy. Build two Armies adjacent to the space where you built the Navy."
+
+msgid "CARD_EventMaoTsetung_TEXT"
+msgstr "Eliminate an Axis Army in China or Szechuan."
+
+msgid "CARD_EventTitosPartisans_TEXT"
+msgstr "Eliminate an Axis Army in the Balkans; Then recruit a Soviet or United Kingdom Army in the Balkans."
+
+msgid "CARD_EventGeneralWinter_TEXT"
+msgstr "Eliminate 1 or 2 Axis Armies in or adjacent to Moscow."
+
+msgid "CARD_EventGermanSovietTreatyofFriendshipCooperationandDemarcation_TEXT"
+msgstr "Recruit an Army in Russia and an Army in Eastern Europe."
+
+msgid "CARD_EventTransSiberianRailroad_TEXT"
+msgstr "One at a time, once per Army, you may eliminate each SovietArmy on the board and then build that Army."
+
+msgid "CARD_ResponseDefenseoftheMotherland_TEXT"
+msgstr "Use at the beginning of your turn. Recruit an Army in or adjacent to Moscow; then eliminate an Axis Army in Moscow."
+
+msgid "CARD_ResponseStalingrad_TEXT"
+msgstr "Use when your Army in Ukraine is about to be removed. Do not remove that Army this turn."
+
+msgid "CARD_ResponseLeningrad_TEXT"
+msgstr "Use when your Army in Russia is about to be removed. Do not remove that Army this turn."
+
+msgid "CARD_ResponseRasputitsa_TEXT"
+msgstr "Use immediately after an Axis Army is built in or adjacent to Moscow. Eliminate the Army just built."
+
+msgid "CARD_ResponseMoscow_TEXT"
+msgstr "Use when your Army in Moscow is about to be removed. Do not remove that Army this turn."
+
+msgid "CARD_StatusShverniksEvacuationCouncil_TEXT"
+msgstr "Soviet Armies are never out of supply. Armies must still be built adjacent to another supplied piece, or in your Home space."
+
+msgid "CARD_StatusFrontalAssault_TEXT"
+msgstr "Use once per turn when you battle a land space. Discard 2 cards from your hand to battle in the same or adjacent land space to the one battled."
+
+msgid "CARD_StatusWomenConscripts_TEXT"
+msgstr "Use when you play a Build Army card for your Play step. Place that Build Army card on the top of your draw deck instead of discarding it."
+
+msgid "CARD_StatusStavkaFormsArtilleryCorps_TEXT"
+msgstr "Use once per turn when you battle a land space. Discard a card from hand to battle the same space."
+
+msgid "CARD_StatusGuards_TEXT"
+msgstr "During your Play step, instead of playing a card from hand, discard 2 cards from your hand to play a Build Army card from your discard pile."
+
+msgid "CARD_StatusScorchedEarth_TEXT"
+msgstr "Ukraine is not a Supply space for the Axis."
+
+msgid "CARD_EventPlunder_Italy_TEXT"
+msgstr "Gain +1 Victory Point for each Italian Army or Navy outside Italy."
+
+msgid "CARD_EventItalyAttacksCommunists_TEXT"
+msgstr "Build an Army in Ukraine and an Army in Russia."
+
+msgid "CARD_EWDecimaFlottigliaMASFrogmen_TEXT"
+msgstr "The United Kingdom must discard the top 1 card of its draw deck; and 1 more if there is no Allied Navy in the Mediterranean Sea. Gain +1 Victory Point."
+
+msgid "CARD_EventGermanAidinGreece_TEXT"
+msgstr "Eliminate an Allied Army in the Balkans; then recruit a German Army in the Balkans."
+
+msgid "CARD_StatusImperoItaliano_TEXT"
+msgstr "During your Victory step, gain +1 Victory Point for each Axis Army in North Africa, Africa, or Middle East."
+
+msgid "CARD_StatusAntiCommunistSentiment_TEXT"
+msgstr "During your Victory step, gain +1 Victory Point for each Italian Army in Russia or Ukraine."
+
+msgid "CARD_StatusBravado_TEXT"
+msgstr "During your Play step, instead of playing a card from hand, discard the top 2 cards of your draw deck to battle a land space."
+
+msgid "CARD_StatusBalkanResources_TEXT"
+msgstr "During your Victory step, gain +1 Victory Point if an Italian Army is in the Balkans."
+
+msgid "CARD_EventDivisionAzul_TEXT"
+msgstr "Discard a random Soviet Response card from the table. You may not inspect the Response card discarded."
+
+msgid "CARD_ResponseGermanReinforcementsCounterattack_TEXT"
+msgstr "Use immediately after a supplied Italian Army is removed. Recruit a German Army in that space."
+
+msgid "CARD_ResponseSkilledPilots_TEXT"
+msgstr "When you are the target of an Economic Warfare card, reduce the number of cards you must discard by 5 (minimum 0)."
+
+msgid "CARD_ResponseRomanianReinforcements_TEXT"
+msgstr "Use immediately after a supplied German Army is removed. Recruit an Italian Army in that space."
+
+msgid "CARD_EventAfrikaKorps_TEXT"
+msgstr "Recruit a German Army in North Africa and then a German Navy in the Mediterranean Sea."
+
+msgid "CARD_EWRegiaMarinaClosesShippingLanes_TEXT"
+msgstr "For each Italian Navy on the board, gain +1 Victory Point and the United Kingdom must discard the top 1 card of its draw deck."
+
+msgid "CARD_ResponseMonteCassino_TEXT"
+msgstr "Use when an Axis Army in Italy is about to be removed. Do not remove that Army this turn."
+
+msgid "CARD_EventItalianEastAfrica_TEXT"
+msgstr "Build an Army in North Africa and then a Navy in the Bay of Bengal."
+
+msgid "CARD_StatusMareNostrum_TEXT"
+msgstr "During your Victory step, gain +1 Victory Point for each Italian Navy on the board."
+
+msgid "CARD_StatusAmphibiousLandings_TEXT"
+msgstr "Use once per turn when you battle a land space. If the space battled is adjacent to a supplied United States Navy, discard the top 1 card of your draw deck to build an Army in the space battled."
+
+msgid "CARD_StatusFlyingFortresses_TEXT"
+msgstr "Use when you play an Economic Warfare card. Add 2 to the number of cards the Axis country must discard."
+
+msgid "CARD_EventOperationMagic_TEXT"
+msgstr "Discard a random Japanese Response card from the table. You may not inspect the Response card discarded."
+
+msgid "CARD_EventGuadalcanal_TEXT"
+msgstr "Recruit an Army in New Zealand; then build a Navy adjacent to New Zealand."
+
+msgid "CARD_EWB29Superfortress_TEXT"
+msgstr "If a United States Army is within 3 spaces of Germany, Germany must discard the top 5 cards of its draw deck."
+
+msgid "CARD_EventLendLease_TEXT"
+msgstr "Your choice of the United Kingdom or the Soviet Union may play a card and then draw a card."
+
+msgid "CARD_EWB26Marauder_TEXT"
+msgstr "If a United States Army is within 3 spaces of an Axis Home space, that country must discard the top 4 cards of its draw deck."
+
+msgid "CARD_StatusRadar_TEXT"
+msgstr "Use once per turn, when your supplied Navy is battled. Discard the top 2 cards of your draw deck and do not remove that Navy."
+
+msgid "CARD_StatusRosietheRiveter_TEXT"
+msgstr "Use once per turn at the beginning of your Discard step. Take 1 or 2 cards from your hand and place them on the bottom of your draw deck."
+
+msgid "CARD_EventFlexibleResources_TEXT"
+msgstr "Play a card of your choice from your discard pile."
+
+msgid "CARD_StatusAircraftCarriers_TEXT"
+msgstr "Use once per turn when you battle a sea space. Discard the top 1 card of your draw deck to build a Navy in the space battled."
+
+msgid "CARD_StatusSuperiorShipyards_TEXT"
+msgstr "Use once per turn when you build a Navy. Discard the top 1 card of your draw deck to build an additional Navy."
+
+msgid "CARD_StatusWartimeProduction_TEXT"
+msgstr "Use once per turn when you build an Army. Discard the top 1 card of your draw deck to build an additional Army."
+
+msgid "CARD_EventTheaterShift_TEXT"
+msgstr "One at a time, once per piece, you may eliminate each United States Army and Navy on the board and then build that piece."
+
+msgid "CARD_EWFirestormBombing_TEXT"
+msgstr "If a United States Army or Navy is adjacent to an Axis Home space, that country must discard the top 7 cards of its draw deck."
+
+msgid "CARD_EventMurmanskConvoy_TEXT"
+msgstr "Recruit a Soviet Army in Russia; then the Soviet Union may build an Army."
+
+msgid "CARD_EventArsenalofDemocracy_TEXT"
+msgstr "The United Kingdom may build an Army and a Navy in the order of its choice."
+
+msgid "CARD_EWSBDDauntless_TEXT"
+msgstr "If a United States Navy is within 2 spaces of Japan, Japan must discard the top 4 cards of its draw deck."
+
+msgid "CARD_EventFleetDeployedtoPearlHarbor_TEXT"
+msgstr "Recruit an Army in Hawaii; then build a Navy adjacent to Hawaii."
+
+msgid "CARD_EWB24Liberator_TEXT"
+msgstr "If a United States Army is within 2 spaces of Italy, Italy must discard the top 4 cards of its draw deck."
+
+msgid "CARD_EventPattonAdvances_TEXT"
+msgstr "Build an Army in Western Europe: then battle in Germany or Italy."
+
+msgid "CARD_EventFreeFrenchAllies_TEXT"
+msgstr "The United Kingdom may recruit an Army in Western Europe, North Africa, or Africa."
+
+msgid "CARD_StatusAmericanVolunteerGroupExpands_TEXT"
+msgstr "Allied Armies in Szechuan are always in supply. During your Play step, instead of playing a card from hand, discard the top 2 cards of your draw deck to recruit an Army in Szechuan."
+
+msgid "CARD_EventVasilevskyTakesCommandInTheFarEast_TEXT"
+msgstr "Recruit an Army in Vladivostok; then battle in China."
+
+msgid "CARD_StatusFreeFrance_TEXT"
+msgstr "During your Play step, instead of playing a card from hand, discard the top 2 cards of your draw deck to build an Army in Western Europe."
+
+msgid "CARD_EventLedoAndBurmaRoads_TEXT"
+msgstr "Build an Army in Southeast Asia; then battle in China or Szechuan."
+
+msgid "CARD_StatusOccupationOfCzechoslovakia_TEXT"
+msgstr "During your Victory step, gain +1 Victory Point if you neither battled a land space nor eliminated a unit."
+
+msgid "CARD_EventArdennesOffensive_TEXT"
+msgstr "Battle in Western Europe. Then build an Army in Western Europe."
+
+msgid "CARD_EventDutchEastIndies_TEXT"
+msgstr "Recruit an Army in Indonesia and an Army in New Guinea, and then a Navy in the South China Sea."
+
+# ---- Card texts: Total War ----
+
+msgid "CARD_BolsterNavajoCodeTalkers_TEXT"
+msgstr "Use at the beginning of your Play step. Take a Bolster card from your hand and place it face down on the table. You may use it as if it were a Response card."
+
+msgid "CARD_EWOilEmbargo_TEXT"
+msgstr "Germany, Italy, and Japan must each choose to remove a piece from the board or discard the top 2 cards of its draw deck."
+
+msgid "CARD_BolsterRangers_TEXT"
+msgstr "Use when you deploy or marshal an Air Force. Discard the top 1 card of your draw deck to eliminate an Army adjacent to that Air Force."
+
+msgid "CARD_BolsterPappyBoyington_TEXT"
+msgstr "Use at the beginning of your Victory step. Discard the top 1 card of your draw deck to deploy an Air Force in or adjacent to the Central Pacific."
+
+msgid "CARD_BolsterOurPhilosophyOfGovernment_TEXT"
+msgstr "Use at the beginning of your Draw step. Discard the top 2 cards of your draw deck to allow the United Kingdom to place a Response card from its discard pile face down on the table."
+
+msgid "CARD_StatusWarBonds_TEXT"
+msgstr "When you Reallocate Resources, you may take a card from your discard pile instead of your draw deck."
+
+msgid "CARD_BolsterFlyingTigers_TEXT"
+msgstr "Use at the beginning of your Air step. Deploy a Chinese Air Force, or a Chinese Air Force may gain air superiority."
+
+msgid "CARD_BolsterEagleSquadrons_TEXT"
+msgstr "Use at the beginning of your Air step. The United Kingdom may deploy an Air Force."
+
+msgid "CARD_StatusUSMC_TEXT"
+msgstr "Use when you build a Navy in or adjacent to a sea space with 'Pacific' in the title. Discard the top 1 card of your draw deck to battle a land space adjacent to the Navy just built."
+
+msgid "CARD_BolsterPacificBases_TEXT"
+msgstr "Use at the beginning of your Victory step. Discard the top 1 card of your draw deck to recruit an Army in a space adjacent to the Central Pacific."
+
+msgid "CARD_EventShootFirstAndArgueAfterwards_TEXT"
+msgstr "Build a Navy in a sea space with 'Pacific' in the title, then battle a sea space adjacent to the Navy just built."
+
+msgid "CARD_EventTheBrazilianExpeditionaryForce_TEXT"
+msgstr "Build an Army in Latin America and a Navy in the South Atlantic or the Southern Ocean."
+
+msgid "CARD_EventCashAndCarryReplacesNeutralityActs_TEXT"
+msgstr "Recruit any 1 available Allied Army or Navy in or adjacent to the corresponding country's Home space."
+
+msgid "CARD_EventAmericanPublicSympathizesWithChinesePeople_TEXT"
+msgstr "Build a Chinese Army."
+
+msgid "CARD_BolsterAGreatSleepingGiant_TEXT"
+msgstr "Use when you build a Navy in a space with 'Pacific' in the title. Discard the top 1 card of your draw deck to build an Army or Navy in an adjacent space."
+
+msgid "CARD_BolsterP51Mustang_TEXT"
+msgstr "Use when you play an Economic Warfare card. The country attacked must discard an additional card for each United States Air Force within 2 spaces of the opponent's Home space."
+
+msgid "CARD_StatusAntiJapaneseVolunteerArmies_TEXT"
+msgstr "Each time a Chinese Army is battled, built, or recruited, the Japanese player must discard 1 card from its hand."
+
+msgid "CARD_BolsterCarpetBombing_TEXT"
+msgstr "Use when you battle. Discard an Economic Warfare card from your hand to battle the same space again."
+
+msgid "CARD_EWDoolittlesBombers_TEXT"
+msgstr "Use if you have a supplied Navy within 3 spaces of Japan. Japan must discard the top 1 card of its draw deck. Gain 3 Victory Points."
+
+msgid "CARD_StatusArtificialHarbors_TEXT"
+msgstr "Use once per turn when you build a Navy. Discard the top 1 card of your draw deck to build an Army adjacent to the Navy just built."
+
+msgid "CARD_StatusSHAEF_TEXT"
+msgstr "France, the United States, and the United Kingdom may trace supply through each other's pieces, including the Army in the Supply space."
+
+msgid "CARD_StatusVictoryGardens_TEXT"
+msgstr "The United States only has to discard 1 card from its hand to use Reallocate Resources."
+
+msgid "CARD_EWStalemateInChina_TEXT"
+msgstr "For each Chinese Army or Air Force on the board, Japan must discard the top 2 cards of its draw deck."
+
+msgid "CARD_EventTheHundredRegimentsOffensive_TEXT"
+msgstr "Battle a land space adjacent to a supplied Chinese piece."
+
+msgid "CARD_EWUnitedStatesSubmarinesPatrolJapaneseShippingLanes_TEXT"
+msgstr "For each United States Navy within 2 spaces of Japan, Japan must discard the top 2 cards of its draw deck."
+
+msgid "CARD_BolsterAdmiralGrafSpee_TEXT"
+msgstr "Use when you build a Navy. Discard the top 1 card of your draw deck to battle the North Sea, North Atlantic, or South Atlantic."
+
+msgid "CARD_BolsterJu52sAirliftSupplies_TEXT"
+msgstr "Use at the beginning of your Play step. If you have an Air Force on the board, all German pieces are in supply for the rest of the turn."
+
+msgid "CARD_BolsterOperationWeserubung_TEXT"
+msgstr "Use at the beginning of your Victory step. Discard the top 1 card of your draw deck to recruit an Army in Scandinavia."
+
+msgid "CARD_BolsterFallschirmjager_TEXT"
+msgstr "Use at the beginning of your Play step. Discard the top 1 card of your draw deck to battle a land space adjacent to your Air Force."
+
+msgid "CARD_EventSwedenSupportsFinland_TEXT"
+msgstr "To use, Germany or the Soviet Union must have an Army in Russia. Build a Navy in the Baltic and recruit an Army in Scandinavia."
+
+msgid "CARD_Bolster128cmFlakzwilling40_TEXT"
+msgstr "Use when an Allied player gains air superiority to eliminate an Italian Air Force. The Air Force used to gain air superiority is eliminated."
+
+msgid "CARD_EWElektrobootSubmarines_TEXT"
+msgstr "The Allied country of your choice must discard the top 1 card of its draw deck. Gain +2 Victory Points."
+
+msgid "CARD_BolsterTacticalInnovations_TEXT"
+msgstr "Use at the beginning of your Play step. Discard your Status card from the table to place a Status card from your hand on the table."
+
+msgid "CARD_StatusLandkreuzers_TEXT"
+msgstr "Use every time a German Army is battled. The country initiating the battle must discard the top 2 cards of its draw deck."
+
+msgid "CARD_StatusWestwall_TEXT"
+msgstr "Use every time an Axis Army is battled in Germany. The country initiating the battle must discard the top 3 cards of its draw deck."
+
+msgid "CARD_EventSeaLion_TEXT"
+msgstr "Build a Navy in the North Sea, then battle the United Kingdom space."
+
+msgid "CARD_EventProductionInitiative_TEXT"
+msgstr "Take your choice of 1 Status card from your draw deck and play it. Then shuffle your draw deck."
+
+msgid "CARD_BolsterCloudCover_TEXT"
+msgstr "Use at the beginning of your Play step. Air Defense cannot be used this turn."
+
+msgid "CARD_EventStrategicPlanning_TEXT"
+msgstr "Take your choice of 1 or 2 cards from your draw deck and add them to your hand, then discard 1 card from your hand. Shuffle your draw deck."
+
+msgid "CARD_BolsterTheBlitz_TEXT"
+msgstr "Use when you play an Economic Warfare card. The United Kingdom must discard the top 2 cards of its draw deck for each German Air Force within 2 spaces of the United Kingdom."
+
+msgid "CARD_BolsterJu87_TEXT"
+msgstr "Use when you deploy or marshal an Air Force. Discard the top 1 card of your draw deck to battle a land space adjacent to that Air Force."
+
+msgid "CARD_EventTurkeyJoinsAxis_TEXT"
+msgstr "Build a Navy in the Black Sea, then recruit an Army in the Middle East."
+
+msgid "CARD_EWArkhangelskFalls_TEXT"
+msgstr "To use, the Axis must have Armies in both Scandinavia and Russia. The Soviet Union must discard the top 5 cards of its draw deck. Gain +1 Victory Point."
+
+msgid "CARD_EventFallWeiss_TEXT"
+msgstr "Discard the top 1 card of your draw deck to recruit an Army in Eastern Europe. Then play another card from your hand."
+
+msgid "CARD_BolsterG7eTorpedo_TEXT"
+msgstr "Use when you play an Economic Warfare card with the word \"Submarines\" in the title. Discard the top 1 card of your draw deck to battle a sea space."
+
+msgid "CARD_StatusTankDesant_TEXT"
+msgstr "Use when you build an Army. Discard both a Build Army card and a Land Battle card from your hand to battle a land space adjacent to the Army just built."
+
+msgid "CARD_BolsterAsianReserves_TEXT"
+msgstr "Use at the beginning of your Draw step. Take 2 Build Army cards from your discard pile and add them to your hand."
+
+msgid "CARD_StatusAttrition_TEXT"
+msgstr "During your Discard step, gain +1 Victory Point for each Build Army card you discard from your hand."
+
+msgid "CARD_ResponseEndlessExpanses_TEXT"
+msgstr "Use at any time. Do not remove Soviet Armies in Siberia and/or Kazakhstan this turn."
+
+msgid "CARD_EventBattlesOfKhalkhinGol_TEXT"
+msgstr "Recruit an Army in Mongolia, then battle Vladivostok or China."
+
+msgid "CARD_BolsterOperationZet_TEXT"
+msgstr "Use at the beginning of your Air step. Deploy a Chinese Air Force, or a Chinese Air Force may gain air superiority."
+
+msgid "CARD_BolsterFortressRebuilt_TEXT"
+msgstr "Use at the beginning of your Draw step. Discard a Build Army card from your hand to place a Response card from your discard pile face down on the table."
+
+msgid "CARD_BolsterZhukovDrivesWest_TEXT"
+msgstr "Use when you battle Russia, Eastern Europe, Ukraine, or the Balkans. Discard a Build Army card from your hand to build an Army in the space just battled."
+
+msgid "CARD_EventSiberianTransfer_TEXT"
+msgstr "Recruit an Army in or adjacent to Siberia."
+
+msgid "CARD_BolsterParatroops_TEXT"
+msgstr "Use when you deploy or marshal an Air Force. Discard a Build Army card from your hand to build an Army adjacent to that Air Force."
+
+msgid "CARD_StatusPeoplesLiberationArmy_TEXT"
+msgstr "Chinese Armies are always in supply. During your Play step, instead of playing a card from your hand, you may recruit a Chinese Army in Szechuan, China, or Mongolia."
+
+msgid "CARD_StatusQuantityHasAQualityAllItsOwn_TEXT"
+msgstr "Use once per turn when you build an Army. Discard a Build Army card from your hand to build an additional Army."
+
+msgid "CARD_BolsterVitebskGate_TEXT"
+msgstr "Use at the beginning of your Victory step. Discard a Build Army card and 2 other cards from your hand to eliminate an Axis Army in Moscow or Russia."
+
+msgid "CARD_EventKurilIslandsLandingOperation_TEXT"
+msgstr "Build a Navy in the Sea of Japan, then battle the Japan space."
+
+msgid "CARD_BolsterBattleOfMoscow_TEXT"
+msgstr "Use immediately after your last Army on the board is removed. Discard a Build Army card from your hand to eliminate an Axis Army in or adjacent to Moscow."
+
+msgid "CARD_ResponseHeavyTanks_TEXT"
+msgstr "Use when your Army is battled. The attacker must discard 4 cards from its hand or your Army is not removed."
+
+msgid "CARD_BolsterCavalryCorps_TEXT"
+msgstr "Use at the beginning of your Play step. Discard a Build Army card from your hand and eliminate a Soviet Army from the board. Then build an Army."
+
+msgid "CARD_StatusGovernmentEvacuatesToKuibyshev_TEXT"
+msgstr "Siberia is now the Soviet Union Home space, and a Supply space for the Soviet Union (only). Place a Home space marker on Siberia. Moscow is no longer a Supply space for any country."
+
+msgid "CARD_ResponseRetreatAndRegroup_TEXT"
+msgstr "Use when your Army in Moscow or Ukraine is removed. Recruit Armies in both Siberia and Kazakhstan."
+
+msgid "CARD_ResponseJapanArmsIndianNationalists_TEXT"
+msgstr "Use when you battle in India. Build an Army in India."
+
+msgid "CARD_ResponseMarcoPoloBridgeIncident_TEXT"
+msgstr "Use at the beginning of your Play step. Battle in China or an adjacent land space."
+
+msgid "CARD_EWFuGoBalloonBombs_TEXT"
+msgstr "Gain +1 Victory Point. Instead of discarding this card, you may discard 3 other cards from hand and return this card to your hand."
+
+msgid "CARD_ResponseSubmarinesSupportFleet_TEXT"
+msgstr "Use when you build a Navy. Sea battle 1 or 2 times adjacent to the Navy just built."
+
+msgid "CARD_ResponseSNLFParatroopers_TEXT"
+msgstr "Use when you build a Navy. Land battle 1 or 2 times adjacent to the Navy just built."
+
+msgid "CARD_StatusJapaneseMandateForTheSouthSeasIslands_TEXT"
+msgstr "During your Victory step, gain +1 Victory Point if you have a Navy in the Central Pacific."
+
+msgid "CARD_EWJapaneseFleetBlockadesVladivostok_TEXT"
+msgstr "For each Japanese Navy and Air Force in the Sea of Japan, gain +1 Victory Point and the Soviet Union must discard the top 1 card of its draw deck."
+
+msgid "CARD_ResponseKantaiKessen_TEXT"
+msgstr "Use at the beginning of your Play step. Battle a sea space."
+
+msgid "CARD_BolsterMitsubishiJ8M_TEXT"
+msgstr "Use at the beginning of your Draw step. Eliminate an Allied Air Force adjacent to your Air Force."
+
+msgid "CARD_StatusAbsoluteNationalDefenseSphere_TEXT"
+msgstr "During your Victory step, gain +1 Victory Point if you have 3 or more Navies on the board."
+
+msgid "CARD_BolsterTorai_TEXT"
+msgstr "Use when you gain air superiority in or adjacent to the Central Pacific. Discard a Response card from your hand to battle the space from which the enemy Air Force was just removed."
+
+msgid "CARD_BolsterImperialJapaneseNavy_TEXT"
+msgstr "Use when you build a Navy. Discard a Response card from your hand to build an additional Navy."
+
+msgid "CARD_BolsterNagumoCommandsTheFirstAirFleet_TEXT"
+msgstr "Use when you deploy or marshal an Air Force to a sea space. Discard a Response card from your hand to battle a space adjacent to that Air Force."
+
+msgid "CARD_ResponseImperialManchukuoArmy_TEXT"
+msgstr "Use at the beginning of your Play step. Recruit an Army in China."
+
+msgid "CARD_BolsterYamamotoAboardTheYamato_TEXT"
+msgstr "Use at the beginning of your Play step. Discard a Response card from your hand to deploy an Air Force in a space with your supplied Navy."
+
+msgid "CARD_EWBombingOfChongqing_TEXT"
+msgstr "For each Japanese Air Force in or adjacent to Szechuan, gain +1 Victory Point and the United States must discard the top 2 cards of its draw deck."
+
+msgid "CARD_BolsterThePacificEmpire_TEXT"
+msgstr "Use during your Victory step. Score +1 Victory Point for each Japanese Navy that occupies a space with \"Pacific\" in the title."
+
+msgid "CARD_BolsterIslandFortresses_TEXT"
+msgstr "Use at the beginning of your Victory step. Discard a Response card from your hand to recruit an Army in Indonesia, New Guinea, Iwo Jima, or the Philippines."
+
+msgid "CARD_StatusHokushinRon_TEXT"
+msgstr "During your Victory step, gain +1 Victory Point for each Army you have in Vladivostok and Siberia."
+
+msgid "CARD_ResponseChineseCivilWar_TEXT"
+msgstr "Use at the beginning of your Play step. Eliminate a Chinese Army."
+
+msgid "CARD_ResponseThailand_TEXT"
+msgstr "Use at the beginning of your Play step. Recruit an Army in Southeast Asia."
+
+msgid "CARD_BolsterCodeOfBushido_TEXT"
+msgstr "Use when your Army is battled. Discard a Response card from your hand and do not remove the Army due to that battle."
+
+msgid "CARD_BolsterWarsawUprising_TEXT"
+msgstr "Use at the beginning of your Victory step. Discard 2 cards from your hand to recruit an Army in Eastern Europe."
+
+msgid "CARD_ResponseFrenchPatriotsJoinAllies_TEXT"
+msgstr "Use immediately after the United States, France, or the United Kingdom battles in North Africa, Africa, Middle East, or Western Europe. Recruit a French Army in the space battled."
+
+msgid "CARD_BolsterBletchleyPark_TEXT"
+msgstr "Use when the Axis declares its intention to use a Bolster card, but before any text is resolved. Discard 1 card from hand to discard the Axis Bolster card without resolving its text."
+
+msgid "CARD_EventFranceCombattante_TEXT"
+msgstr "Build a French Army."
+
+msgid "CARD_BolsterKeepCalmandCarryOn_TEXT"
+msgstr "Use when the Axis declares its intention to use a Status card, but before any text is resolved. Discard 1 card from your hand to prevent the Axis from using that Status card this turn."
+
+msgid "CARD_StatusPolishSovereignty_TEXT"
+msgstr "United Kingdom Armies in Eastern Europe are always in supply. During your Play step, instead of playing a card from hand, you may recruit a United Kingdom Army in Eastern Europe."
+
+msgid "CARD_BolsterMaginotLine_TEXT"
+msgstr "Use at any time. Discard 4 cards from hand to prevent a French Army in Western Europe from being removed this turn."
+
+msgid "CARD_EventLesForcesNavalesFrancaisesLibres_TEXT"
+msgstr "Build a French Navy."
+
+msgid "CARD_StatusHobartsFunnies_TEXT"
+msgstr "Axis Status cards are ignored during the United Kingdom turn."
+
+msgid "CARD_EventFreeForcesoftheLowCountries_TEXT"
+msgstr "Recruit a French Army in Western Europe, or battle Western Europe if a supplied French piece is adjacent."
+
+msgid "CARD_EventRhinetDanube_TEXT"
+msgstr "Battle a land space adjacent to a supplied French piece."
+
+msgid "CARD_BolsterArmeedelAir_TEXT"
+msgstr "Use at the beginning of your Air step. Deploy a French Air Force."
+
+msgid "CARD_BolsterSpecialAirServiceRaidsAirfields_TEXT"
+msgstr "Use at the beginning of your Play step. Discard 2 cards from your hand to eliminate an Axis Air Force adjacent to your Air Force."
+
+msgid "CARD_StatusGovernmentinExile_TEXT"
+msgstr "If Western Europe is occupied by an Axis Army, the United Kingdom is France's Home space."
+
+msgid "CARD_EventLaRoyale_TEXT"
+msgstr "Build a French Navy."
+
+msgid "CARD_BolsterBritishColonialForces_TEXT"
+msgstr "Use at the beginning of your Victory step. Discard 2 cards from your hand to recruit an Army in North Africa, Middle East, Southeast Asia, or Indonesia."
+
+msgid "CARD_StatusSenegaleseTirailleurs_TEXT"
+msgstr "Allied Armies in Africa are always in supply. During your Play step, instead of playing a card from hand, you may recruit a French Army in Africa."
+
+msgid "CARD_ResponseElan_TEXT"
+msgstr "Use when a French Army is about to be removed. Do not remove that Army this turn."
+
+msgid "CARD_EventPolskiePanstwoPodziemne_TEXT"
+msgstr "Eliminate an Axis Army in Eastern Europe."
+
+msgid "CARD_EventForeignLegion_TEXT"
+msgstr "Recruit a French Army in Africa, North Africa, Madagascar, Southeast Asia, New Guinea, or the Middle East."
+
+msgid "CARD_EventArmeedeTerre_TEXT"
+msgstr "Build a French Army."
+
+msgid "CARD_StatusTurkeyOpensTheStraits_TEXT"
+msgstr "For the Axis, the Middle East is adjacent to the Balkans, and the Black Sea is adjacent to the Mediterranean Sea."
+
+msgid "CARD_EventSpain_TEXT"
+msgstr "Build an Army in Western Europe or North Africa; then build a Navy in the Mediterranean Sea or North Sea."
+
+msgid "CARD_BolsterSupermarina_TEXT"
+msgstr "Use during your Victory step. Gain +1 Victory Point per Italian Navy on the board."
+
+msgid "CARD_ResponseAlpini_TEXT"
+msgstr "Use when your Army is battled in or adjacent to Italy. Do not remove that Army."
+
+msgid "CARD_BolsterBETASOM_TEXT"
+msgstr "Use when Germany plays an Economic Warfare card with the word \"Submarines\" in its title. The Allied country targeted by the card must discard 3 additional cards from the top of its draw deck."
+
+msgid "CARD_BolsterPactOfSteel_TEXT"
+msgstr "Use at any time. Germany may discard between 0 and 5 cards from its hand, then Italy may take the same number of random cards from its discard pile and place them on top of its draw deck."
+
+msgid "CARD_ResponseOperationUnthinkable_TEXT"
+msgstr "Use immediately after the Soviet Union builds an Army. If the United Kingdom or United States has an Army adjacent to the Soviet Army just built, eliminate that Soviet Army."
+
+msgid "CARD_BolsterGoldenSquareCoup_TEXT"
+msgstr "Use at the beginning of your Victory step. Recruit an Army in the Middle East."
+
+msgid "CARD_EventRezaShahSupportsAxis_TEXT"
+msgstr "Eliminate an Allied Army in the Middle East."
+
+msgid "CARD_EWOperationPike_TEXT"
+msgstr "If the United Kingdom has an Army within 2 spaces of Ukraine, the Soviet Union must discard the top 2 cards of its draw deck. Gain +1 Victory Point."
+
+msgid "CARD_StatusSpanishTroopsSeizeGibraltar_TEXT"
+msgstr "The North Sea and Mediterranean Sea are never adjacent for the Allies, and always adjacent for the Axis."
+
+msgid "CARD_BolsterRegiaAeronautica_TEXT"
+msgstr "Use when you are the target of an Economic Warfare card. Remove your Air Force from the board instead of discarding cards."
+
+msgid "CARD_EventWafdistUprising_TEXT"
+msgstr "Eliminate an Allied Army in North Africa."
+
+msgid "CARD_EWOperationLobster_TEXT"
+msgstr "The United Kingdom must discard the top 2 cards of its draw deck."
+
+msgid "CARD_EventOperationHerkules_TEXT"
+msgstr "Recruit an Italian Navy and a German Navy in the Mediterranean Sea."
+
+msgid "CARD_EventGiulianiCappelliniAndTorelli_TEXT"
+msgstr "Germany, Italy, and Japan takes a random card from their discard pile and places it on top of their draw decks. Gain +1 Victory Point."
+
+msgid "CARD_BolsterItalyCompletesCarriers_TEXT"
+msgstr "Use at the beginning of your Play step. Discard 1 card from your hand to deploy or marshal an Air Force in a space with your Navy."
+
+msgid "CARD_StatusIrredentismoItaliano_TEXT"
+msgstr "During your Victory step, gain +1 Victory Point if you have an Army in Western Europe."
+
+msgid "CARD_BolsterSomaliland_TEXT"
+msgstr "Use at the beginning of your Victory step. Recruit an Army in Africa."
+
+msgid "CARD_EventLedoAndBurmaRoads_TotalWar_TEXT"
+msgstr "To use, the Allies must have an Army in Southeast Asia. Recruit a Chinese Army in China or Szechuan, or eliminate an Axis Army in China or Szechuan."
+
+msgid "CARD_EventDutchEastIndies_TotalWar_TEXT"
+msgstr "Recruit French Armies in both Indonesia and New Guinea, and a French Navy in the South China Sea."
+
+msgid "CARD_StatusAmericanVolunteerGroupExpands_TotalWar_TEXT"
+msgstr "Allied Armies in Szechuan are always in supply. During your Play step, instead of playing a card from hand, you may recruit a Chinese Army in Szechuan."
+
+msgid "CARD_StatusFreeFrance_TotalWar_TEXT"
+msgstr "French pieces are always in supply. (Other rules about building new pieces still apply.)"
+
+msgid "CARD_EventFreeFrenchAllies_TotalWar_TEXT"
+msgstr "Recruit 1 or 2 French Armies in Western Europe, Africa, and/or North Africa."
