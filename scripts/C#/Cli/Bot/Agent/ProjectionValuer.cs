@@ -406,12 +406,11 @@ public static class ProjectionValuer
     /// <paramref name="start"/>, a fork, as it would be once <paramref name="cardId"/> is played or
     /// activated: null when the card cannot be valued (see <see cref="ValueCard"/>).
     ///
-    /// A Status card from hand is played onto the fork first: its modifier is its standing effect
-    /// (Scorched Earth cuts supply). With <paramref name="spendFromHand"/> — a line of several turns,
-    /// which must not play the same card twice — every card in hand leaves it, and a Status or
-    /// Response card is only put on the table: its activations are the later turns' reactions, not an
-    /// imagined one now. Otherwise only the steps of a card in hand are projected, as a single-play
-    /// valuation always has.
+    /// A Status card from hand is only put on the table: its modifier is its standing effect (Scorched Earth
+    /// cuts supply), and its steps are later turns' firings, priced by DelayedCardValue, never one imagined
+    /// now (Frontal Assault paying two hand cards for a battle nobody fought). With <paramref name="spendFromHand"/>
+    /// — a line of several turns, which must not play the same card twice — every card in hand leaves it and a
+    /// Response is only put down too. Otherwise only the steps of a card in hand are projected.
     /// </summary>
     internal static GameSituation ProjectCard(int cardId, GameSituation start, Faction faction, bool spendFromHand,
                                               List<StepOption> built)
@@ -424,7 +423,7 @@ public static class ProjectionValuer
         if (inHand && spendFromHand)
             return PlayCard(cardId, start, faction, 0, built, steps: !(card.IsStatus || card.IsResponse));
         if (inHand && card.IsStatus)
-            return PlayCard(cardId, start, faction, 0, built);
+            return PlayCard(cardId, start, faction, 0, built, steps: false);
 
         if (!inHand && start.Board.IsPlayed(state))
         {
