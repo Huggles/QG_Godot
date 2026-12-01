@@ -145,7 +145,7 @@ public static class TurnLookahead
     }
 
     /// <summary>
-    /// A fork of <paramref name="board"/> moved on to <paramref name="faction"/>'s next turn, with
+    /// A fork of <paramref name="board"/> moved on to the Play step of <paramref name="faction"/>'s next turn, with
     /// everyone in between passing and nothing else changed. Null when the fork cannot get there.
     /// </summary>
     internal static BoardState TurnOf(BoardState board, Faction faction, List<StepOption> built)
@@ -162,7 +162,13 @@ public static class TurnLookahead
 
         ChangeRoundChangeEvent round = new(turn);
         built.Add(new StepOption(null, round));
-        return board.Apply(round, GameSituation.NewTurnOn(board), cardTags: false);
+        if (!board.Apply(round, GameSituation.NewTurnOn(board), cardTags: false)) return false;
+        if (board.TurnStep == TurnStep.PLAY_CARD) return true;
+
+        // Asked from a discard or the opening, the fork kept that step, and every "during your Play step" card failed to fire.
+        ChangeStepChangeEvent step = new(TurnStep.PLAY_CARD);
+        built.Add(new StepOption(null, step));
+        return board.Apply(step, GameSituation.NewTurnOn(board), cardTags: false);
     }
 
     /// <summary>Rounds still to score after this one; the line stops at the end of the game.</summary>
