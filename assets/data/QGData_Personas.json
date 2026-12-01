@@ -1,5 +1,6 @@
 {
   "GERMANY": {
+    "Spaces": { "CASPIAN_SEA": -1, "BLACK_SEA": -1 },
     "Agendas": [
       {
         "Id": "DriveEast",
@@ -117,7 +118,7 @@
     ]
   },
   "UNITED_KINGDOM": {
-    "Spaces": { "NORTH_SEA": 1, "ICELAND": -1 },
+    "Spaces": { "NORTH_SEA": 1, "ICELAND": -1, "CASPIAN_SEA": -1, "BLACK_SEA": -1 },
     "Agendas": [
       {
         "Id": "HoldIsles",
@@ -242,7 +243,7 @@
     ]
   },
   "JAPAN": {
-    "Spaces": { "CHINA": 0.5, "SEA_OF_JAPAN": 1 },
+    "Spaces": { "CHINA": 0.5, "SEA_OF_JAPAN": 1, "CASPIAN_SEA": -1, "BLACK_SEA": -1 },
     "Agendas": [
       {
         "Id": "SouthernArea",
@@ -357,7 +358,7 @@
     ]
   },
   "SOVIET": {
-    "Spaces": { "CASPIAN_SEA": -0.5 },
+    "Spaces": { "CASPIAN_SEA": -1, "BLACK_SEA": -1 },
     "Agendas": [
       {
         "Id": "Motherland",
@@ -485,7 +486,7 @@
     ]
   },
   "ITALY": {
-    "Spaces": { "MEDITERRANEAN_SEA": 0.5 },
+    "Spaces": { "MEDITERRANEAN_SEA": 0.5, "CASPIAN_SEA": -0.5, "BLACK_SEA": -0.5 },
     "Agendas": [
       {
         "Id": "Mediterranean",
@@ -580,7 +581,7 @@
     ]
   },
   "UNITED_STATES": {
-    "Spaces": { "LATIN_AMERICA": -1, "CANADA": -1, "PACIFIC_NORTH_WEST": -1 },
+    "Spaces": { "LATIN_AMERICA": -1, "CANADA": -1, "PACIFIC_NORTH_WEST": -1, "CASPIAN_SEA": -1, "BLACK_SEA": -1 },
     "Agendas": [
       {
         "Id": "IslandHopping",
