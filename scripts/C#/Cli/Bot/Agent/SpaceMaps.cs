@@ -103,8 +103,14 @@ public static class SpaceMaps
         return nearest == int.MaxValue ? 1 : Math.Pow(ForwardDecay, nearest);
     }
 
-    /// <summary>A piece's worth with its use: its own map value times what it is for, less what enemy cards aim at it.</summary>
-    public static double Worth(Faction faction, int countryId, bool[] held) => Own(faction, countryId) * Use(countryId, held) - Enemy(faction, countryId);
+    /// <summary>
+    /// A piece's worth with its use: its own map value times what it is for, less what enemy cards aim at it. The agenda's pull
+    /// counts in full on a space it names (a target is worth reaching, star or not), and by its use on the way there.
+    /// </summary>
+    public static double Worth(Faction faction, int countryId, bool[] held) =>
+        WorthOf(Read(_own, faction, countryId), BotPersonas.Pull(faction, countryId), BotPersonas.IsTarget(faction, countryId), Use(countryId, held), Enemy(faction, countryId));
+
+    private static double WorthOf(double own, double pull, bool target, double use, double enemy) => own * use + (target ? pull : pull * use) - enemy;
 
     private static double Read(Dictionary<Faction, double[]> map, Faction faction, int countryId)
     {
@@ -173,13 +179,14 @@ public static class SpaceMaps
             HashSet<int> capitals = StaticGameData.FactionsForTeam(team)
                 .Select(f => FactionState.ForEnum(f)?.FactionData.HomeSpaceCountryState?.Id ?? -1).ToHashSet();
             bool[] held = _stars.Select(capitals.Contains).ToArray();
-            foreach ((AgendaData agenda, double[] pull) in BotPersonas.AllPulls(faction))
+            foreach ((AgendaData agenda, double[] pull, bool[] targets) in BotPersonas.AllPulls(faction))
             {
                 double Pulled(CountryState c) => pull != null && c.Id < pull.Length ? pull[c.Id] : 0;
-                double Worth(CountryState c) => (values[c.Id] + Pulled(c)) * Use(c.Id, held) - _enemy[faction][c.Id];
-                text.AppendLine($"-- {faction} agenda {agenda.Id} (own + pull) x use - enemy = worth at the opening");
+                bool Named(CountryState c) => targets != null && c.Id < targets.Length && targets[c.Id];
+                double Worth(CountryState c) => WorthOf(values[c.Id], Pulled(c), Named(c), Use(c.Id, held), _enemy[faction][c.Id]);
+                text.AppendLine($"-- {faction} agenda {agenda.Id} own x use + pull (x use unless *named) - enemy = worth at the opening");
                 foreach (CountryState c in countries.OrderByDescending(Worth))
-                    text.AppendLine($"  {c.Label,-24}{(c.IsSea ? "sea " : "land")}  ({values[c.Id],4:0.00} + {Pulled(c),4:0.00}) x {Use(c.Id, held),4:0.00} - {_enemy[faction][c.Id],4:0.00} = {Worth(c),5:0.00}");
+                    text.AppendLine($"  {c.Label,-24}{(c.IsSea ? "sea " : "land")}  {values[c.Id],4:0.00} x {Use(c.Id, held),4:0.00} + {Pulled(c),5:0.00}{(Named(c) ? "*" : " ")} - {_enemy[faction][c.Id],4:0.00} = {Worth(c),5:0.00}");
             }
         }
         System.IO.File.WriteAllText(path, text.ToString());

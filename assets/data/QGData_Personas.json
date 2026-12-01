@@ -246,7 +246,7 @@
         "Id": "SouthernArea",
         "Name": "Southern area",
         "Description": "Take South East Asia, the islands and Australia.",
-        "Targets": { "SOUTH_EAST_ASIA": 0.8, "INDONESIA": 0.8, "PHILIPPINES": 0.6, "AUSTRALIA": 1, "SOUTH_CHINA_SEA": 0.6 },
+        "Targets": { "SOUTH_EAST_ASIA": 0.6, "INDONESIA": 0.8, "PHILIPPINES": 0.6, "AUSTRALIA": 1, "SOUTH_CHINA_SEA": 0.6 },
         "Cards": {
           "StatusGreaterEastAsiaCoProsperitySphere": 6,
           "ResponseSpecialNavalLandingForces": 5,
@@ -581,7 +581,7 @@
         "Id": "IslandHopping",
         "Name": "Island hopping",
         "Description": "Fleets and landings across the Pacific to Japan.",
-        "Targets": { "HAWAII": 0.5, "CENTRAL_PACIFIC": 0.6, "PHILIPPINES": 0.8, "IWO_JIMA": 0.6, "JAPAN": 1, "SEA_OF_JAPAN": 0.6 },
+        "Targets": { "HAWAII": 0.5, "CENTRAL_PACIFIC": 0.6, "PHILIPPINES": 0.8, "IWO_JIMA": 0.6, "JAPAN": 1, "SEA_OF_JAPAN": 0.6, "LATIN_AMERICA": -0.5 },
         "Cards": {
           "StatusAmphibiousLandings": 6,
           "StatusAircraftCarriers": 6,
@@ -608,7 +608,7 @@
         "Id": "Overlord",
         "Name": "Overlord",
         "Description": "Across the Atlantic, through Britain, into France and Germany.",
-        "Targets": { "NORTH_ATLANTIC": 0.6, "UNITED_KINGDOM": 0.5, "WESTERN_EUROPE": 1, "GERMANY": 1, "NORTH_AFRICA": 0.4 },
+        "Targets": { "NORTH_ATLANTIC": 0.6, "UNITED_KINGDOM": 0.5, "WESTERN_EUROPE": 1, "GERMANY": 1, "NORTH_AFRICA": 0.4, "LATIN_AMERICA": -0.5 },
         "Cards": {
           "StatusAmphibiousLandings": 6,
           "EventPattonAdvances": 6,

@@ -17,8 +17,8 @@ public static class BotPersonas
 {
     private const string DataPath = "res://assets/data/QGData_Personas.json";
 
-    /// <summary>Space value at an agenda target of weight 1 (<c>bot_agenda_weight</c>, 0.5), in units of a piece's map value.</summary>
-    public static double Weight => CliArgs.GetDouble("bot_agenda_weight", 0.5);
+    /// <summary>Space value at an agenda target of weight 1 (<c>bot_agenda_weight</c>, 1), in units of a piece's map value.</summary>
+    public static double Weight => CliArgs.GetDouble("bot_agenda_weight", 1.0);
 
     /// <summary>What the pull keeps per step from a target (<c>bot_agenda_decay</c>, 0.75).</summary>
     public static double Decay => CliArgs.GetDouble("bot_agenda_decay", 0.75);
@@ -29,7 +29,7 @@ public static class BotPersonas
     public static bool Applies(Faction faction) => BotSides.Includes("bot_personas", "all", faction) && BotTraits.Applies(faction);
 
     /// <summary>A faction's persona and the agenda it follows now, its space pull, and the own turns it has followed it.</summary>
-    public sealed record State(FactionPersonas Faction, PersonaData Persona, AgendaData Agenda, double[] Pull, int ReviewedTurn, int Turns);
+    public sealed record State(FactionPersonas Faction, PersonaData Persona, AgendaData Agenda, double[] Pull, bool[] Targets, int ReviewedTurn, int Turns);
 
     private static readonly object Gate = new();
     private static Dictionary<string, FactionPersonas> _data;
@@ -144,7 +144,8 @@ public static class BotPersonas
                 PersonaData persona = Pick(faction, personas, fromSave ? restored.Persona : null);
                 AgendaData agenda = own.Agendas?.FirstOrDefault(a => a.Id == (fromSave ? restored.Agenda : persona.Start))
                                     ?? own.Agendas?.FirstOrDefault(a => a.Id == persona.Start) ?? own.Agendas?.FirstOrDefault();
-                states[faction] = new State(own, persona, agenda, Applies(faction) ? PullOf(agenda) : null, -1, fromSave ? restored.Turns : 0);
+                (double[] pull, bool[] targets) = Applies(faction) ? PullOf(agenda) : default;
+                states[faction] = new State(own, persona, agenda, pull, targets, -1, fromSave ? restored.Turns : 0);
                 if (!fromSave) SetTraits(faction, Applies(faction) ? persona : null, Applies(faction) ? agenda : null);
             }
             _states = states;
@@ -180,7 +181,8 @@ public static class BotPersonas
     private static State Follow(Faction faction, State current, AgendaData agenda, int turn)
     {
         SetFocus(faction, agenda.Focus ?? current.Persona.Focus);
-        return current with { Agenda = agenda, Pull = Applies(faction) ? PullOf(agenda) : null, ReviewedTurn = turn, Turns = 1 };
+        (double[] pull, bool[] targets) = Applies(faction) ? PullOf(agenda) : default;
+        return current with { Agenda = agenda, Pull = pull, Targets = targets, ReviewedTurn = turn, Turns = 1 };
     }
 
     private static void Store(Faction faction, State state)
@@ -189,26 +191,44 @@ public static class BotPersonas
     }
 
     /// <summary>Every agenda of <paramref name="faction"/> with its pull, whichever its persona follows: for the space map dump.</summary>
-    internal static List<(AgendaData Agenda, double[] Pull)> AllPulls(Faction faction)
+    internal static List<(AgendaData Agenda, double[] Pull, bool[] Targets)> AllPulls(Faction faction)
     {
         lock (Gate) _data ??= Load();
-        return _data.GetValueOrDefault(faction.ToString())?.Agendas?.Select(a => (a, PullOf(a))).ToList() ?? new();
+        return _data.GetValueOrDefault(faction.ToString())?.Agendas?.Select(a => { (double[] pull, bool[] targets) = PullOf(a); return (a, pull, targets); }).ToList() ?? new();
     }
 
-    /// <summary>Per space, the best of each target's weight × <see cref="Decay"/> per step from it, times <see cref="Weight"/>.</summary>
-    private static double[] PullOf(AgendaData agenda)
+    /// <summary>Whether <paramref name="countryId"/> is a space <paramref name="faction"/>'s agenda names, to go to or to avoid.</summary>
+    public static bool IsTarget(Faction faction, int countryId)
     {
-        if (agenda?.Targets is not { Count: > 0 } targets) return null;
-        double[] pull = null;
-        foreach ((string name, double weight) in targets)
+        if (!ReferenceEquals(_builtFor, GameSession.Current?.GameState) || !_states.TryGetValue(faction, out State state)) return false;
+        return state.Targets != null && countryId >= 0 && countryId < state.Targets.Length && state.Targets[countryId];
+    }
+
+    /// <summary>
+    /// Per space, the best of each target's weight × <see cref="Decay"/> per step from it, times <see cref="Weight"/>; a negative
+    /// weight is a space to avoid, taken off that space alone. <c>Targets</c> marks every space the agenda names.
+    /// </summary>
+    private static (double[] Pull, bool[] Targets) PullOf(AgendaData agenda)
+    {
+        if (agenda?.Targets is not { Count: > 0 } targets) return default;
+        int size = CountryState.AllCountryStates.Max(c => c.Id) + 1;
+        double[] pull = new double[size];
+        bool[] named = new bool[size];
+        foreach ((string name, double weight) in targets.Where(t => t.Value > 0))
         {
             if (CountryState.ForName(name) is not { } target) { GD.PushWarning($"Persona target {name} is not a space"); continue; }
             int[] steps = SpaceMaps.StepsFor(target.Id);
-            pull ??= new double[steps.Length];
+            named[target.Id] = true;
             for (int id = 0; id < steps.Length; id++)
                 if (steps[id] < int.MaxValue) pull[id] = Math.Max(pull[id], Weight * weight * Math.Pow(Decay, steps[id]));
         }
-        return pull;
+        foreach ((string name, double weight) in targets.Where(t => t.Value < 0))
+        {
+            if (CountryState.ForName(name) is not { } avoid) { GD.PushWarning($"Persona target {name} is not a space"); continue; }
+            pull[avoid.Id] = Weight * weight;
+            named[avoid.Id] = true;
+        }
+        return (pull, named);
     }
 
     private static Dictionary<string, FactionPersonas> Load()
@@ -291,7 +311,7 @@ public sealed class AgendaData
     public string Id { get; set; }
     public string Name { get; set; }
     public string Description { get; set; }
-    /// <summary>Target spaces (country UniqueName) by weight, 1 the main ones: space value is pulled toward them.</summary>
+    /// <summary>Target spaces (country UniqueName) by weight, 1 the main ones: space value is pulled toward them. A negative weight is a space to avoid.</summary>
     public Dictionary<string, double> Targets { get; set; }
     /// <summary>Cards (card UniqueName) by the VP they are never priced below while held.</summary>
     public Dictionary<string, double> Cards { get; set; }
