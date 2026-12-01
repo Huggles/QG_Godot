@@ -11,7 +11,8 @@ using System.Text.RegularExpressions;
 /// time a card of its deck names the space ("Recruit an Italian Army in the Balkans"). Steps run over land and sea alike:
 /// a piece stands on its kind of space, and an Army crosses a sea by its Navies.
 ///
-/// The enemy map: <see cref="MentionBonus"/> for each time a card of an enemy deck names the space. A space's worth to a
+/// The enemy map: <see cref="MentionBonus"/> for each time a card of an enemy deck names the space as a danger to pieces
+/// there (<see cref="Mentions"/>); a card that recruits or scores there counts nothing, as our piece there blocks it. A space's worth to a
 /// faction is its own value less the enemy's, the own value scaled by the space's use on the board now (<see cref="Use"/>:
 /// how near it is to a star the team does not hold). <c>bot_space_maps=all|none|AXIS|ALLIES</c>, all by default.
 /// </summary>
@@ -121,7 +122,7 @@ public static class SpaceMaps
             if (ReferenceEquals(game, _builtFor)) return;
             List<CountryState> countries = CountryState.AllCountryStates;
             int size = countries.Max(c => c.Id) + 1;
-            Dictionary<Faction, double[]> mentions = Mentions(countries, size);
+            Dictionary<Faction, double[]> mentions = Mentions(countries, size, out Dictionary<Faction, double[]> dangers);
             Dictionary<Faction, double[]> own = new(), enemy = new();
 
             foreach (Faction faction in StaticGameData.PlayableFactions)
@@ -141,7 +142,7 @@ public static class SpaceMaps
             {
                 FactionTeam team = StaticGameData.FactionTeamForFaction(faction);
                 double[] danger = new double[size];
-                foreach ((Faction other, double[] named) in mentions)
+                foreach ((Faction other, double[] named) in dangers)
                     if (StaticGameData.FactionTeamForFaction(other) != team)
                         for (int id = 0; id < size; id++) danger[id] += MentionBonus * named[id];
                 enemy[faction] = danger;
@@ -167,6 +168,19 @@ public static class SpaceMaps
             text.AppendLine($"== {faction} (own - enemy = value)");
             foreach (CountryState c in countries.OrderByDescending(c => values[c.Id] - _enemy[faction][c.Id]))
                 text.AppendLine($"  {c.Label,-24}{(c.IsSea ? "sea " : "land")}  {values[c.Id],5:0.00} - {_enemy[faction][c.Id],4:0.00} = {values[c.Id] - _enemy[faction][c.Id],5:0.00}");
+            // Per agenda, a piece's worth at the opening (the team holding only its capitals): (own + pull) × use - enemy.
+            FactionTeam team = StaticGameData.FactionTeamForFaction(faction);
+            HashSet<int> capitals = StaticGameData.FactionsForTeam(team)
+                .Select(f => FactionState.ForEnum(f)?.FactionData.HomeSpaceCountryState?.Id ?? -1).ToHashSet();
+            bool[] held = _stars.Select(capitals.Contains).ToArray();
+            foreach ((AgendaData agenda, double[] pull) in BotPersonas.AllPulls(faction))
+            {
+                double Pulled(CountryState c) => pull != null && c.Id < pull.Length ? pull[c.Id] : 0;
+                double Worth(CountryState c) => (values[c.Id] + Pulled(c)) * Use(c.Id, held) - _enemy[faction][c.Id];
+                text.AppendLine($"-- {faction} agenda {agenda.Id} (own + pull) x use - enemy = worth at the opening");
+                foreach (CountryState c in countries.OrderByDescending(Worth))
+                    text.AppendLine($"  {c.Label,-24}{(c.IsSea ? "sea " : "land")}  ({values[c.Id],4:0.00} + {Pulled(c),4:0.00}) x {Use(c.Id, held),4:0.00} - {_enemy[faction][c.Id],4:0.00} = {Worth(c),5:0.00}");
+            }
         }
         System.IO.File.WriteAllText(path, text.ToString());
     }
@@ -199,23 +213,40 @@ public static class SpaceMaps
     }
 
     /// <summary>
-    /// How often each faction's cards name each space, every copy counting. A name followed by a verb ("The United Kingdom
-    /// may build") is the faction acting, not the space.
+    /// How often each faction's cards name each space, every copy counting, and in <paramref name="dangers"/> how often as a
+    /// danger to pieces there. A name followed by a verb, a piece or another faction ("Germany or Italy must", "a United Kingdom
+    /// Army") is the faction, not the space.
     /// </summary>
-    private static Dictionary<Faction, double[]> Mentions(List<CountryState> countries, int size)
+    private static Dictionary<Faction, double[]> Mentions(List<CountryState> countries, int size, out Dictionary<Faction, double[]> dangers)
     {
         Dictionary<Faction, double[]> mentions = new();
+        dangers = new();
         List<(int Id, Regex Name)> names = countries
-            .Select(c => (c.Id, new Regex($@"\b{Regex.Escape(c.Label)}\b(?!'s|\s+(may|must|can|gains|scores|loses|draws|discards|plays|recruits|builds|is)\b)")))
+            .Select(c => (c.Id, new Regex($@"\b{Regex.Escape(c.Label)}\b(?!'s|\s+(may|must|can|each|uses|gains|scores|loses|draws|discards|plays|recruits|builds|is|Army|Navy|Armies|Navies)\b|\s+(or|and)\s+(the\s+)?[A-Z]\w*(\s+[A-Z]\w*)?\s+(may|must|can|each)\b)")))
             .ToList();
         foreach (CardState card in GameSession.Current.GameState.CardStates)
         {
             string text = card.CardData?.Text;
             if (string.IsNullOrEmpty(text)) continue;
             if (!mentions.TryGetValue(card.Faction, out double[] counts)) mentions[card.Faction] = counts = new double[size];
+            if (!dangers.TryGetValue(card.Faction, out double[] danger)) dangers[card.Faction] = danger = new double[size];
+            string[] clauses = text.Split('.', ';', ':');
+            bool hostile = Hostile.IsMatch(text);
             foreach ((int id, Regex name) in names)
-                if (name.IsMatch(text)) counts[id]++;
+            {
+                if (!name.IsMatch(text)) continue;
+                counts[id]++;
+                if (hostile && clauses.Any(clause => name.IsMatch(clause) && (Hostile.IsMatch(clause) || !Places.IsMatch(clause)))) danger[id]++;
+            }
         }
         return mentions;
     }
+
+    /// <summary>
+    /// A card that eliminates or battles is a danger where it names a space, unless that clause only puts its own piece there:
+    /// "Recruit an Italian Army in the Balkans: then eliminate an Allied Army in Ukraine" threatens Ukraine, not the Balkans,
+    /// while "after an Axis Army is built in India ... Eliminate the Army just built" threatens India.
+    /// </summary>
+    private static readonly Regex Hostile = new(@"\b(eliminate|battle)\b", RegexOptions.IgnoreCase);
+    private static readonly Regex Places = new(@"\b(recruit|build)\b", RegexOptions.IgnoreCase);
 }

@@ -188,6 +188,13 @@ public static class BotPersonas
         lock (Gate) _states = new Dictionary<Faction, State>(_states) { [faction] = state };
     }
 
+    /// <summary>Every agenda of <paramref name="faction"/> with its pull, whichever its persona follows: for the space map dump.</summary>
+    internal static List<(AgendaData Agenda, double[] Pull)> AllPulls(Faction faction)
+    {
+        lock (Gate) _data ??= Load();
+        return _data.GetValueOrDefault(faction.ToString())?.Agendas?.Select(a => (a, PullOf(a))).ToList() ?? new();
+    }
+
     /// <summary>Per space, the best of each target's weight × <see cref="Decay"/> per step from it, times <see cref="Weight"/>.</summary>
     private static double[] PullOf(AgendaData agenda)
     {
