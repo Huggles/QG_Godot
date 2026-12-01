@@ -90,6 +90,9 @@ public sealed class BotAdvice : IBotVerdictSink
         return result;
     }
 
+    /// <summary>The options a rule vetoed, for the AI log.</summary>
+    public List<CliOption> VetoedOptions() => Enumerable.Range(0, _options.Count).Where(i => _vetoed[i]).Select(i => _options[i]).ToList();
+
     public List<string> UnvaluedLabels()
         => Enumerable.Range(0, _options.Count).Where(i => _unvalued[i] && !_vetoed[i]).Select(i => _options[i].Label).ToList();
 

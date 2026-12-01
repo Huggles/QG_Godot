@@ -112,15 +112,19 @@ public partial class DebugConsole : CanvasLayer
 
     private void Append(ConsoleLog.Line line)
     {
-        if (_hasLines) _text.Newline();
-        _hasLines = true;
-        _text.PushColor(TimeColor);
-        _text.AddText(line.Time.ToString("HH:mm:ss "));
-        _text.Pop();
-        string text = line.Text.Replace('\n', ' ');
-        _text.PushColor(ColorFor(text));
-        _text.AddText(line.Channel == "AI" ? text : $"[{line.Channel}] {text}");
-        _text.Pop();
+        string[] rows = line.Text.Split('\n');
+        Color color = ColorFor(rows[0]);
+        for (int i = 0; i < rows.Length; i++)
+        {
+            if (_hasLines) _text.Newline();
+            _hasLines = true;
+            _text.PushColor(TimeColor);
+            _text.AddText(i == 0 ? line.Time.ToString("HH:mm:ss ") : "         ");
+            _text.Pop();
+            _text.PushColor(i == 0 ? color : TextColor);
+            _text.AddText(i == 0 && line.Channel != "AI" ? $"[{line.Channel}] {rows[0]}" : rows[i]);
+            _text.Pop();
+        }
     }
 
     private static Color ColorFor(string text)
