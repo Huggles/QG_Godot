@@ -580,7 +580,7 @@
     ]
   },
   "UNITED_STATES": {
-    "Spaces": { "LATIN_AMERICA": -0.5 },
+    "Spaces": { "LATIN_AMERICA": -1, "CANADA": -1, "PACIFIC_NORTH_WEST": -1 },
     "Agendas": [
       {
         "Id": "IslandHopping",
