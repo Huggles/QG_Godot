@@ -17,7 +17,8 @@ public enum BotPurpose { Defend, Expand, Attack, Prepare, Economic }
 /// to hold, or between it and an enemy, is Defend, any other placed piece Expand; an enemy piece removed in or next to a space to hold is
 /// Defend, any other Attack. Only a card without readable targets (Status, EW, Response, some Events) uses its
 /// <c>Purposes</c> from QGData_Cards_V2.json, a Response only while it could fire; untagged, its type (Status Prepare, EW
-/// Economic, Response Defend) and text. Reallocate serves what its fetches would do. One with no purpose joins every list.
+/// Economic, Response Defend) and text. Reallocate serves what its fetches would do, each only while it stays within the
+/// margin (bot_fetch_split). One with no purpose joins every list.
 /// The other sliders (Naval, Focus, Opportunistic, Thrifty) still tilt the value within the list (<see cref="BotTraits.Bonus"/>).
 /// <c>bot_purposes=all|none|AXIS|ALLIES</c>, all by default, wherever traits apply.
 /// </summary>
@@ -233,12 +234,18 @@ public static class BotPurposes
     /// no purpose at all joins every list; one fetching another is charged what fetching one of that purpose costs it. Null
     /// when the plays serve no purpose: the best play then stands. The choice is carried for this turn (<see cref="CarriedFor"/>).
     /// </summary>
-    public static Choice Roll(BotDecision decision, IReadOnlyList<int> near, int searched, double best, double margin)
+    public static Choice Roll(BotDecision decision, IReadOnlyList<int> near, int searched, double best, double margin, Func<int, double> value)
     {
         Faction faction = decision.Faction;
         Danger danger = Read(faction);
         Dictionary<int, CardUse> uses = near.ToDictionary(i => i, i => Classify(decision.Options[i].Id, faction, danger));
-        List<BotPurpose> offered = All.Where(p => near.Any(i => uses[i].Purposes.Contains(p))).ToList();
+        Dictionary<int, Dictionary<BotPurpose, double>> shortfalls = near.Where(i => uses[i].Plays is { Count: > 0 })
+            .ToDictionary(i => i, i => FetchShortfalls(uses[i].Plays, faction, danger));
+        // A fetching card is one play per fetch (bot_fetch_split): Reallocate offers Attack only if fetching a battle stays near the best.
+        bool split = SplitsFetches(faction);
+        bool Offers(int i, BotPurpose p) => uses[i].Purposes.Contains(p)
+            && (!split || !shortfalls.TryGetValue(i, out var by) || value(i) - by.GetValueOrDefault(p) >= best - margin);
+        List<BotPurpose> offered = All.Where(p => near.Any(i => Offers(i, p))).ToList();
         if (offered.Count == 0) { Clear(faction); return null; }
         double[] weights = offered.Select(p => Weight(faction, p)).ToArray();
         double roll = new Random(PimcSearch.Seed(faction) ^ 0x2545F491).NextDouble() * weights.Sum();
@@ -246,29 +253,35 @@ public static class BotPurposes
         while (pick < offered.Count - 1 && roll >= weights[pick]) roll -= weights[pick++];
         BotPurpose purpose = offered[pick];
 
-        List<int> shortlist = near.Where(i => uses[i].Purposes.Contains(purpose) || uses[i].Free).ToList();
+        List<int> shortlist = near.Where(i => Offers(i, purpose) || uses[i].Free).ToList();
         Dictionary<int, double> penalty = new();
         foreach (int i in shortlist)
-            if (uses[i].Plays is { Count: > 0 } plays) penalty[i] = FetchShortfall(plays, purpose, faction, danger);
+            if (shortfalls.TryGetValue(i, out var by)) penalty[i] = by.GetValueOrDefault(purpose);
         string odds = string.Join(", ", offered.Select((p, k) => $"{p} {100 * weights[k] / weights.Sum():0}%"));
+        // The fetches the split kept out of the roll: "Reallocate Resources not for Attack, 9.3 short".
+        string dropped = string.Join("", shortfalls.SelectMany(s => uses[s.Key].Purposes.Where(p => !Offers(s.Key, p))
+            .Select(p => $"; {decision.Options[s.Key].Label} not for {p}, {s.Value.GetValueOrDefault(p) - (value(s.Key) - (best - margin)):0.##} short")));
         return Carry(faction, new Choice(purpose, false, shortlist, penalty, danger,
-            $"purpose {purpose} (rolled: {odds}; {near.Count} of {searched} plays within {margin:0.##} of the best {best:0.##})"));
+            $"purpose {purpose} (rolled: {odds}; {near.Count} of {searched} plays within {margin:0.##} of the best {best:0.##}{dropped})"));
     }
 
+    /// <summary>Whether a fetching card's purposes are checked per fetch against the margin (<c>bot_fetch_split</c>, all by default).</summary>
+    public static bool SplitsFetches(Faction faction) => BotSides.Includes("bot_fetch_split", "all", faction);
+
     /// <summary>
-    /// What a card that fetches another (Reallocate) loses when it must fetch one of <paramref name="purpose"/>: its value is its
-    /// best fetch, so the best fitting fetch falls short of it by this much. One projection per card name.
+    /// What a card that fetches another (Reallocate) loses, per purpose, when it must fetch one of it: its value is its best
+    /// fetch, so the best fitting fetch falls short of it by this much. A purpose no valued fetch serves is left out. One
+    /// projection per card name.
     /// </summary>
-    private static double FetchShortfall(List<int> plays, BotPurpose purpose, Faction faction, Danger danger)
+    private static Dictionary<BotPurpose, double> FetchShortfalls(List<int> plays, Faction faction, Danger danger)
     {
-        double best = double.NegativeInfinity, fitting = double.NegativeInfinity;
+        List<(double Value, HashSet<BotPurpose> Serves)> fetches = new();
         foreach (var (play, serves) in FetchPurposes(plays.GroupBy(id => CardState.ForId(id)?.CardName).Select(g => g.First()), faction, danger))
-        {
-            if (ProjectionValuer.ValuePlay(play, faction) is not double value) continue;
-            best = Math.Max(best, value);
-            if (serves.Contains(purpose)) fitting = Math.Max(fitting, value);
-        }
-        return double.IsNegativeInfinity(best) || double.IsNegativeInfinity(fitting) ? 0 : best - fitting;
+            if (ProjectionValuer.ValuePlay(play, faction) is double value) fetches.Add((value, serves));
+        if (fetches.Count == 0) return new();
+        double best = fetches.Max(f => f.Value);
+        return All.Where(p => fetches.Any(f => f.Serves.Contains(p)))
+            .ToDictionary(p => p, p => best - fetches.Where(f => f.Serves.Contains(p)).Max(f => f.Value));
     }
 
     /// <summary>What each card a fetch could take would do if played now (read once per card name), as <see cref="Classify"/> reads it.</summary>

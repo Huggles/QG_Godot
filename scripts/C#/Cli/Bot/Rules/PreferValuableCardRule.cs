@@ -127,7 +127,7 @@ public sealed class PreferValuableCardRule : IBotLateRule
         {
             double best = found.Max(Total);
             double margin = Math.Max(BotPurposes.MarginVp, BotPurposes.MarginShare * Math.Abs(best));
-            choice = BotPurposes.Roll(decision, found.Where(i => Total(i) >= best - margin).ToList(), found.Count, best, margin);
+            choice = BotPurposes.Roll(decision, found.Where(i => Total(i) >= best - margin).ToList(), found.Count, best, margin, Total);
             if (choice?.Shortlist is { Count: > 0 } kept) chosen = kept;
         }
         double Penalty(int i) => choice != null && choice.Penalty.TryGetValue(i, out double p) ? p : 0;
