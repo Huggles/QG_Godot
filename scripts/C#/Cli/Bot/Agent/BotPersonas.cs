@@ -93,7 +93,7 @@ public static class BotPersonas
                 AgendaData to = state.Faction.Agendas?.FirstOrDefault(a => a.Id == rule.To);
                 if (to == null || to == state.Agenda) continue;
                 next = Follow(faction, state, to, turn);
-                DebugUtilities.PrintAi($"AGENDA {faction} ({state.Persona.Name}): {state.Agenda.Name} -> {to.Name} after {state.Turns} turns ({why})");
+                DebugUtilities.PrintAi($"AGENDA {faction} ({state.Persona.Name}): {state.Agenda.Name} -> {to.Name} after {state.Turns} turns ({why}). {to.Description}".TrimEnd());
                 break;
             }
         Store(faction, next);
@@ -151,9 +151,18 @@ public static class BotPersonas
             _states = states;
             _restored = null;
             _builtFor = game;
-            if (states.Keys.Any(Applies))
-                DebugUtilities.PrintAi("AI personas: " + string.Join("; ", states.Where(p => Applies(p.Key)).Select(p => $"{p.Key} {p.Value.Persona.Name} ({p.Value.Agenda?.Name})")));
+            foreach ((Faction faction, State state) in states.Where(p => Applies(p.Key)))
+                DebugUtilities.PrintAi(Announce(faction, state));
         }
+    }
+
+    /// <summary>"AI persona GERMANY: Sea Lion. Starves ... Agenda now Battle of the Atlantic: Hold ... Focus enemy UNITED_KINGDOM."</summary>
+    private static string Announce(Faction faction, State state)
+    {
+        string text = $"AI persona {faction}: {state.Persona.Name}. {state.Persona.Description}".TrimEnd();
+        if (state.Agenda != null) text += $" Agenda now {state.Agenda.Name}: {state.Agenda.Description}".TrimEnd();
+        Faction focus = BotTraits.FocusEnemy(faction);
+        return focus == Faction.NONE ? text : $"{text} Focus enemy {focus}.";
     }
 
     /// <summary>The persona named by <c>bot_persona_FACTION</c> or a save, else one rolled from the game seed.</summary>
