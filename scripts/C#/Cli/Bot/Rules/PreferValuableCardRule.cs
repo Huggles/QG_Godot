@@ -111,6 +111,7 @@ public sealed class PreferValuableCardRule : IBotLateRule
         double Total(int i) => searched[decision.Options[i].Id] + later[i] + trait[i];
 
         // Reallocate Resources is a last resort: kept only while it beats the best other play by half again (bot_reallocate_lead).
+        List<int> all = found;
         List<int> others = found.Where(i => !IsReallocate(decision.Options[i].Id)).ToList();
         if (others.Count > 0 && others.Count < found.Count)
         {
@@ -131,6 +132,14 @@ public sealed class PreferValuableCardRule : IBotLateRule
             if (choice?.Shortlist is { Count: > 0 } kept) chosen = kept;
         }
         double Penalty(int i) => choice != null && choice.Penalty.TryGetValue(i, out double p) ? p : 0;
+
+        // What the margin and the purpose roll saw, for the AI PICK line (the scores below are held under the pick, not values).
+        advice.SearchValues = new();
+        foreach (int i in all)
+            advice.SearchValues[decision.Options[i].Label] = (Total(i),
+                (later[i] != 0 ? $", later {later[i]:0.##}" : "") + (trait[i] != 0 ? $", traits {trait[i]:+0.##;-0.##}" : "")
+                + (Penalty(i) != 0 ? $", -{Penalty(i):0.##} to fetch for {choice.Purpose}" : "")
+                + (found.Contains(i) ? "" : $", dropped: under {ReallocateLead:0.#}x the best other play"));
 
         // Written as differences on top of what Apply scored, so this rule's total is the new value.
         foreach (int i in chosen) advice.Score(i, searched[decision.Options[i].Id] - Penalty(i) + trait[i] - values[i].Value);

@@ -92,6 +92,9 @@ public sealed class BotAdvice : IBotVerdictSink
         return result;
     }
 
+    /// <summary>The card search's value per option label and what went into it, for the AI PICK line; null when no search ran.</summary>
+    public Dictionary<string, (double Total, string Detail)> SearchValues { get; set; }
+
     /// <summary>The options a rule vetoed, each with "rule: reason", for the AI log.</summary>
     public List<(CliOption Option, string Why)> VetoedOptions() =>
         Enumerable.Range(0, _options.Count).Where(i => _vetoed[i]).Select(i => (_options[i], _vetoWhy[i])).ToList();

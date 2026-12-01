@@ -428,23 +428,29 @@ public sealed class RandomInputProvider : IInputProvider
 
     /// <summary>
     /// One indented line per option still offered, best first, the chosen marked "&gt;": its score on the decision's own 1-10
-    /// scale (the best 10, the worst 1, all 10 when they tie), then its raw score in VP. An option no rule scored counts 0.
-    /// Then the options a rule vetoed and any <paramref name="unscored"/> (hand cards not on offer), each with its reason.
+    /// scale (the best 10, the worst 1, all 10 when they tie), then its raw score in VP; for a searched card play, the search's
+    /// value and its parts instead of the rules' scores. Then the options vetoed, not searched or in <paramref name="unscored"/>
+    /// (hand cards not on offer), each with its reason.
     /// </summary>
     private static string ScoreLines(InputRequestSpec spec, BotAdvice advice, List<CliOption> chosen, List<(string Label, string Why)> unscored)
     {
         Dictionary<string, double> raw = advice.NonZeroScores();
+        Dictionary<string, (double Total, string Detail)> search = advice.SearchValues;
         HashSet<string> picked = chosen?.Select(c => c.Label).ToHashSet() ?? new();
-        List<(string Label, double Score)> options = spec.Options.Select(o => o.Label).Distinct()
-            .Select(label => (label, raw.GetValueOrDefault(label))).OrderByDescending(o => o.Item2).ToList();
+        List<string> labels = spec.Options.Select(o => o.Label).Distinct().ToList();
+        List<(string Label, double Score, string Detail)> options = (search == null
+                ? labels.Select(label => (label, raw.GetValueOrDefault(label), ""))
+                : labels.Where(search.ContainsKey).Select(label => (label, search[label].Total, search[label].Detail)))
+            .OrderByDescending(o => o.Item2).ToList();
         HashSet<string> shown = options.Select(o => o.Label).ToHashSet();
         unscored = advice.VetoedOptions().Where(v => shown.Add(v.Option.Label)).Select(v => (v.Option.Label, $"vetoed by {v.Why}"))
+            .Concat(labels.Where(shown.Add).Select(label => (label, "not searched")))
             .Concat(unscored ?? new()).ToList();
         if (options.Count + unscored.Count == 0) return "";
         int width = options.Select(o => o.Label).Concat(unscored.Select(u => u.Label)).Max(label => label.Length);
         double low = options.Count > 0 ? options.Min(o => o.Score) : 0, high = options.Count > 0 ? options.Max(o => o.Score) : 0;
         IEnumerable<string> lines = options.Select(o =>
-            $"  {(picked.Contains(o.Label) ? ">" : " ")} {o.Label.PadRight(width)}  {(high > low ? 1 + 9 * (o.Score - low) / (high - low) : 10),4:0.#}  ({o.Score:0.##})");
+            $"  {(picked.Contains(o.Label) ? ">" : " ")} {o.Label.PadRight(width)}  {(high > low ? 1 + 9 * (o.Score - low) / (high - low) : 10),4:0.#}  ({o.Score:0.##}{o.Detail})");
         return "\n" + string.Join("\n", lines.Concat(unscored.Select(u => $"    {u.Label.PadRight(width)}     -  ({u.Why})")));
     }
 
