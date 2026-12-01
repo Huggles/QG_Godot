@@ -56,7 +56,7 @@ public static class DelayedCardValue
     private static void Note(string line)
     {
         Trace?.Invoke(line);
-        if (CliArgs.Verbose) DebugUtilities.PrintPeer(line);
+        if (CliArgs.Verbose) DebugUtilities.PrintAi(line);
     }
 
     /// <summary>

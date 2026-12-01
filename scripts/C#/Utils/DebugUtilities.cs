@@ -78,6 +78,12 @@ public partial class DebugUtilities : Node
 		GD.PrintRich($"{InstancePrefix}[color={"green"}]({FormattedDateTime})]: {text}[/color]");
 	}
 
+	/// <summary>PrintPeer for AI reasoning; also shown in the in-game debug console (~) on the AI channel.</summary>
+	public static void PrintAi(string message){
+		PrintPeer(message);
+		ConsoleLog.Add("AI", message);
+	}
+
 	public static void PrintPeerFinest(string message){
 		PrintPeer(null, message);
 	}

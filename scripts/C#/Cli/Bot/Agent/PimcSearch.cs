@@ -85,7 +85,7 @@ public static class PimcSearch
         Dictionary<int, double> means = gains.Where(g => g.Value.Count > 0)
             .ToDictionary(g => g.Key, g => g.Value.Sum / g.Value.Count);
         if (CliArgs.Verbose)
-            DebugUtilities.PrintPeer($"PIMC {faction} {Worlds} worlds, {cardIds.Count} cards in {clock.ElapsedMilliseconds} ms: " +
+            DebugUtilities.PrintAi($"PIMC {faction} {Worlds} worlds, {cardIds.Count} cards in {clock.ElapsedMilliseconds} ms: " +
                 string.Join(", ", cardIds.Select(id => $"{CardState.ForId(id).CardName}=" +
                     (means.TryGetValue(id, out double m) ? m.ToString("0.##") : "?"))));
         return means;

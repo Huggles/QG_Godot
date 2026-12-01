@@ -93,7 +93,7 @@ public static class BotPersonas
                 AgendaData to = state.Faction.Agendas?.FirstOrDefault(a => a.Id == rule.To);
                 if (to == null || to == state.Agenda) continue;
                 next = Follow(faction, state, to, turn);
-                DebugUtilities.PrintPeer($"AGENDA {faction} ({state.Persona.Name}): {state.Agenda.Name} -> {to.Name} after {state.Turns} turns ({why})");
+                DebugUtilities.PrintAi($"AGENDA {faction} ({state.Persona.Name}): {state.Agenda.Name} -> {to.Name} after {state.Turns} turns ({why})");
                 break;
             }
         Store(faction, next);
@@ -152,7 +152,7 @@ public static class BotPersonas
             _restored = null;
             _builtFor = game;
             if (states.Keys.Any(Applies))
-                DebugUtilities.PrintPeer("AI personas: " + string.Join("; ", states.Where(p => Applies(p.Key)).Select(p => $"{p.Key} {p.Value.Persona.Name} ({p.Value.Agenda?.Name})")));
+                DebugUtilities.PrintAi("AI personas: " + string.Join("; ", states.Where(p => Applies(p.Key)).Select(p => $"{p.Key} {p.Value.Persona.Name} ({p.Value.Agenda?.Name})")));
         }
     }
 

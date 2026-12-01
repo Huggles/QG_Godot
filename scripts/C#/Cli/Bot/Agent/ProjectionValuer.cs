@@ -72,7 +72,7 @@ public static class ProjectionValuer
             _pricing = false;
         }
         Worth[faction] = (stamp, worth, prices);
-        if (CliArgs.Verbose) DebugUtilities.PrintPeer($"CARDWORTH {faction} = {worth:0.##} over {own.Hand.Count} hand card(s)");
+        if (CliArgs.Verbose) DebugUtilities.PrintAi($"CARDWORTH {faction} = {worth:0.##} over {own.Hand.Count} hand card(s)");
         return worth;
     }
 
@@ -703,7 +703,7 @@ public static class ProjectionValuer
 
         after.ForFaction(card.Faction).ProjectedCharge += charge;
         if (CliArgs.Verbose)
-            DebugUtilities.PrintPeer($"DECKTEMPO {card.CardName} ({card.Faction}) gain={gain:0.##} deck={owner.Deck.Count} copies={copies} " +
+            DebugUtilities.PrintAi($"DECKTEMPO {card.CardName} ({card.Faction}) gain={gain:0.##} deck={owner.Deck.Count} copies={copies} " +
                                      $"hand={inHand} wait={wait:0.#} share={share:0.##} charge={charge:0.##}");
     }
 

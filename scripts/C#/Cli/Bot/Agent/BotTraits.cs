@@ -324,7 +324,7 @@ public static class BotTraits
             foreach ((Faction faction, string enemy) in saved.Focus ?? new())
                 if (Enum.TryParse(enemy, out Faction parsed)) FocusEnemies[faction] = parsed;
         }
-        DebugUtilities.PrintPeer("AI traits restored from the save: " + string.Join("; ", Values.Select(row =>
+        DebugUtilities.PrintAi("AI traits restored from the save: " + string.Join("; ", Values.Select(row =>
             $"{row.Key} {string.Join(" ", row.Value.Values)} focus {FocusEnemies.GetValueOrDefault(row.Key)}")));
     }
 

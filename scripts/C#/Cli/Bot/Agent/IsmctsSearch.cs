@@ -116,7 +116,7 @@ public static class IsmctsSearch
                 if (merged.TryGetValue(id, out var arm) && arm.Visits > 0) gains[id] = arm.Total / arm.Visits - pass.Total / pass.Visits;
 
         if (CliArgs.Verbose)
-            DebugUtilities.PrintPeer($"ISMCTS {faction} {Trees}x{Iterations} passes, depth {Depth}, {cardIds.Count} cards in {clock.ElapsedMilliseconds} ms: " +
+            DebugUtilities.PrintAi($"ISMCTS {faction} {Trees}x{Iterations} passes, depth {Depth}, {cardIds.Count} cards in {clock.ElapsedMilliseconds} ms: " +
                 string.Join(", ", cardIds.Select(id => $"{CardState.ForId(id).CardName}=" + (gains.TryGetValue(id, out double g) ? g.ToString("0.##") : "?"))));
         return gains;
     }

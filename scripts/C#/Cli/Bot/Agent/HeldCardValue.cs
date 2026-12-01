@@ -43,7 +43,7 @@ public static class HeldCardValue
         Dictionary<int, double> values = Measure(faction, own.Hand.ToList());
         Cache[faction] = (stamp, values);
         if (CliArgs.Verbose)
-            DebugUtilities.PrintPeer($"HELD {faction} ({Turns} turns, {clock.ElapsedMilliseconds} ms): " + string.Join(", ", own.Hand.Select(id => $"{CardState.ForId(id).CardName}={values.GetValueOrDefault(id):0.##}")));
+            DebugUtilities.PrintAi($"HELD {faction} ({Turns} turns, {clock.ElapsedMilliseconds} ms): " + string.Join(", ", own.Hand.Select(id => $"{CardState.ForId(id).CardName}={values.GetValueOrDefault(id):0.##}")));
         return values;
     }
 

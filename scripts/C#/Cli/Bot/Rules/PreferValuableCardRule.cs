@@ -117,7 +117,7 @@ public sealed class PreferValuableCardRule : IBotLateRule
             double second = others.Max(Total);
             List<int> kept = found.Where(i => !IsReallocate(decision.Options[i].Id) || Total(i) >= second + (ReallocateLead - 1) * Math.Abs(second)).ToList();
             if (CliArgs.Verbose && kept.Count < found.Count)
-                DebugUtilities.PrintPeer($"REALLOCATE {faction}: dropped, {found.Except(kept).Max(Total):0.##} is under {ReallocateLead:0.#}x the best other play {second:0.##}");
+                DebugUtilities.PrintAi($"REALLOCATE {faction}: dropped, {found.Except(kept).Max(Total):0.##} is under {ReallocateLead:0.#}x the best other play {second:0.##}");
             found = kept;
         }
 
@@ -146,8 +146,8 @@ public sealed class PreferValuableCardRule : IBotLateRule
             // On the searched cards' 1-10 scale, best 10, with the raw VP and its later and trait parts after it.
             var totals = found.Select(i => (i, total: searched[decision.Options[i].Id] + later[i] + trait[i])).OrderByDescending(p => p.total).ToList();
             double best = totals[0].total, worst = totals[^1].total;
-            if (choice != null) DebugUtilities.PrintPeer($"PURPOSE {faction}: {choice.Summary} -> {string.Join(", ", choice.Shortlist.Select(i => decision.Options[i].Label))}");
-            DebugUtilities.PrintPeer($"{(tree ? "ISMCTS" : "PIMC")} RANK {decision.Faction}: " + string.Join(", ", totals.Select(p =>
+            if (choice != null) DebugUtilities.PrintAi($"PURPOSE {faction}: {choice.Summary} -> {string.Join(", ", choice.Shortlist.Select(i => decision.Options[i].Label))}");
+            DebugUtilities.PrintAi($"{(tree ? "ISMCTS" : "PIMC")} RANK {decision.Faction}: " + string.Join(", ", totals.Select(p =>
                 $"{decision.Options[p.i].Label}={(best > worst ? 1 + 9 * (p.total - worst) / (best - worst) : 10):0.#} ({p.total:0.##}"
                 + (later[p.i] != 0 ? $", later {later[p.i]:0.##}" : "") + (trait[p.i] != 0 ? $", traits {trait[p.i]:+0.##;-0.##}" : "") + ")")));
         }

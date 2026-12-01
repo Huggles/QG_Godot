@@ -47,7 +47,7 @@ public static class TurnLookahead
 
             (double rest, string path) = Depth > 1 ? Continue(first.After.Board, faction, 2, built) : (0, "");
             if (CliArgs.Verbose)
-                DebugUtilities.PrintPeer($"LOOKAHEAD {faction} {CardState.ForId(cardId).CardName}{path} = {first.Gain + rest:0.##} ({first.Gain:0.##} now)");
+                DebugUtilities.PrintAi($"LOOKAHEAD {faction} {CardState.ForId(cardId).CardName}{path} = {first.Gain + rest:0.##} ({first.Gain:0.##} now)");
             return first.Gain + rest;
         }
         finally

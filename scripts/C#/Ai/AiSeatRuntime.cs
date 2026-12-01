@@ -100,7 +100,7 @@ public static class AiSeatRuntime
         // staples a full C# backtrace to every call, so an expected message would dominate the log.
         if (GameContext.HasScriptedInput)
         {
-            DebugUtilities.PrintPeer(
+            DebugUtilities.PrintAi(
                 "AI seats registered but no bots installed: this process answers input from a script " +
                 "or the CLI, which owns the input seam for its whole life.");
             return;
@@ -126,7 +126,7 @@ public static class AiSeatRuntime
             Current = installation;
             InputServices.Override(new AiSeatInputProvider());
 
-            DebugUtilities.PrintPeer(
+            DebugUtilities.PrintAi(
                 $"AI seats installed for {string.Join(", ", aiFactions)} " +
                 $"({installation.Seats.Count} seat(s), {GameManager.PendingAiDifficulty})");
         }
@@ -158,7 +158,7 @@ public static class AiSeatRuntime
         seat.Bot ??= BuildBot(seat);
         ApplyDifficulty(FactionsOf(seat));
         if (!Current.Seats.Contains(seat)) Current.Seats.Add(seat);
-        DebugUtilities.PrintPeer($"AI seat took over {seat.PlayerName}");
+        DebugUtilities.PrintAi($"AI seat took over {seat.PlayerName}");
     }
 
     /// <summary>The reverse of <see cref="TakeOverSeat"/>: the player is back. Stands the provider down with the last bot.</summary>

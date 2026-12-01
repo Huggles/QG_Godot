@@ -405,7 +405,7 @@ public sealed class RandomInputProvider : IInputProvider
         string picked = chosen == null ? "pass" : string.Join(", ", chosen.Select(c => c.Label));
         string purpose = BotPurposes.CarriedFor(spec.Faction) is { } choice ? $" | {choice.Summary}" : "";
         string persona = BotPersonas.Describe(spec.Faction) is { Length: > 0 } described ? $" | persona {described}" : "";
-        DebugUtilities.PrintPeer($"AI PICK {spec.Faction} round {GameFlow.Instance?.Round ?? 0}: played {picked} | hand [{hand}] | " +
+        DebugUtilities.PrintAi($"AI PICK {spec.Faction} round {GameFlow.Instance?.Round ?? 0}: played {picked} | hand [{hand}] | " +
                                  $"scores [{ScaledScores(spec, advice)}] | {advice.VetoCount} vetoed, deck {piles.Deck.Count}{purpose}{persona}");
     }
 
@@ -420,7 +420,7 @@ public sealed class RandomInputProvider : IInputProvider
         if (spec.Options.Count + advice.VetoCount <= 1 || (chosen == null && spec.Kind is "ActivateCard" or "HandCardsDiscard")) return;
         string origin = spec.OriginCardId >= 0 ? CardState.ForId(spec.OriginCardId)?.CardName ?? "?" : "-";
         string picked = chosen == null ? "pass" : string.Join(", ", chosen.Select(c => c.Label));
-        DebugUtilities.PrintPeer($"AI CHOICE {spec.Faction} round {GameFlow.Instance?.Round ?? 0} {spec.Kind} [{origin}]: chose {picked} | " +
+        DebugUtilities.PrintAi($"AI CHOICE {spec.Faction} round {GameFlow.Instance?.Round ?? 0} {spec.Kind} [{origin}]: chose {picked} | " +
                                  $"scores [{ScaledScores(spec, advice)}] | {advice.VetoCount} vetoed{note}");
     }
 

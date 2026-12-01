@@ -66,7 +66,7 @@ public static class ReactionForecast
                 if (!card.CardLogic.CanBeActivated(window))
                 {
                     if (CliArgs.Verbose && UsedInProjection(card, window.Board))
-                        DebugUtilities.PrintPeer($"FORECAST repeat refused: {card.CardName} ({card.Faction}) after {changeEvent.ScriptName}");
+                        DebugUtilities.PrintAi($"FORECAST repeat refused: {card.CardName} ({card.Faction}) after {changeEvent.ScriptName}");
                     continue;
                 }
 
@@ -86,7 +86,7 @@ public static class ReactionForecast
                 used.Add(card.Id);
                 window = window.WithBoard(tried.Board);
                 if (CliArgs.Verbose)
-                    DebugUtilities.PrintPeer($"FORECAST +{card.CardName} ({card.Faction}) after {changeEvent.ScriptName}");
+                    DebugUtilities.PrintAi($"FORECAST +{card.CardName} ({card.Faction}) after {changeEvent.ScriptName}");
             }
 
         return window.Board;
@@ -126,7 +126,7 @@ public static class ReactionForecast
 
             best = tried.Board;
             if (CliArgs.Verbose)
-                DebugUtilities.PrintPeer($"FORECAST block {card.CardName} ({card.Faction}) stops {changeEvent.ScriptName}");
+                DebugUtilities.PrintAi($"FORECAST block {card.CardName} ({card.Faction}) stops {changeEvent.ScriptName}");
         }
         return best;
     }

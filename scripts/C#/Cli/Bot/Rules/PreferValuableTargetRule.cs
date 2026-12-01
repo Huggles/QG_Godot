@@ -146,7 +146,7 @@ public sealed class PreferValuableTargetRule : IBotRule
         string note = $"purpose {carried.Purpose}: {fitting} of {judged} targets";
         BotPurposes.NoteTargets(decision.Faction, note);
         if (CliArgs.Verbose)
-            DebugUtilities.PrintPeer($"PURPOSE {decision.Faction} {decision.Spec.Kind}: {note} -> " +
+            DebugUtilities.PrintAi($"PURPOSE {decision.Faction} {decision.Spec.Kind}: {note} -> " +
                                      string.Join(", ", decision.Options.Where((o, i) => fits[i] == true).Select(o => o.Label)));
     }
 

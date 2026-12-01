@@ -40,6 +40,7 @@ AnimationQueue="*res://scripts/C#/Animations/AnimationQueue.cs"
 CliSession="*res://scripts/C#/Cli/CliSession.cs"
 SteamworksApi="*res://scripts/C#/Utils/SteamworksApi.cs"
 AchievementTracker="*res://scripts/C#/Utils/AchievementTracker.cs"
+DebugConsole="*res://scripts/C#/UI/DebugConsole.cs"
 
 [debug]
 

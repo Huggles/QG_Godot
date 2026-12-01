@@ -148,7 +148,7 @@ public static class EnemyTurnValue
                 now += sumNow / cards.Count;
                 perRound += sumRate / cards.Count;
                 if (CliArgs.Verbose)
-                    DebugUtilities.PrintPeer($"ENEMYTURNS {card.CardName} e={enemy} q={triggers}/{cards.Count} unvalued={unvalued} " +
+                    DebugUtilities.PrintAi($"ENEMYTURNS {card.CardName} e={enemy} q={triggers}/{cards.Count} unvalued={unvalued} " +
                                              $"now={sumNow / Math.Max(triggers, 1):0.##} perRound={sumRate / Math.Max(triggers, 1):0.##}");
             }
             return (now, perRound);
