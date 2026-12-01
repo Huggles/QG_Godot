@@ -117,6 +117,7 @@
     ]
   },
   "UNITED_KINGDOM": {
+    "Spaces": { "NORTH_SEA": 1, "ICELAND": -1 },
     "Agendas": [
       {
         "Id": "HoldIsles",
@@ -241,6 +242,7 @@
     ]
   },
   "JAPAN": {
+    "Spaces": { "CHINA": 0.5, "SEA_OF_JAPAN": 1 },
     "Agendas": [
       {
         "Id": "SouthernArea",
@@ -355,6 +357,7 @@
     ]
   },
   "SOVIET": {
+    "Spaces": { "CASPIAN_SEA": -0.5 },
     "Agendas": [
       {
         "Id": "Motherland",
@@ -482,6 +485,7 @@
     ]
   },
   "ITALY": {
+    "Spaces": { "MEDITERRANEAN_SEA": 0.5 },
     "Agendas": [
       {
         "Id": "Mediterranean",
@@ -576,12 +580,13 @@
     ]
   },
   "UNITED_STATES": {
+    "Spaces": { "LATIN_AMERICA": -0.5 },
     "Agendas": [
       {
         "Id": "IslandHopping",
         "Name": "Island hopping",
         "Description": "Fleets and landings across the Pacific to Japan.",
-        "Targets": { "HAWAII": 0.5, "CENTRAL_PACIFIC": 0.6, "PHILIPPINES": 0.8, "IWO_JIMA": 0.6, "JAPAN": 1, "SEA_OF_JAPAN": 0.6, "LATIN_AMERICA": -0.5 },
+        "Targets": { "HAWAII": 0.5, "CENTRAL_PACIFIC": 0.6, "PHILIPPINES": 0.8, "IWO_JIMA": 0.6, "JAPAN": 1, "SEA_OF_JAPAN": 0.6 },
         "Cards": {
           "StatusAmphibiousLandings": 6,
           "StatusAircraftCarriers": 6,
@@ -608,7 +613,7 @@
         "Id": "Overlord",
         "Name": "Overlord",
         "Description": "Across the Atlantic, through Britain, into France and Germany.",
-        "Targets": { "NORTH_ATLANTIC": 0.6, "UNITED_KINGDOM": 0.5, "WESTERN_EUROPE": 1, "GERMANY": 1, "NORTH_AFRICA": 0.4, "LATIN_AMERICA": -0.5 },
+        "Targets": { "NORTH_ATLANTIC": 0.6, "UNITED_KINGDOM": 0.5, "WESTERN_EUROPE": 1, "GERMANY": 1, "NORTH_AFRICA": 0.4 },
         "Cards": {
           "StatusAmphibiousLandings": 6,
           "EventPattonAdvances": 6,

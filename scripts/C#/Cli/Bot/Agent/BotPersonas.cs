@@ -144,7 +144,7 @@ public static class BotPersonas
                 PersonaData persona = Pick(faction, personas, fromSave ? restored.Persona : null);
                 AgendaData agenda = own.Agendas?.FirstOrDefault(a => a.Id == (fromSave ? restored.Agenda : persona.Start))
                                     ?? own.Agendas?.FirstOrDefault(a => a.Id == persona.Start) ?? own.Agendas?.FirstOrDefault();
-                (double[] pull, bool[] targets) = Applies(faction) ? PullOf(agenda) : default;
+                (double[] pull, bool[] targets) = Applies(faction) ? PullOf(agenda, own.Spaces) : default;
                 states[faction] = new State(own, persona, agenda, pull, targets, -1, fromSave ? restored.Turns : 0);
                 if (!fromSave) SetTraits(faction, Applies(faction) ? persona : null, Applies(faction) ? agenda : null);
             }
@@ -181,7 +181,7 @@ public static class BotPersonas
     private static State Follow(Faction faction, State current, AgendaData agenda, int turn)
     {
         SetFocus(faction, agenda.Focus ?? current.Persona.Focus);
-        (double[] pull, bool[] targets) = Applies(faction) ? PullOf(agenda) : default;
+        (double[] pull, bool[] targets) = Applies(faction) ? PullOf(agenda, current.Faction.Spaces) : default;
         return current with { Agenda = agenda, Pull = pull, Targets = targets, ReviewedTurn = turn, Turns = 1 };
     }
 
@@ -194,7 +194,8 @@ public static class BotPersonas
     internal static List<(AgendaData Agenda, double[] Pull, bool[] Targets)> AllPulls(Faction faction)
     {
         lock (Gate) _data ??= Load();
-        return _data.GetValueOrDefault(faction.ToString())?.Agendas?.Select(a => { (double[] pull, bool[] targets) = PullOf(a); return (a, pull, targets); }).ToList() ?? new();
+        FactionPersonas own = _data.GetValueOrDefault(faction.ToString());
+        return own?.Agendas?.Select(a => { (double[] pull, bool[] targets) = PullOf(a, own.Spaces); return (a, pull, targets); }).ToList() ?? new();
     }
 
     /// <summary>Whether <paramref name="countryId"/> is a space <paramref name="faction"/>'s agenda names, to go to or to avoid.</summary>
@@ -206,11 +207,13 @@ public static class BotPersonas
 
     /// <summary>
     /// Per space, the best of each target's weight × <see cref="Decay"/> per step from it, times <see cref="Weight"/>; a negative
-    /// weight is a space to avoid, taken off that space alone. <c>Targets</c> marks every space the agenda names.
+    /// weight is a space to avoid, taken off that space alone. Then the faction's own <paramref name="spaces"/>, whatever the
+    /// agenda, each added flat to its space. <c>Targets</c> marks every space either names.
     /// </summary>
-    private static (double[] Pull, bool[] Targets) PullOf(AgendaData agenda)
+    private static (double[] Pull, bool[] Targets) PullOf(AgendaData agenda, Dictionary<string, double> spaces)
     {
-        if (agenda?.Targets is not { Count: > 0 } targets) return default;
+        Dictionary<string, double> targets = agenda?.Targets ?? new();
+        if (targets.Count == 0 && spaces is not { Count: > 0 }) return default;
         int size = CountryState.AllCountryStates.Max(c => c.Id) + 1;
         double[] pull = new double[size];
         bool[] named = new bool[size];
@@ -227,6 +230,12 @@ public static class BotPersonas
             if (CountryState.ForName(name) is not { } avoid) { GD.PushWarning($"Persona target {name} is not a space"); continue; }
             pull[avoid.Id] = Weight * weight;
             named[avoid.Id] = true;
+        }
+        foreach ((string name, double value) in spaces ?? new())
+        {
+            if (CountryState.ForName(name) is not { } space) { GD.PushWarning($"Persona space {name} is not a space"); continue; }
+            pull[space.Id] += value;
+            named[space.Id] = true;
         }
         return (pull, named);
     }
@@ -285,6 +294,8 @@ public static class BotPersonas
 /// <summary>A faction's entry in QGData_Personas.json: the agendas its personas share, and the personas.</summary>
 public sealed class FactionPersonas
 {
+    /// <summary>Space (country UniqueName) to a value added to its worth for this faction under every agenda, not spread: North Sea +1.</summary>
+    public Dictionary<string, double> Spaces { get; set; }
     public List<AgendaData> Agendas { get; set; }
     public List<PersonaData> Personas { get; set; }
 }
