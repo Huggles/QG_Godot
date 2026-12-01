@@ -72,7 +72,7 @@ public sealed class NoHollowRule : IBotRule
             // table card could still trigger off the battle.
             if (card != null && BotBattleFacts.IsBattleCard(card.CardData.CardType)) continue;
             if (card?.HasTag(Tag.NeedsAttention, card.Faction) == true)
-                sink.Veto(i, "hollow");
+                sink.Veto(i, "would change nothing on the board");
         }
     }
 }

@@ -401,7 +401,7 @@ public sealed class RandomInputProvider : IInputProvider
             return;
         }
         FactionRecord piles = BoardState.Live.ForFaction(spec.Faction);
-        HashSet<int> offered = spec.Options.Concat(advice.VetoedOptions()).Select(o => o.Id).ToHashSet();
+        HashSet<int> offered = spec.Options.Concat(advice.VetoedOptions().Select(v => v.Option)).Select(o => o.Id).ToHashSet();
         List<(string, string)> unplayable = CardState.ForIds(piles.Hand.Where(id => !offered.Contains(id)).ToList())
             .Select(c => (c.CardName, "not playable")).ToList();
         string picked = chosen == null ? "pass" : string.Join(", ", chosen.Select(c => c.Label));
@@ -438,7 +438,7 @@ public sealed class RandomInputProvider : IInputProvider
         List<(string Label, double Score)> options = spec.Options.Select(o => o.Label).Distinct()
             .Select(label => (label, raw.GetValueOrDefault(label))).OrderByDescending(o => o.Item2).ToList();
         HashSet<string> shown = options.Select(o => o.Label).ToHashSet();
-        unscored = advice.VetoedOptions().Select(o => o.Label).Where(shown.Add).Select(label => (label, "vetoed"))
+        unscored = advice.VetoedOptions().Where(v => shown.Add(v.Option.Label)).Select(v => (v.Option.Label, $"vetoed by {v.Why}"))
             .Concat(unscored ?? new()).ToList();
         if (options.Count + unscored.Count == 0) return "";
         int width = options.Select(o => o.Label).Concat(unscored.Select(u => u.Label)).Max(label => label.Length);
