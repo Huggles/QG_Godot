@@ -505,7 +505,8 @@
         "Id": "DefendItaly",
         "Name": "Defend Italy",
         "Description": "Hold Italy, Germany, Western Europe, the Balkans and the Mediterranean.",
-        "Targets": { "ITALY": 1, "GERMANY": 1, "WESTERN_EUROPE": 1, "BALKANS": 1, "MEDITERRANEAN_SEA": 1 },
+        "Hold": true,
+        "Targets":{ "ITALY": 1, "GERMANY": 1, "WESTERN_EUROPE": 1, "BALKANS": 1, "MEDITERRANEAN_SEA": 1 },
         "Cards": {
           "ResponseMonteCassino": 6,
           "ResponseGermanReinforcementsCounterattack": 6,

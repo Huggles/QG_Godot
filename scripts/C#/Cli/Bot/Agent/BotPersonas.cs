@@ -228,7 +228,8 @@ public static class BotPersonas
     }
 
     /// <summary>
-    /// Per space, the best of each target's weight × <see cref="Decay"/> per step from it, times <see cref="Weight"/>; a negative
+    /// Per space, the best of each target's weight × <see cref="Decay"/> per step from it (on the target alone for a holding
+    /// agenda), times <see cref="Weight"/>; a negative
     /// weight is a space to avoid, taken off that space alone. Then the faction's own <paramref name="spaces"/>, whatever the
     /// agenda, each added flat to its space. <c>Targets</c> marks every space either names.
     /// </summary>
@@ -244,8 +245,10 @@ public static class BotPersonas
             if (CountryState.ForName(name) is not { } target) { GD.PushWarning($"Persona target {name} is not a space"); continue; }
             int[] steps = SpaceMaps.StepsFor(target.Id);
             named[target.Id] = true;
+            // A holding agenda (Defend Italy) wants its spaces themselves, not the way beyond them: no spread.
             for (int id = 0; id < steps.Length; id++)
-                if (steps[id] < int.MaxValue) pull[id] = Math.Max(pull[id], Weight * weight * Math.Pow(Decay, steps[id]));
+                if (steps[id] < int.MaxValue && (!agenda.Hold || steps[id] == 0))
+                    pull[id] = Math.Max(pull[id], Weight * weight * Math.Pow(Decay, steps[id]));
         }
         foreach ((string name, double weight) in targets.Where(t => t.Value < 0))
         {
@@ -344,6 +347,8 @@ public sealed class AgendaData
     public Dictionary<string, double> Targets { get; set; }
     /// <summary>Cards (card UniqueName) by the VP they are never priced below while held.</summary>
     public Dictionary<string, double> Cards { get; set; }
+    /// <summary>True for an agenda that holds its targets: their pull counts on them alone, not spread to the spaces around.</summary>
+    public bool Hold { get; set; }
 }
 
 public sealed class AgendaSwitch
