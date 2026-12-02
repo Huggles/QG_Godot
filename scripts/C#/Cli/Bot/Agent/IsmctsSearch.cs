@@ -40,7 +40,7 @@ public static class IsmctsSearch
     /// </summary>
     public static double OwnTriggerShare => CliArgs.GetDouble("bot_own_trigger_share", 0.05);
 
-    private const int Pass = -1;
+    internal const int Pass = -1;
 
     /// <summary>Whether <paramref name="faction"/> searches its play with the tree right now: its own play step only.</summary>
     public static bool Applies(Faction faction)
@@ -71,20 +71,28 @@ public static class IsmctsSearch
         public Node Top;
         public int Seed;
         public double Low = double.PositiveInfinity, High = double.NegativeInfinity;
-        public int OwnFired;
+        public int OwnFired, Depth;
+        public List<int> Later;
         public readonly List<StepOption> Built = new();
         public double Spread => High > Low ? High - Low : 1;
     }
 
-    /// <summary>Each card's mean gain over passing, merged over the trees; a card no pass could play is left out.</summary>
-    public static Dictionary<int, double> Values(IReadOnlyList<int> cardIds, Faction faction)
+    /// <summary>
+    /// Each card's mean gain over passing, merged over the trees; a card no pass could play is left out. With <paramref name="plans"/>
+    /// (<see cref="OwnPlans"/>), each root choice's lane plays its plan on our later turns, deep enough to reach the last of them.
+    /// </summary>
+    public static Dictionary<int, double> Values(IReadOnlyList<int> cardIds, Faction faction, IReadOnlyDictionary<int, List<int>> plans = null)
     {
         Stopwatch clock = Stopwatch.StartNew();
         List<int> rootActions = cardIds.Prepend(Pass).ToList();
+        // A plan of n later turns needs n more rounds of every faction, our own last turn included.
+        int depth = plans == null || plans.Count == 0 ? Depth
+            : Math.Max(Depth, StaticGameData.PlayableFactions.Count * plans.Values.Max(p => p.Count) + 1);
         int seed = PimcSearch.Seed(faction);
         Lane[] lanes = new Lane[Trees * rootActions.Count];
         for (int l = 0; l < lanes.Length; l++)
-            lanes[l] = new Lane { Top = new Node(rootActions[l % rootActions.Count], faction), Seed = unchecked(seed * 17 + l / rootActions.Count * 104729) };
+            lanes[l] = new Lane { Top = new Node(rootActions[l % rootActions.Count], faction), Seed = unchecked(seed * 17 + l / rootActions.Count * 104729),
+                                  Later = plans?.GetValueOrDefault(rootActions[l % rootActions.Count]), Depth = depth };
 
         try
         {
@@ -131,7 +139,7 @@ public static class IsmctsSearch
                 }
 
         if (CliArgs.Verbose)
-            DebugUtilities.PrintAi($"ISMCTS {faction} {Trees}x{Iterations} passes, depth {Depth}, {cardIds.Count} cards in {clock.ElapsedMilliseconds} ms: " +
+            DebugUtilities.PrintAi($"ISMCTS {faction} {Trees}x{Iterations} passes, depth {depth}{(plans != null ? " (plans)" : "")}, {cardIds.Count} cards in {clock.ElapsedMilliseconds} ms: " +
                 string.Join(", ", cardIds.Select(id => $"{CardState.ForId(id).CardName}=" + (gains.TryGetValue(id, out double g) ? g.ToString("0.##") : "?")
                     + (fired.GetValueOrDefault(id) > 0 ? $" (own-fired {100 * fired[id]:0}%)" : ""))));
         return gains;
@@ -149,8 +157,9 @@ public static class IsmctsSearch
         Node node = lane.Top;
         bool inTree = true, over = false;
         HashSet<int> ownPlayed = new();
+        int ownTurns = 0;
 
-        for (int turn = 0; turn < Depth && !over; turn++)
+        for (int turn = 0; turn < lane.Depth && !over; turn++)
         {
             Faction actor = board.CurrentFaction;
             if (turn > 0 && FactionState.ForEnum(actor) != null
@@ -162,11 +171,27 @@ public static class IsmctsSearch
                 GameSituation situation = turn == 0 ? GameSituation.Live.WithBoard(board) : GameSituation.NewTurnOn(board);
                 int action;
                 if (turn == 0) action = lane.Top.Action;
+                else if (actor == faction && lane.Later != null && ownTurns < lane.Later.Count
+                         && Legal(situation, faction).Contains(lane.Later[ownTurns]))
+                {
+                    // The plan's card for this turn, if the enemies left it playable; else the best we have, below.
+                    inTree = false;
+                    action = lane.Later[ownTurns++];
+                    BoardState before = board;
+                    bool planned = action != Pass && board.ForFaction(faction).Hand.Contains(action);
+                    board = Act(board.Fork(), situation, faction, action, lane.Built);
+                    if (planned) ownPlayed.Add(action);
+                    bool finished = PimcSearch.FinishTurn(board, faction, lane.Built, out over);
+                    if (FiredOnTable(lane.Top.Action, faction, before, board)) lane.OwnFired++;
+                    if (!finished) break;
+                    continue;
+                }
                 else if (actor == faction && BotSides.Includes("bot_ismcts_own_all", "all", faction))
                 {
                     // Our later turns leave the tree: every legal choice is played and the best board for us goes on.
                     inTree = false;
                     BoardState before = board;
+                    if (lane.Later != null) ownTurns++;
                     (board, over, bool finished) = BestOwn(board, situation, faction, ownPlayed, prices, lane.Built);
                     if (FiredOnTable(lane.Top.Action, faction, before, board)) lane.OwnFired++;
                     if (!finished) break;
@@ -274,7 +299,7 @@ public static class IsmctsSearch
     }
 
     /// <summary>Pass first, then the cards <paramref name="actor"/> could play or activate in <paramref name="situation"/>.</summary>
-    private static List<int> Legal(GameSituation situation, Faction actor)
+    internal static List<int> Legal(GameSituation situation, Faction actor)
     {
         FactionRecord piles = situation.Board.ForFaction(actor);
         List<int> legal = new() { Pass };
@@ -287,7 +312,7 @@ public static class IsmctsSearch
     /// <paramref name="action"/> played by <paramref name="actor"/>: a card with its greedy targets, on a fork, or a pass, which
     /// costs a hand card (a VP with none) as the live play step charges it. A card that cannot be projected is a pass.
     /// </summary>
-    private static BoardState Act(BoardState board, GameSituation situation, Faction actor, int action, List<StepOption> built)
+    internal static BoardState Act(BoardState board, GameSituation situation, Faction actor, int action, List<StepOption> built)
     {
         if (action != Pass)
         {
@@ -304,7 +329,7 @@ public static class IsmctsSearch
     }
 
     /// <summary>Rounds of income left after the scored board: none once the game is over, else from the round of the turn it stands at.</summary>
-    private static int Horizon(BoardState board, bool over)
+    internal static int Horizon(BoardState board, bool over)
     {
         GameFlow flow = GameFlow.Instance;
         if (over || flow == null) return 0;

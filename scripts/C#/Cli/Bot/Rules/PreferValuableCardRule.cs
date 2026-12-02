@@ -106,8 +106,18 @@ public sealed class PreferValuableCardRule : IBotLateRule
 
         bool tree = IsmctsSearch.Applies(faction);
         List<int> ids = top.Select(i => decision.Options[i].Id).ToList();
-        Dictionary<int, double> searched = top.Count < 2 ? top.ToDictionary(i => decision.Options[i].Id, i => values[i].Value)
-            : tree ? IsmctsSearch.Values(ids, faction) : PimcSearch.Values(ids, faction);
+        Dictionary<int, List<int>> plans = null;
+        if (tree && top.Count >= 2 && OwnPlans.Applies(faction))
+        {
+            // Our own cards planned over the next turns, enemies idle; only the best few first cards meet the enemy search.
+            List<OwnPlans.Plan> planned = OwnPlans.Best(ids.Prepend(IsmctsSearch.Pass).ToList(), faction);
+            plans = planned.ToDictionary(p => p.First, p => p.Later);
+            HashSet<int> kept = planned.Where(p => p.First != IsmctsSearch.Pass).Take(OwnPlans.Keep).Select(p => p.First).ToHashSet();
+            top = top.Where(i => kept.Contains(decision.Options[i].Id)).ToList();
+            ids = top.Select(i => decision.Options[i].Id).ToList();
+        }
+        Dictionary<int, double> searched = top.Count < 2 && plans == null ? top.ToDictionary(i => decision.Options[i].Id, i => values[i].Value)
+            : tree ? IsmctsSearch.Values(ids, faction, plans) : PimcSearch.Values(ids, faction);
         List<int> found = top.Where(i => searched.ContainsKey(decision.Options[i].Id)).ToList();
         if (found.Count == 0) return;
 
