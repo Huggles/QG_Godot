@@ -501,14 +501,6 @@ msgstr "Kies een scenario om de beschrijving te zien."
 msgid "SKIRMISH_HDR_OPTIONS"
 msgstr "OPTIES"
 
-#. en: Opponents
-msgid "SKIRMISH_OPPONENTS_LABEL"
-msgstr "Tegenstanders"
-
-#. en: Normal: the original AI. Hard: values its pieces, the income within reach, its cards and its deck — a stronger, slightly slower opponent.
-msgid "SKIRMISH_AI_TOOLTIP"
-msgstr "Normaal: de oorspronkelijke AI. Moeilijk: weegt zijn stukken, het bereikbare inkomen, zijn kaarten en zijn stapel — een sterkere, iets tragere tegenstander."
-
 #. en: YOUR FACTIONS
 msgid "SKIRMISH_HDR_YOUR_FACTIONS"
 msgstr "JOUW FACTIES"
@@ -516,14 +508,6 @@ msgstr "JOUW FACTIES"
 #. en: Click a faction to hand it to the AI, or take it back.
 msgid "SKIRMISH_SEATS_HINT"
 msgstr "Klik op een factie om hem aan de AI te geven; klik nog eens om een persona te kiezen of hem terug te nemen."
-
-#. en: Normal AI
-msgid "SKIRMISH_AI_NORMAL"
-msgstr "Normale AI"
-
-#. en: Hard AI
-msgid "SKIRMISH_AI_HARD"
-msgstr "Moeilijke AI"
 
 #. en: Start Game
 msgid "SKIRMISH_BTN_START"

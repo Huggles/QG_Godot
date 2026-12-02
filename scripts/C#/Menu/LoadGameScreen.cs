@@ -229,14 +229,13 @@ public partial class LoadGameScreen : Control
     /// <summary>
     /// Restore a skirmish without the lobby: the same offline setup <see cref="SkirmishScreen"/> starts
     /// a fresh one with, seated from the save. The human (peer 1) takes every seat a person held, and
-    /// each bot seat gets its own AI seat again, at the difficulty it was played at.
+    /// each bot seat gets its own AI seat again. Every AI plays Hard, a save from a Normal game too.
     /// </summary>
     private void StartSkirmish(SaveGame save)
     {
         GameManager.ArmRestore(save);
         GameManager.PendingFactionIntro = false;
-        if (save.AiDifficulty is AiDifficulty difficulty)
-            GameManager.PendingAiDifficulty = difficulty;
+        GameManager.PendingAiDifficulty = AiDifficulty.Hard;
 
         GetNode<GameManager>("/root/GameManager").SetPendingPlayerFactionAssignments(BuildSkirmishAssignments(save));
 

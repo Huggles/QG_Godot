@@ -44,7 +44,6 @@ public partial class SkirmishScreen : Control
 	private CheckBox _openingDiscardCheckBox;
 	private CheckBox _factionIntroCheckBox;
 	private ExpansionToggles _expansionToggles;
-	private OptionButton _aiDifficultyPicker;
 
 	/// <summary>
 	/// The factions the human will play. Everything not in here is a bot, so this one set is the whole
@@ -106,13 +105,6 @@ public partial class SkirmishScreen : Control
 		_factionIntroCheckBox   = GetNode<CheckBox>("%FactionIntroCheckBox");
 		_factionIntroCheckBox.Visible = !GameContext.IsProductionBuild; // a release build always plays it
 		_expansionToggles = new ExpansionToggles(_openingDiscardCheckBox);
-
-		// Item ids are the enum values, so the pick reads straight back as an AiDifficulty.
-		_aiDifficultyPicker = GetNode<OptionButton>("%AiDifficultyOptionButton");
-		_aiDifficultyPicker.AddItem("SKIRMISH_AI_NORMAL", (int)AiDifficulty.Normal);
-		_aiDifficultyPicker.AddItem("SKIRMISH_AI_HARD", (int)AiDifficulty.Hard);
-		_aiDifficultyPicker.Select(_aiDifficultyPicker.GetItemIndex((int)GameManager.PendingAiDifficulty));
-		_aiDifficultyPicker.ItemSelected += _ => RenderAllSeats(); // the seats name the difficulty
 
 		_seedInput           = GetNode<LineEdit>("%SeedInput");
 		_randomizeSeedButton = GetNode<Button>("%RandomizeSeedButton");
@@ -289,7 +281,7 @@ public partial class SkirmishScreen : Control
 	/// Yours is a brass-framed row in full colour; a bot's is dimmed, and lights up on hover to say it
 	/// can be taken back.
 	///
-	/// "AI - HARD" matches FactionDisplay.AiName, what the game calls a bot faction everywhere. This
+	/// "AI" matches FactionDisplay.AiName, what the game calls a bot faction everywhere. This
 	/// screen matching it is deliberate; it must not say "Bot" or "Computer".
 	/// </summary>
 	private void RenderSeat(Faction faction)
@@ -300,10 +292,10 @@ public partial class SkirmishScreen : Control
 
 		bool hovered = _hovered == faction;
 
-		// A bot's seat names its persona under "AI - HARD", and its tooltip says what that persona does.
+		// A bot's seat names its persona under "AI", and its tooltip says what that persona does.
 		PersonaData persona = mine ? null : PersonaFor(faction);
 		bool random = !mine && persona == null && BotPersonas.PersonasOf(faction).Count > 0;
-		string ai = $"AI - {(AiDifficulty)_aiDifficultyPicker.GetSelectedId()}"
+		string ai = FactionDisplay.AiName
 		            + (persona != null ? $"\n{persona.Name}" : random ? $"\n{Tr("SKIRMISH_PERSONA_RANDOM")}" : "");
 		seat.Controller.Text = mine ? "SKIRMISH_SEAT_YOU" : ai.ToUpperInvariant();
 		seat.Click.TooltipText = persona != null ? $"{persona.Name}: {persona.Description}"
@@ -381,7 +373,7 @@ public partial class SkirmishScreen : Control
 		GameManager.PendingFactionIntro = GameContext.IsProductionBuild || _factionIntroCheckBox.ButtonPressed;
 		// A definite list for the same reason: never let a lobby's choice leak into a skirmish.
 		GameManager.PendingExpansions = _expansionToggles.Checked;
-		GameManager.PendingAiDifficulty = (AiDifficulty)_aiDifficultyPicker.GetSelectedId();
+		GameManager.PendingAiDifficulty = AiDifficulty.Hard; // every AI plays Hard
 		BotPersonas.Chosen = _seats.Keys.Where(faction => !EffectiveHuman(faction) && PersonaFor(faction) != null)
 			.ToDictionary(faction => faction, faction => PersonaFor(faction).Id);
 

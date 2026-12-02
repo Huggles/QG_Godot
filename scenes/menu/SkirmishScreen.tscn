@@ -140,22 +140,6 @@ custom_minimum_size = Vector2(150, 50)
 layout_mode = 2
 text = "GAMEOPTS_RANDOMIZE"
 
-[node name="AiRow" type="HBoxContainer" parent="Card/Margin/Layout/Columns/Left" unique_id=1502117011]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="AiLabel" type="Label" parent="Card/Margin/Layout/Columns/Left/AiRow" unique_id=1502117012]
-custom_minimum_size = Vector2(130, 0)
-layout_mode = 2
-text = "SKIRMISH_OPPONENTS_LABEL"
-
-[node name="AiDifficultyOptionButton" type="OptionButton" parent="Card/Margin/Layout/Columns/Left/AiRow" unique_id=1740263519]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 50)
-layout_mode = 2
-size_flags_horizontal = 3
-tooltip_text = "SKIRMISH_AI_TOOLTIP"
-
 [node name="OpeningDiscardCheckBox" type="CheckBox" parent="Card/Margin/Layout/Columns/Left" unique_id=311420004]
 unique_name_in_owner = true
 layout_mode = 2

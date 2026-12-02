@@ -384,23 +384,11 @@ msgstr "Select a scenario to see its description."
 msgid "SKIRMISH_HDR_OPTIONS"
 msgstr "OPTIONS"
 
-msgid "SKIRMISH_OPPONENTS_LABEL"
-msgstr "Opponents"
-
-msgid "SKIRMISH_AI_TOOLTIP"
-msgstr "Normal: the original AI. Hard: values its pieces, the income within reach, its cards and its deck — a stronger, slightly slower opponent."
-
 msgid "SKIRMISH_HDR_YOUR_FACTIONS"
 msgstr "YOUR FACTIONS"
 
 msgid "SKIRMISH_SEATS_HINT"
 msgstr "Click a faction to hand it to the AI; click again to pick its persona, or to take it back."
-
-msgid "SKIRMISH_AI_NORMAL"
-msgstr "Normal AI"
-
-msgid "SKIRMISH_AI_HARD"
-msgstr "Hard AI"
 
 msgid "SKIRMISH_BTN_START"
 msgstr "Start Game"
