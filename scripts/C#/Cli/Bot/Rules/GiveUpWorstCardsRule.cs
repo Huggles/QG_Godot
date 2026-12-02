@@ -3,8 +3,8 @@ using System.Linq;
 
 /// <summary>
 /// When the faction must give up hand cards (Reallocate's discards, a discard cost, the opening discard,
-/// Rosie the Riveter), give up the ones worth least to keep (<see cref="DelayedCardValue.KeepValue"/>, tilted by the
-/// faction's traits as a card play is, so the US keeps its Navy and landing cards); when
+/// Rosie the Riveter), give up the ones worth least to keep (<see cref="DelayedCardValue.KeepValue"/>, a card that deals
+/// with an intruder at the capital or in the vital sea kept more readily, as in a card play); when
 /// it reorders its deck (Superior Planning), put the best on top. An optional give-up (Rosie) only takes
 /// cards worth less than an average card (<see cref="ProjectionValuer.CardWorth"/>), and declines when there are none.
 /// </summary>
@@ -46,7 +46,7 @@ public sealed class GiveUpWorstCardsRule : IBotRule
         }
     }
 
-    /// <summary>What keeping each of <paramref name="cardIds"/> is worth to the faction, floors and traits included.</summary>
+    /// <summary>What keeping each of <paramref name="cardIds"/> is worth to the faction, floors and intruder pressure included.</summary>
     internal static double[] Keeps(IReadOnlyList<int> cardIds, Faction faction)
     {
         // A Build or Battle card always finds a use, however idle it is now and next turn: never worth less than an average card in hand.
@@ -58,9 +58,9 @@ public sealed class GiveUpWorstCardsRule : IBotRule
             if (IsBasic(id)) return System.Math.Max(keep, average * 1.05);
             return IsEngine(id, faction) ? System.Math.Max(keep, average) : keep;
         }).ToArray();
-        // The faction's traits (BotTraits) on the cards' 1-10 scale: a card it leans to is kept more readily.
+        // The intruder pressure (BotThreats) on the cards' 1-10 scale: a card that deals with it is kept more readily.
         double point = keeps.Length == 0 ? 0 : System.Math.Max(keeps.Max() - keeps.Min(), 1) / 9;
-        return keeps.Select((keep, i) => keep + BotTraits.Bonus(cardIds[i], faction) * point).ToArray();
+        return keeps.Select((keep, i) => keep + BotThreats.Bonus(cardIds[i], faction) * point).ToArray();
     }
 
     /// <summary>

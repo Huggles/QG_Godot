@@ -12,8 +12,6 @@ public partial class CardData : DataObject
     public string ExecutionClass {get; set;}
     // true = fires every time the trigger is met; false (default) = once per faction turn.
     public bool MultipleActivationsPerTurn { get; set; } = false;
-    // The AI purposes (BotPurpose names) of a card whose play has no targets to read (Status, Response, some Events); null: by type.
-    public List<string> Purposes { get; set; }
 
     public CardType CardType
     {

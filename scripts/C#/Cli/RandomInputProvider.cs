@@ -405,10 +405,10 @@ public sealed class RandomInputProvider : IInputProvider
         List<(string, string)> unplayable = CardState.ForIds(piles.Hand.Where(id => !offered.Contains(id)).ToList())
             .Select(c => (c.CardName, "not playable")).ToList();
         string picked = chosen == null ? "pass" : string.Join(", ", chosen.Select(c => c.Label));
-        string purpose = BotPurposes.CarriedFor(spec.Faction) is { } choice ? $" | {choice.Summary}" : "";
+        string how = advice.PickNote is { } note ? $" | {note}" : "";
         string persona = BotPersonas.Describe(spec.Faction) is { Length: > 0 } described ? $" | persona {described}" : "";
         DebugUtilities.PrintAi($"AI PICK {spec.Faction} round {GameFlow.Instance?.Round ?? 0}: played {picked} | " +
-                               $"{advice.VetoCount} vetoed, deck {piles.Deck.Count}{purpose}{persona}" + ScoreLines(spec, advice, chosen, unplayable));
+                               $"{advice.VetoCount} vetoed, deck {piles.Deck.Count}{how}{persona}" + ScoreLines(spec, advice, chosen, unplayable));
     }
 
     /// <summary>
@@ -418,7 +418,7 @@ public sealed class RandomInputProvider : IInputProvider
     /// </summary>
     private static void LogSeatChoice(InputRequestSpec spec, List<CliOption> chosen, BotAdvice advice)
     {
-        string note = BotPurposes.TakeTargetNote(spec.Faction) is { } narrowed ? $" | {narrowed}" : "";
+        string note = BotDanger.TakeTargetNote(spec.Faction) is { } narrowed ? $" | {narrowed}" : "";
         if (spec.Options.Count + advice.VetoCount <= 1 || (chosen == null && spec.Kind is "ActivateCard" or "HandCardsDiscard")) return;
         string origin = spec.OriginCardId >= 0 ? CardState.ForId(spec.OriginCardId)?.CardName ?? "?" : "-";
         string picked = chosen == null ? "pass" : string.Join(", ", chosen.Select(c => c.Label));

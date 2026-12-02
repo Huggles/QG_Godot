@@ -4,8 +4,8 @@ using System.Collections.Generic;
 using System.Linq;
 
 /// <summary>
-/// What each space is worth to an AI faction, printed on the map under every country's name while a button in its traits
-/// view (<see cref="BotTraitsView"/>) is hovered: its fixed own map, the enemy map, or a piece's worth on the board now
+/// What each space is worth to an AI faction, printed on the map under every country's name while a button in its persona
+/// view (<see cref="BotPersonaView"/>) is hovered: its fixed own map, the enemy map, or a piece's worth on the board now
 /// (<see cref="SpaceMaps"/>). Green for the most, red below zero. A debug-build tool.
 /// </summary>
 public static class MapValueOverlay

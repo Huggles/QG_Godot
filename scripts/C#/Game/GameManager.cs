@@ -131,7 +131,7 @@ public partial class GameManager : Node
         PendingOpeningDiscard = save.OpeningDiscard;
         PendingExpansions     = save.Expansions;
         PendingScenarioJson   = Encoding.UTF8.GetString(Convert.FromBase64String(save.ScenarioJsonBase64));
-        BotTraits.Restore(save.AiTraits);
+        BotPersonas.Restore(save.AiTraits?.Personas);
     }
 
     /// <summary>

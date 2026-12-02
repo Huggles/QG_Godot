@@ -708,7 +708,7 @@ public static class ProjectionValuer
     }
 
     /// <summary>
-    /// What <paramref name="cardId"/> could do if played now, for <see cref="BotPurposes"/>: each outcome of its first step that
+    /// What <paramref name="cardId"/> could do if played now, for <see cref="BotDanger"/>: each outcome of its first step that
     /// lists any is handed to <paramref name="each"/> (the events are freed afterwards); a step playing another card returns
     /// its candidates instead. Prices are paid first, as in <see cref="PlaySteps"/>.
     /// </summary>

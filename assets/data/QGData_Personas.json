@@ -29,8 +29,7 @@
           "EWSubmarinesoftheMonsoonGroup": 3,
           "EWSubmarinesPreyonUnprotectedShipping": 3,
           "EWVWeapons": 3
-        },
-        "Focus": "SOVIET"
+        }
       },
       {
         "Id": "Atlantic",
@@ -58,8 +57,7 @@
           "StatusBlitzkrieg": 2,
           "StatusSyntheticFuel": 2,
           "StatusDiveBombers": 1
-        },
-        "Focus": "UNITED_KINGDOM"
+        }
       },
       {
         "Id": "Fortress",
@@ -91,8 +89,6 @@
         "Id": "Barbarossa",
         "Name": "Barbarossa",
         "Description": "Throws everything east: Moscow and the Ukraine first, Britain later.",
-        "Traits": { "Aggressive": 1, "Naval": -1 },
-        "Focus": "SOVIET",
         "Start": "DriveEast",
         "Switch": [
           { "From": [ "DriveEast", "Atlantic" ], "To": "Fortress", "When": { "CapitalThreatened": true } },
@@ -105,8 +101,6 @@
         "Id": "SeaLion",
         "Name": "Sea Lion",
         "Description": "Starves and invades Britain before turning on the Soviets.",
-        "Traits": { "Naval": 1, "EconomicWarfare": 1 },
-        "Focus": "UNITED_KINGDOM",
         "Start": "Atlantic",
         "Switch": [
           { "From": [ "Atlantic", "DriveEast" ], "To": "Fortress", "When": { "CapitalThreatened": true } },
@@ -138,8 +132,7 @@
           "ResponseRationing": 3,
           "EventIncreasedCommonwealthSupport": 3,
           "StatusFreeFrance": 3
-        },
-        "Focus": "GERMANY"
+        }
       },
       {
         "Id": "Liberation",
@@ -160,8 +153,7 @@
           "EWMaltaSubmarines": 3,
           "ResponseRationing": 3,
           "StatusMackenzieKingDraftstheNationalResourcesMobilizationAct": 3
-        },
-        "Focus": "GERMANY"
+        }
       },
       {
         "Id": "Commonwealth",
@@ -186,8 +178,7 @@
           "StatusTheRoyalNavy": 3,
           "EWMaltaSubmarines": 3,
           "ResponseRationing": 3
-        },
-        "Focus": "JAPAN"
+        }
       },
       {
         "Id": "Desert",
@@ -209,8 +200,7 @@
           "ResponseRationing": 3,
           "EventIncreasedCommonwealthSupport": 3,
           "StatusLordLinlithgowDeclaresIndiatoBeatWar": 3
-        },
-        "Focus": "ITALY"
+        }
       }
     ],
     "Personas": [
@@ -218,8 +208,6 @@
         "Id": "Island",
         "Name": "Island Fortress",
         "Description": "Holds the home islands and the North Sea, then returns to the continent.",
-        "Traits": { "Defensive": 1, "Naval": 1 },
-        "Focus": "GERMANY",
         "Start": "HoldIsles",
         "Switch": [
           { "From": [ "HoldIsles" ], "To": "Liberation", "When": { "RoundAtLeast": 5, "NoEnemyNear": ["UNITED_KINGDOM", "NORTH_SEA"] } },
@@ -230,8 +218,6 @@
         "Id": "Empire",
         "Name": "Empire",
         "Description": "Builds up India, Australia and the Middle East against Japan and Italy.",
-        "Traits": { "Expansionism": 1, "Preparation": 1 },
-        "Focus": "JAPAN",
         "Start": "Commonwealth",
         "Switch": [
           { "From": [ "Commonwealth", "Desert" ], "To": "HoldIsles", "When": { "CapitalThreatened": true } },
@@ -266,8 +252,7 @@
           "ResponseTruk": 3,
           "StatusForwardBases": 3,
           "StatusUnimpededMerchantShipping": 3
-        },
-        "Focus": "UNITED_KINGDOM"
+        }
       },
       {
         "Id": "India",
@@ -286,8 +271,7 @@
           "ResponseKamikaze": 3,
           "ResponseMobileForce": 3,
           "StatusUnimpededMerchantShipping": 3
-        },
-        "Focus": "UNITED_KINGDOM"
+        }
       },
       {
         "Id": "Mainland",
@@ -303,8 +287,7 @@
           "ResponseMobileForce": 3,
           "ResponseSpecialNavalLandingForces": 3,
           "StatusUnimpededMerchantShipping": 3
-        },
-        "Focus": "SOVIET"
+        }
       },
       {
         "Id": "HomeDefence",
@@ -322,8 +305,7 @@
           "ResponseDestroyerTransport": 3,
           "ResponseSpecialNavalLandingForces": 3,
           "StatusUnimpededMerchantShipping": 3
-        },
-        "Focus": "UNITED_STATES"
+        }
       }
     ],
     "Personas": [
@@ -331,8 +313,6 @@
         "Id": "SouthernResources",
         "Name": "Southern Resources",
         "Description": "Strikes south for the islands and Australia, then India.",
-        "Traits": { "Naval": 1, "Expansionism": 1 },
-        "Focus": "UNITED_KINGDOM",
         "Start": "SouthernArea",
         "Switch": [
           { "From": [ "SouthernArea", "India" ], "To": "HomeDefence", "When": { "EnemyNear": ["JAPAN", "SEA_OF_JAPAN"] } },
@@ -345,8 +325,6 @@
         "Id": "ChinaIncident",
         "Name": "China Incident",
         "Description": "Wins the war on the mainland first, then turns south.",
-        "Traits": { "Aggressive": 1, "Naval": -1 },
-        "Focus": "SOVIET",
         "Start": "Mainland",
         "Switch": [
           { "From": [ "Mainland", "SouthernArea" ], "To": "HomeDefence", "When": { "EnemyNear": ["JAPAN", "SEA_OF_JAPAN"] } },
@@ -380,8 +358,7 @@
           "EventGermanSovietTreatyofFriendshipCooperationandDemarcation": 4,
           "EventTransSiberianRailroad": 4,
           "StatusStavkaFormsArtilleryCorps": 2
-        },
-        "Focus": "GERMANY"
+        }
       },
       {
         "Id": "Counteroffensive",
@@ -404,8 +381,7 @@
           "ResponseRasputitsa": 3,
           "StatusScorchedEarth": 3,
           "EventTransSiberianRailroad": 3
-        },
-        "Focus": "GERMANY"
+        }
       },
       {
         "Id": "FarEast",
@@ -422,8 +398,7 @@
           "EventTransSiberianRailroad": 4,
           "ResponseMoscow": 4,
           "StatusStavkaFormsArtilleryCorps": 2
-        },
-        "Focus": "JAPAN"
+        }
       },
       {
         "Id": "Comeback",
@@ -448,8 +423,7 @@
           "StatusScorchedEarth": 4,
           "ResponseLeningrad": 4,
           "StatusStavkaFormsArtilleryCorps": 2
-        },
-        "Focus": "GERMANY"
+        }
       }
     ],
     "Personas": [
@@ -457,8 +431,6 @@
         "Id": "DeepDefence",
         "Name": "Deep Defence",
         "Description": "Trades space for time, then counterattacks.",
-        "Traits": { "Defensive": 1, "Preparation": 1 },
-        "Focus": "GERMANY",
         "Start": "Motherland",
         "Switch": [
           { "From": [ "Motherland", "Counteroffensive", "FarEast" ], "To": "Comeback", "When": { "EnemyHolds": ["MOSCOW"] } },
@@ -471,8 +443,6 @@
         "Id": "Steamroller",
         "Name": "Red Steamroller",
         "Description": "Meets Germany forward and keeps pushing.",
-        "Traits": { "Aggressive": 1, "Expansionism": 1 },
-        "Focus": "GERMANY",
         "Start": "Counteroffensive",
         "Switch": [
           { "From": [ "Motherland", "Counteroffensive", "FarEast" ], "To": "Comeback", "When": { "EnemyHolds": ["MOSCOW"] } },
@@ -508,8 +478,7 @@
           "ResponseRomanianReinforcements": 3,
           "EventGermanAidinGreece": 3,
           "StatusBalkanResources": 3
-        },
-        "Focus": "UNITED_KINGDOM"
+        }
       },
       {
         "Id": "Crusade",
@@ -530,8 +499,7 @@
           "ResponseMonteCassino": 3,
           "EWDecimaFlottigliaMASFrogmen": 3,
           "StatusMareNostrum": 3
-        },
-        "Focus": "SOVIET"
+        }
       },
       {
         "Id": "DefendItaly",
@@ -558,8 +526,6 @@
         "Id": "MareNostrum",
         "Name": "Mare Nostrum",
         "Description": "Rules the Mediterranean and Africa.",
-        "Traits": { "Naval": 1, "Expansionism": 1 },
-        "Focus": "UNITED_KINGDOM",
         "Start": "Mediterranean",
         "Switch": [
           { "From": [ "Mediterranean" ], "To": "DefendItaly", "When": { "CapitalThreatened": true } },
@@ -570,8 +536,6 @@
         "Id": "EasternCrusade",
         "Name": "Eastern Crusade",
         "Description": "Marches with Germany against the Soviets.",
-        "Traits": { "Aggressive": 1, "Naval": -1 },
-        "Focus": "SOVIET",
         "Start": "Crusade",
         "Switch": [
           { "From": [ "Crusade" ], "To": "DefendItaly", "When": { "CapitalThreatened": true } },
@@ -607,8 +571,7 @@
           "EventLendLease": 3,
           "StatusAmericanVolunteerGroupExpands": 3,
           "StatusRosietheRiveter": 3
-        },
-        "Focus": "JAPAN"
+        }
       },
       {
         "Id": "Overlord",
@@ -634,8 +597,7 @@
           "StatusSuperiorShipyards": 4,
           "StatusRadar": 4,
           "StatusRosietheRiveter": 3
-        },
-        "Focus": "GERMANY"
+        }
       },
       {
         "Id": "HomeFront",
@@ -661,8 +623,6 @@
         "Id": "PacificFirst",
         "Name": "Pacific First",
         "Description": "Island-hops across the Pacific to Japan, then turns to Europe.",
-        "Traits": { "Naval": 1, "Preparation": 1 },
-        "Focus": "JAPAN",
         "Start": "IslandHopping",
         "Switch": [
           { "From": [ "IslandHopping", "Overlord" ], "To": "HomeFront", "When": { "EnemyNear": ["US_EAST", "US_WEST"] } },
@@ -674,8 +634,6 @@
         "Id": "EuropeFirst",
         "Name": "Europe First",
         "Description": "Builds up in Britain and lands in France, then turns to the Pacific.",
-        "Traits": { "Aggressive": 1, "Expansionism": 1 },
-        "Focus": "GERMANY",
         "Start": "Overlord",
         "Switch": [
           { "From": [ "Overlord", "IslandHopping" ], "To": "HomeFront", "When": { "EnemyNear": ["US_EAST", "US_WEST"] } },
