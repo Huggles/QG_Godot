@@ -162,8 +162,10 @@ public partial class UnitScene : Node2D
 	/// <summary>Flickers the unit's faction color to black. Shared by every unit, so they flicker in step.</summary>
 	private static readonly Material OutOfSupplyMaterial = GD.Load<Material>("res://assets/materials/OutOfSupplyMaterial.tres");
 
+	/// <summary>Only for a unit on the board: a removal drops its supply tag while it is still burning away.</summary>
 	public void ShowOutOfSupply()
 	{
+		if (!UnitState.IsDeployedToCountry) return;
 		OutOfSupplyNode.Show();
 		UnitSpriteNode.Material = OutOfSupplyMaterial;
 	}
