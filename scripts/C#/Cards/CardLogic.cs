@@ -217,9 +217,10 @@ public abstract partial class CardLogic : GodotObject, ITargetSetProvider
             return situation.ReactionDepth == 0;
         }
 
-        // A re-armed projection has no IsExecutable tags to read: forks skip the card-tag pass. The
-        // projector already skips any step that cannot say what it would do.
-        if (!situation.Rearmed && !HasExecutableCardStepsOn(board))
+        // A fork has no IsExecutable tags of its own (forks skip the card-tag pass), only the live ones, read before
+        // the event it reacts to happened: a navy just built there was not built live. The projector already skips
+        // any step that cannot say what it would do.
+        if (board.IsLive && !HasExecutableCardStepsOn(board))
             return false;
 
         // "Once per turn" cards (MultipleActivationsPerTurn = false) may not activate
