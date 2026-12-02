@@ -34,6 +34,12 @@ public static class IsmctsSearch
     /// <summary>Gradual widening below the root: a node with n passes may hold 1 + w·√n choices (<c>bot_ismcts_widen</c>).</summary>
     public static double Widen => CliArgs.GetDouble("bot_ismcts_widen", 1.0);
 
+    /// <summary>
+    /// The share of a card's gain added when our own next turn sets it off in the search (<c>bot_own_trigger_share</c>, 0.05;
+    /// <c>bot_own_trigger=none</c> drops it): a Response or Status we can fire ourselves is a play we control (user, 2026-12-02).
+    /// </summary>
+    public static double OwnTriggerShare => CliArgs.GetDouble("bot_own_trigger_share", 0.05);
+
     private const int Pass = -1;
 
     /// <summary>Whether <paramref name="faction"/> searches its play with the tree right now: its own play step only.</summary>
@@ -65,6 +71,7 @@ public static class IsmctsSearch
         public Node Top;
         public int Seed;
         public double Low = double.PositiveInfinity, High = double.NegativeInfinity;
+        public int OwnFired;
         public readonly List<StepOption> Built = new();
         public double Spread => High > Low ? High - Low : 1;
     }
@@ -104,20 +111,29 @@ public static class IsmctsSearch
             foreach (Lane lane in lanes) StepChoice.Release(lane.Built);
         }
 
-        Dictionary<int, (double Total, int Visits)> merged = new();
+        Dictionary<int, (double Total, int Visits, int Fired)> merged = new();
         foreach (Lane lane in lanes)
         {
             merged.TryGetValue(lane.Top.Action, out var sum);
-            merged[lane.Top.Action] = (sum.Total + lane.Top.Total, sum.Visits + lane.Top.Visits);
+            merged[lane.Top.Action] = (sum.Total + lane.Top.Total, sum.Visits + lane.Top.Visits, sum.Fired + lane.OwnFired);
         }
         Dictionary<int, double> gains = new();
+        Dictionary<int, double> fired = new();
+        bool bonus = BotSides.Includes("bot_own_trigger", "all", faction);
         if (merged.TryGetValue(Pass, out var pass) && pass.Visits > 0)
             foreach (int id in cardIds)
-                if (merged.TryGetValue(id, out var arm) && arm.Visits > 0) gains[id] = arm.Total / arm.Visits - pass.Total / pass.Visits;
+                if (merged.TryGetValue(id, out var arm) && arm.Visits > 0)
+                {
+                    // A card put down now that our own next turn sets off is ours to fire: a small share of its gain on top.
+                    double gain = arm.Total / arm.Visits - pass.Total / pass.Visits;
+                    fired[id] = (double)arm.Fired / arm.Visits;
+                    gains[id] = gain + (bonus ? OwnTriggerShare * Math.Max(gain, 0) * fired[id] : 0);
+                }
 
         if (CliArgs.Verbose)
             DebugUtilities.PrintAi($"ISMCTS {faction} {Trees}x{Iterations} passes, depth {Depth}, {cardIds.Count} cards in {clock.ElapsedMilliseconds} ms: " +
-                string.Join(", ", cardIds.Select(id => $"{CardState.ForId(id).CardName}=" + (gains.TryGetValue(id, out double g) ? g.ToString("0.##") : "?"))));
+                string.Join(", ", cardIds.Select(id => $"{CardState.ForId(id).CardName}=" + (gains.TryGetValue(id, out double g) ? g.ToString("0.##") : "?")
+                    + (fired.GetValueOrDefault(id) > 0 ? $" (own-fired {100 * fired[id]:0}%)" : ""))));
         return gains;
     }
 
@@ -150,7 +166,9 @@ public static class IsmctsSearch
                 {
                     // Our later turns leave the tree: every legal choice is played and the best board for us goes on.
                     inTree = false;
+                    BoardState before = board;
                     (board, over, bool finished) = BestOwn(board, situation, faction, ownPlayed, prices, lane.Built);
+                    if (FiredOnTable(lane.Top.Action, faction, before, board)) lane.OwnFired++;
                     if (!finished) break;
                     continue;
                 }
@@ -207,6 +225,19 @@ public static class IsmctsSearch
         }
         if (bestPlayed != Pass) ownPlayed.Add(bestPlayed);
         return best;
+    }
+
+    /// <summary>
+    /// Whether <paramref name="cardId"/>, on our table before our turn, was set off during it: activated that turn, or a
+    /// Response gone to the discard.
+    /// </summary>
+    private static bool FiredOnTable(int cardId, Faction faction, BoardState before, BoardState after)
+    {
+        if (cardId == Pass) return false;
+        FactionRecord table = before.ForFaction(faction);
+        if (!table.Status.Contains(cardId) && !table.Response.Contains(cardId)) return false;
+        CardState card = CardState.ForId(cardId);
+        return after.Of(card).ActivatedInTurns.Contains(before.GameTurn) || (after.IsDiscarded(card) && !before.IsDiscarded(card));
     }
 
     /// <summary>
