@@ -432,6 +432,12 @@ msgstr "none"
 msgid "SKIRMISH_SEAT_YOU"
 msgstr "YOU"
 
+msgid "SKIRMISH_PERSONA_RANDOM"
+msgstr "Random persona"
+
+msgid "SKIRMISH_PERSONA_RANDOM_TOOLTIP"
+msgstr "Plays one of {0}'s personas, picked at random"
+
 msgid "SKIRMISH_NO_SCENARIO"
 msgstr "No scenario selected."
 

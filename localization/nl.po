@@ -565,6 +565,14 @@ msgstr "geen"
 msgid "SKIRMISH_SEAT_YOU"
 msgstr "JIJ"
 
+#. en: Random persona
+msgid "SKIRMISH_PERSONA_RANDOM"
+msgstr "Willekeurige persona"
+
+#. en: Plays one of {0}'s personas, picked at random
+msgid "SKIRMISH_PERSONA_RANDOM_TOOLTIP"
+msgstr "Speelt een van de persona's van {0}, willekeurig gekozen"
+
 #. en: No scenario selected.
 msgid "SKIRMISH_NO_SCENARIO"
 msgstr "Geen scenario gekozen."

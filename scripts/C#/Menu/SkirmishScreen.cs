@@ -55,9 +55,10 @@ public partial class SkirmishScreen : Control
 	private readonly HashSet<Faction> _humanFactions =
 		new(StaticGameData.PlayableFactions.Where(faction => !AxisSet.Contains(faction)));
 
-	/// <summary>Which of its personas (<see cref="BotPersonas.PersonasOf"/>) each AI faction plays; a random one until clicked.</summary>
-	private readonly Dictionary<Faction, int> _persona = StaticGameData.PlayableFactions.ToDictionary(
-		faction => faction, faction => Random.Shared.Next(Math.Max(BotPersonas.PersonasOf(faction).Count, 1)));
+	/// <summary>Which of its personas (<see cref="BotPersonas.PersonasOf"/>) each AI faction plays; <see cref="RandomPersona"/> leaves it to the game seed.</summary>
+	private readonly Dictionary<Faction, int> _persona = StaticGameData.PlayableFactions.ToDictionary(faction => faction, _ => RandomPersona);
+
+	private const int RandomPersona = -1;
 
 	private readonly Dictionary<Faction, Seat> _seats = new();
 	private Faction? _hovered;
@@ -163,23 +164,16 @@ public partial class SkirmishScreen : Control
 	/// own: a repeated faction row is data, and hand-authoring two dozen nodes into a .tscn means
 	/// inventing two dozen non-colliding unique_ids by hand.
 	///
-	/// Two columns filled row-major, and the loop adds an Axis faction then an Allied one, so the
-	/// columns come out Axis-left and Allies-right — the way the board reads.
+	/// One column, the Axis then the Allies each under its header, so every seat is the same width
+	/// however long an AI seat's persona name is.
 	/// </summary>
 	private void BuildSeats()
 	{
-		_seatGrid.Columns = 2;
+		_seatGrid.Columns = 1;
 		_seatGrid.AddChild(new Label { Text = "SKIRMISH_COL_AXIS", ThemeTypeVariation = "MenuSection" });
+		foreach (Faction faction in AllPlayableFactions.Where(AxisSet.Contains)) AddSeat(faction);
 		_seatGrid.AddChild(new Label { Text = "SKIRMISH_COL_ALLIES", ThemeTypeVariation = "MenuSection" });
-
-		List<Faction> axis   = AllPlayableFactions.Where(AxisSet.Contains).ToList();
-		List<Faction> allies = AllPlayableFactions.Where(faction => !AxisSet.Contains(faction)).ToList();
-
-		for (int i = 0; i < axis.Count; i++)
-		{
-			AddSeat(axis[i]);
-			if (i < allies.Count) AddSeat(allies[i]);
-		}
+		foreach (Faction faction in AllPlayableFactions.Where(faction => !AxisSet.Contains(faction))) AddSeat(faction);
 
 		RenderAllSeats();
 	}
@@ -251,19 +245,20 @@ public partial class SkirmishScreen : Control
 	/// <summary>Whether the player, rather than the AI, plays this faction.</summary>
 	private bool EffectiveHuman(Faction faction) => _humanFactions.Contains(faction);
 
-	/// <summary>A click steps through you, then each of the faction's AI personas in turn, then back to you.</summary>
+	/// <summary>A click steps through you, a random persona, then each of the faction's AI personas in turn, then back to you.</summary>
 	private void OnSeatPressed(Faction faction)
 	{
-		if (_humanFactions.Remove(faction)) _persona[faction] = 0;
+		if (_humanFactions.Remove(faction)) _persona[faction] = RandomPersona;
 		else if (_persona[faction] + 1 < BotPersonas.PersonasOf(faction).Count) _persona[faction]++;
 		else _humanFactions.Add(faction);
 		RenderSeat(faction);
 		RenderSummary();
 	}
 
-	/// <summary>The persona an AI plays <paramref name="faction"/> with, or null when the faction has none.</summary>
+	/// <summary>The persona picked for <paramref name="faction"/>'s AI, or null when it is left random or the faction has none.</summary>
 	private PersonaData PersonaFor(Faction faction) =>
-		BotPersonas.PersonasOf(faction) is { Count: > 0 } personas ? personas[Math.Min(_persona[faction], personas.Count - 1)] : null;
+		BotPersonas.PersonasOf(faction) is { Count: > 0 } personas && _persona[faction] >= 0
+			? personas[Math.Min(_persona[faction], personas.Count - 1)] : null;
 
 	private void RenderAllSeats()
 	{
@@ -307,10 +302,12 @@ public partial class SkirmishScreen : Control
 
 		// A bot's seat names its persona under "AI - HARD", and its tooltip says what that persona does.
 		PersonaData persona = mine ? null : PersonaFor(faction);
-		string ai = $"AI - {(AiDifficulty)_aiDifficultyPicker.GetSelectedId()}" + (persona != null ? $"\n{persona.Name}" : "");
+		bool random = !mine && persona == null && BotPersonas.PersonasOf(faction).Count > 0;
+		string ai = $"AI - {(AiDifficulty)_aiDifficultyPicker.GetSelectedId()}"
+		            + (persona != null ? $"\n{persona.Name}" : random ? $"\n{Tr("SKIRMISH_PERSONA_RANDOM")}" : "");
 		seat.Controller.Text = mine ? "SKIRMISH_SEAT_YOU" : ai.ToUpperInvariant();
-		seat.Click.TooltipText = persona != null
-			? $"{persona.Name}: {persona.Description}"
+		seat.Click.TooltipText = persona != null ? $"{persona.Name}: {persona.Description}"
+			: random ? string.Format(Tr("SKIRMISH_PERSONA_RANDOM_TOOLTIP"), FactionNames[faction])
 			: string.Format(Tr("SKIRMISH_SEAT_TOOLTIP"), FactionNames[faction]);
 		seat.Controller.AddThemeColorOverride("font_color", mine ? MenuBrass : MenuMuted);
 		seat.Name.AddThemeColorOverride("font_color", mine || hovered ? MenuText : MenuMuted);
