@@ -43,10 +43,34 @@ public static class BotPersonas
         return _states.GetValueOrDefault(faction);
     }
 
-    /// <summary>The agenda's pull on <paramref name="countryId"/> for <paramref name="faction"/>; read from search threads, so lock-free.</summary>
+    private static object _playedFor;
+    private static volatile Dictionary<Faction, bool> _played = new();
+
+    /// <summary>
+    /// Whether a bot plays <paramref name="faction"/> now: every faction in a CLI run, else as AI seats were last installed,
+    /// taken over or released (<see cref="SetBotPlays"/>). A person's faction keeps its persona for a bot that takes it over,
+    /// but no agenda pull meanwhile: the bots do not guess a person's plans. Read from search threads, so lock-free.
+    /// </summary>
+    public static bool BotPlays(Faction faction) =>
+        GameContext.HasScriptedInput || (ReferenceEquals(_playedFor, GameSession.Current?.GameState) && _played.GetValueOrDefault(faction));
+
+    /// <summary>Marks <paramref name="factions"/> as played by a bot or by a person in this game (AiSeatRuntime, main thread).</summary>
+    public static void SetBotPlays(IEnumerable<Faction> factions, bool bot)
+    {
+        lock (Gate)
+        {
+            object game = GameSession.Current?.GameState;
+            Dictionary<Faction, bool> next = ReferenceEquals(game, _playedFor) ? new(_played) : new();
+            foreach (Faction faction in factions) next[faction] = bot;
+            _playedFor = game;
+            _played = next;
+        }
+    }
+
+    /// <summary>The agenda's pull on <paramref name="countryId"/> for <paramref name="faction"/>, while a bot plays it; read from search threads, so lock-free.</summary>
     public static double Pull(Faction faction, int countryId)
     {
-        if (!ReferenceEquals(_builtFor, GameSession.Current?.GameState) || !_states.TryGetValue(faction, out State state)) return 0;
+        if (!ReferenceEquals(_builtFor, GameSession.Current?.GameState) || !BotPlays(faction) || !_states.TryGetValue(faction, out State state)) return 0;
         return state.Pull != null && countryId >= 0 && countryId < state.Pull.Length ? state.Pull[countryId] : 0;
     }
 
@@ -199,7 +223,7 @@ public static class BotPersonas
     /// <summary>Whether <paramref name="countryId"/> is a space <paramref name="faction"/>'s agenda names, to go to or to avoid.</summary>
     public static bool IsTarget(Faction faction, int countryId)
     {
-        if (!ReferenceEquals(_builtFor, GameSession.Current?.GameState) || !_states.TryGetValue(faction, out State state)) return false;
+        if (!ReferenceEquals(_builtFor, GameSession.Current?.GameState) || !BotPlays(faction) || !_states.TryGetValue(faction, out State state)) return false;
         return state.Targets != null && countryId >= 0 && countryId < state.Targets.Length && state.Targets[countryId];
     }
 
