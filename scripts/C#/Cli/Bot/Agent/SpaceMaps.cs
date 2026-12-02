@@ -38,7 +38,7 @@ public static class SpaceMaps
 
     private static readonly object Gate = new();
     private static object _builtFor;
-    private static Dictionary<Faction, double[]> _own = new(), _enemy = new();
+    private static Dictionary<Faction, double[]> _own = new(), _footing = new(), _enemy = new();
 
     public static bool Applies(Faction faction) => BotSides.Includes("bot_space_maps", "all", faction);
 
@@ -86,7 +86,10 @@ public static class SpaceMaps
     /// else <see cref="ForwardDecay"/> per step to the nearest star it does not hold, along its own routes. A space behind
     /// the team's own coast that leads nowhere (Canada for the United States) is of little use, however close to home.
     /// </summary>
-    public static double Use(int countryId, bool[] held)
+    public static double Use(int countryId, bool[] held) => Use(countryId, held, footing: false);
+
+    /// <summary><see cref="Use"/>; with <paramref name="footing"/>, a held star counts as a step on the way to the next one.</summary>
+    private static double Use(int countryId, bool[] held, bool footing)
     {
         Build();
         bool sea = CountryState.ForId(countryId)?.IsSea ?? false;
@@ -95,7 +98,7 @@ public static class SpaceMaps
         {
             if (held[i])
             {
-                if (_stars[i] == countryId) return 1;
+                if (_stars[i] == countryId && !footing) return 1;
                 continue;
             }
             nearest = Math.Min(nearest, (sea ? _navyFromStar : _armyFromStar)[i][countryId]);
@@ -111,6 +114,16 @@ public static class SpaceMaps
         WorthOf(Read(_own, faction, countryId), BotPersonas.Pull(faction, countryId), BotPersonas.IsTarget(faction, countryId), Use(countryId, held), Enemy(faction, countryId));
 
     private static double WorthOf(double own, double pull, bool target, double use, double enemy) => own * use + (target ? pull : pull * use) - enemy;
+
+    /// <summary>Whether a piece in a space a teammate earlier in turn order holds counts as a footing (<c>bot_space_shared=all|none|AXIS|ALLIES</c>, all by default).</summary>
+    public static bool SharedApplies(Faction faction) => BotSides.Includes("bot_space_shared", "all", faction);
+
+    /// <summary>
+    /// The worth of a piece where a teammate already stands: a footing for the faction's own builds and battles (each needs a
+    /// piece of its own beside them), not a second holding. So no star factor, and its use is the way to the next star.
+    /// </summary>
+    public static double FootingWorth(Faction faction, int countryId, bool[] held) =>
+        WorthOf(Read(_footing, faction, countryId), BotPersonas.Pull(faction, countryId), BotPersonas.IsTarget(faction, countryId), Use(countryId, held, footing: true), Enemy(faction, countryId));
 
     private static double Read(Dictionary<Faction, double[]> map, Faction faction, int countryId)
     {
@@ -129,20 +142,24 @@ public static class SpaceMaps
             List<CountryState> countries = CountryState.AllCountryStates;
             int size = countries.Max(c => c.Id) + 1;
             Dictionary<Faction, double[]> mentions = Mentions(countries, size, out Dictionary<Faction, double[]> dangers);
-            Dictionary<Faction, double[]> own = new(), enemy = new();
+            Dictionary<Faction, double[]> own = new(), footing = new(), enemy = new();
 
             foreach (Faction faction in StaticGameData.PlayableFactions)
             {
                 if (FactionState.ForEnum(faction)?.FactionData.HomeSpaceCountryState is not { } home) continue;
                 int[] armySteps = StepsFrom(home.Id, size, SeaStepForArmies), navySteps = StepsFrom(home.Id, size, 1);
-                double[] values = new double[size];
+                double[] values = new double[size], steady = new double[size];
                 foreach (CountryState country in countries)
                 {
                     int steps = country.IsSea ? navySteps[country.Id] : armySteps[country.Id];
-                    values[country.Id] = (steps < int.MaxValue ? Math.Pow(Decay(faction), steps) : 0) * (country.IsSupply ? 1 + StarBonus : 1)
-                                         + MentionBonus * (mentions.GetValueOrDefault(faction)?[country.Id] ?? 0);
+                    double near = steps < int.MaxValue ? Math.Pow(Decay(faction), steps) : 0;
+                    double named = MentionBonus * (mentions.GetValueOrDefault(faction)?[country.Id] ?? 0);
+                    values[country.Id] = near * (country.IsSupply ? 1 + StarBonus : 1) + named;
+                    // A footing where a teammate holds the space: the same, without the star (FootingWorth).
+                    steady[country.Id] = near + named;
                 }
                 own[faction] = values;
+                footing[faction] = steady;
             }
             foreach (Faction faction in own.Keys)
             {
@@ -159,6 +176,7 @@ public static class SpaceMaps
             _navyFromStar = stars.Select(id => StepsFrom(id, size, 1)).ToArray();
             _stars = stars;
             _own = own;
+            _footing = footing;
             _enemy = enemy;
             _builtFor = game;
             if (CliArgs.Get("space_maps_out", "") is { Length: > 0 } path) Dump(path, countries);

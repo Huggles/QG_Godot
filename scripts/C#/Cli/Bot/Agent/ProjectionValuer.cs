@@ -239,18 +239,25 @@ public static class ProjectionValuer
     /// With <c>bot_space_maps</c>: each piece worth its space on <paramref name="faction"/>'s map (<see cref="SpaceMaps"/>), the
     /// faction's own value there less what enemy cards aim at it. A piece by the capital or on a star a card of its deck names
     /// counts most; one far off in a corner the faction can do little with, least. A space a teammate earlier in turn order
-    /// also stands in counts once, for that teammate, as a second team piece there adds nothing. With <c>bot_space_forward</c>
-    /// the value is scaled by what the piece is for (<see cref="SpaceMaps.Use"/>): a dead end behind the team's own coast is
-    /// worth little, however close to home.
+    /// also stands in is held by that teammate; this piece there counts as a footing for the faction's own builds and battles
+    /// (<see cref="SpaceMaps.FootingWorth"/>, <c>bot_space_shared</c>), else nothing. With <c>bot_space_forward</c> the value
+    /// is scaled by what the piece is for (<see cref="SpaceMaps.Use"/>): a dead end behind the team's own coast is worth
+    /// little, however close to home.
     /// </summary>
     private static double MappedPieces(BoardState board, Faction faction, List<int> units, bool forward)
     {
         FactionTeam team = StaticGameData.FactionTeamForFaction(faction);
         bool[] held = forward ? SpaceMaps.HeldStars(team, board) : null;
+        bool shared = forward && SpaceMaps.SharedApplies(faction);
         double total = 0;
         foreach (int unitId in units)
-            if (board.CountryStateOf(UnitState.ForId(unitId)) is { } at && FirstOfTeam(board.UnitsIn(at), team) == faction)
+        {
+            if (board.CountryStateOf(UnitState.ForId(unitId)) is not { } at) continue;
+            if (FirstOfTeam(board.UnitsIn(at), team) == faction)
                 total += forward ? SpaceMaps.Worth(faction, at.Id, held) : SpaceMaps.Value(faction, at.Id);
+            else if (shared)
+                total += SpaceMaps.FootingWorth(faction, at.Id, held);
+        }
         return total;
     }
 
