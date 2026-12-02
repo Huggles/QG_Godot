@@ -504,20 +504,20 @@
       {
         "Id": "DefendItaly",
         "Name": "Defend Italy",
-        "Description": "The enemy is in Italy's reach.",
-        "Targets": { "ITALY": 1, "MEDITERRANEAN_SEA": 0.6, "BALKANS": 0.4 },
+        "Description": "Hold Italy, Germany, Western Europe, the Balkans and the Mediterranean.",
+        "Targets": { "ITALY": 1, "GERMANY": 1, "WESTERN_EUROPE": 1, "BALKANS": 1, "MEDITERRANEAN_SEA": 1 },
         "Cards": {
           "ResponseMonteCassino": 6,
           "ResponseGermanReinforcementsCounterattack": 6,
-          "ResponseSkilledPilots": 5,
+          "ResponseRomanianReinforcements": 6,
+          "EventGermanAidinGreece": 5,
+          "StatusBalkanResources": 5,
           "StatusBravado": 4,
           "StatusMareNostrum": 4,
-          "StatusBalkanResources": 4,
-          "EventGermanAidinGreece": 4,
           "EventAfrikaKorps": 3,
           "EWRegiaMarinaClosesShippingLanes": 3,
           "EWDecimaFlottigliaMASFrogmen": 3,
-          "ResponseRomanianReinforcements": 3
+          "ResponseSkilledPilots": 3
         }
       }
     ],
