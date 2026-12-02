@@ -119,7 +119,7 @@ public static class BotPersonas
 
     // ── Building ────────────────────────────────────────────────────────────
 
-    /// <summary>Rolls every faction's persona once a game (keyed by its game state), or takes it from a save.</summary>
+    /// <summary>Rolls every faction's persona once a game (keyed by its game state), or takes it from a save or the skirmish screen.</summary>
     private static void Ensure()
     {
         object game = GameSession.Current?.GameState;
@@ -128,13 +128,16 @@ public static class BotPersonas
         {
             if (ReferenceEquals(game, _builtFor)) return;
             _data ??= Load();
+            // Taken once, so a skirmish's picks never carry into a later lobby game.
+            Dictionary<Faction, string> chosen = Chosen;
+            Chosen = null;
             Dictionary<Faction, State> states = new();
             foreach (Faction faction in StaticGameData.PlayableFactions)
             {
                 if (!_data.TryGetValue(faction.ToString(), out FactionPersonas own) || own.Personas is not { Count: > 0 } personas) continue;
                 (string Persona, string Agenda, int Turns) restored = default;
                 bool fromSave = _restored?.TryGetValue(faction, out restored) == true;
-                PersonaData persona = Pick(faction, personas, fromSave ? restored.Persona : null);
+                PersonaData persona = Pick(faction, personas, fromSave ? restored.Persona : chosen?.GetValueOrDefault(faction));
                 AgendaData agenda = own.Agendas?.FirstOrDefault(a => a.Id == (fromSave ? restored.Agenda : persona.Start))
                                     ?? own.Agendas?.FirstOrDefault(a => a.Id == persona.Start) ?? own.Agendas?.FirstOrDefault();
                 (double[] pull, bool[] targets) = Applies(faction) ? PullOf(agenda, own.Spaces) : default;
@@ -155,7 +158,17 @@ public static class BotPersonas
         return state.Agenda == null ? text : $"{text} Agenda now {state.Agenda.Name}: {state.Agenda.Description}".TrimEnd();
     }
 
-    /// <summary>The persona named by <c>bot_persona_FACTION</c> or a save, else one rolled from the game seed.</summary>
+    /// <summary>A persona id per faction for the next game, picked on the skirmish screen; taken once, when that game's personas are rolled.</summary>
+    public static Dictionary<Faction, string> Chosen { get; set; }
+
+    /// <summary>The personas <paramref name="faction"/> can play, in the data's order; empty without any. For the skirmish screen.</summary>
+    public static IReadOnlyList<PersonaData> PersonasOf(Faction faction)
+    {
+        lock (Gate) _data ??= Load();
+        return _data.GetValueOrDefault(faction.ToString())?.Personas ?? new List<PersonaData>();
+    }
+
+    /// <summary>The persona named by a save, the skirmish screen or <c>bot_persona_FACTION</c>, else one rolled from the game seed.</summary>
     private static PersonaData Pick(Faction faction, List<PersonaData> personas, string saved)
     {
         string wanted = saved ?? CliArgs.Get($"bot_persona_{faction}", "");

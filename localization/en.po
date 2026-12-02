@@ -394,7 +394,7 @@ msgid "SKIRMISH_HDR_YOUR_FACTIONS"
 msgstr "YOUR FACTIONS"
 
 msgid "SKIRMISH_SEATS_HINT"
-msgstr "Click a faction to hand it to the AI, or take it back."
+msgstr "Click a faction to hand it to the AI; click again to pick its persona, or to take it back."
 
 msgid "SKIRMISH_AI_NORMAL"
 msgstr "Normal AI"

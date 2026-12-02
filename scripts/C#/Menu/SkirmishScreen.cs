@@ -55,6 +55,10 @@ public partial class SkirmishScreen : Control
 	private readonly HashSet<Faction> _humanFactions =
 		new(StaticGameData.PlayableFactions.Where(faction => !AxisSet.Contains(faction)));
 
+	/// <summary>Which of its personas (<see cref="BotPersonas.PersonasOf"/>) each AI faction plays; a random one until clicked.</summary>
+	private readonly Dictionary<Faction, int> _persona = StaticGameData.PlayableFactions.ToDictionary(
+		faction => faction, faction => Random.Shared.Next(Math.Max(BotPersonas.PersonasOf(faction).Count, 1)));
+
 	private readonly Dictionary<Faction, Seat> _seats = new();
 	private Faction? _hovered;
 
@@ -247,12 +251,19 @@ public partial class SkirmishScreen : Control
 	/// <summary>Whether the player, rather than the AI, plays this faction.</summary>
 	private bool EffectiveHuman(Faction faction) => _humanFactions.Contains(faction);
 
+	/// <summary>A click steps through you, then each of the faction's AI personas in turn, then back to you.</summary>
 	private void OnSeatPressed(Faction faction)
 	{
-		if (!_humanFactions.Remove(faction)) _humanFactions.Add(faction);
+		if (_humanFactions.Remove(faction)) _persona[faction] = 0;
+		else if (_persona[faction] + 1 < BotPersonas.PersonasOf(faction).Count) _persona[faction]++;
+		else _humanFactions.Add(faction);
 		RenderSeat(faction);
 		RenderSummary();
 	}
+
+	/// <summary>The persona an AI plays <paramref name="faction"/> with, or null when the faction has none.</summary>
+	private PersonaData PersonaFor(Faction faction) =>
+		BotPersonas.PersonasOf(faction) is { Count: > 0 } personas ? personas[Math.Min(_persona[faction], personas.Count - 1)] : null;
 
 	private void RenderAllSeats()
 	{
@@ -294,7 +305,13 @@ public partial class SkirmishScreen : Control
 
 		bool hovered = _hovered == faction;
 
-		seat.Controller.Text = mine ? "SKIRMISH_SEAT_YOU" : $"AI - {(AiDifficulty)_aiDifficultyPicker.GetSelectedId()}".ToUpperInvariant();
+		// A bot's seat names its persona under "AI - HARD", and its tooltip says what that persona does.
+		PersonaData persona = mine ? null : PersonaFor(faction);
+		string ai = $"AI - {(AiDifficulty)_aiDifficultyPicker.GetSelectedId()}" + (persona != null ? $"\n{persona.Name}" : "");
+		seat.Controller.Text = mine ? "SKIRMISH_SEAT_YOU" : ai.ToUpperInvariant();
+		seat.Click.TooltipText = persona != null
+			? $"{persona.Name}: {persona.Description}"
+			: string.Format(Tr("SKIRMISH_SEAT_TOOLTIP"), FactionNames[faction]);
 		seat.Controller.AddThemeColorOverride("font_color", mine ? MenuBrass : MenuMuted);
 		seat.Name.AddThemeColorOverride("font_color", mine || hovered ? MenuText : MenuMuted);
 		seat.Flag.Modulate = mine || hovered ? Colors.White : new Color(0.5f, 0.5f, 0.5f, 0.75f);
@@ -368,6 +385,8 @@ public partial class SkirmishScreen : Control
 		// A definite list for the same reason: never let a lobby's choice leak into a skirmish.
 		GameManager.PendingExpansions = _expansionToggles.Checked;
 		GameManager.PendingAiDifficulty = (AiDifficulty)_aiDifficultyPicker.GetSelectedId();
+		BotPersonas.Chosen = _seats.Keys.Where(faction => !EffectiveHuman(faction) && PersonaFor(faction) != null)
+			.ToDictionary(faction => faction, faction => PersonaFor(faction).Id);
 
 		GetNode<GameManager>("/root/GameManager").SetPendingPlayerFactionAssignments(BuildAssignments());
 

@@ -515,7 +515,7 @@ msgstr "JOUW FACTIES"
 
 #. en: Click a faction to hand it to the AI, or take it back.
 msgid "SKIRMISH_SEATS_HINT"
-msgstr "Klik op een factie om hem aan de AI te geven, of neem hem terug."
+msgstr "Klik op een factie om hem aan de AI te geven; klik nog eens om een persona te kiezen of hem terug te nemen."
 
 #. en: Normal AI
 msgid "SKIRMISH_AI_NORMAL"
