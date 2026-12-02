@@ -140,6 +140,18 @@ public static class Choose
     public static StepChoice BattleTargetFrom(Func<StepContext, List<BattleTarget>> targets, Func<BattleTarget, StepContext, ChangeEvent> outcome)
         => new BattleTargetChoice(targets, outcome);
 
+    /// <summary>One card of <paramref name="cardIds"/>, through SelectCardRequestHandler; an empty answer skips the step.</summary>
+    public static StepChoice CardFrom(Func<StepContext, List<int>> cardIds, Func<int, StepContext, ChangeEvent> outcome, string title)
+        => new CardChoice(cardIds, outcome, title);
+
+    /// <summary>
+    /// A choice the prompts above cannot ask: two prompts in a row, or another faction answering. A projection picks from
+    /// <paramref name="options"/> through <paramref name="outcome"/>; the real path asks with <paramref name="live"/>, which builds the event.
+    /// </summary>
+    public static StepChoice Custom(Func<StepContext, List<TargetRef>> options, Func<TargetRef, StepContext, ChangeEvent> outcome,
+                                    Func<Faction, StepContext, Task<ChangeEvent>> live)
+        => new CustomChoice(options, outcome, live);
+
     /// <summary>
     /// No prompt: the step has exactly one outcome. With <paramref name="known"/>, a situation it rejects (a reaction valued
     /// without its trigger) leaves <see cref="Outcomes"/> unknown without the factory running and throwing.
@@ -211,6 +223,40 @@ public static class Choose
 
         private static BattleTarget ToBattleTarget(TargetRef r)
             => new(r.Id, r.Kind == TargetKind.Unit ? TargetType.UNIT : TargetType.COUNTRY);
+    }
+
+    private sealed class CardChoice(Func<StepContext, List<int>> ids, Func<int, StepContext, ChangeEvent> outcome, string title) : StepChoice
+    {
+        public override List<TargetRef> Options(StepContext context)
+            => ids(context).Select(id => new TargetRef(TargetKind.Card, id)).ToList();
+
+        protected override async Task<TargetRef> Prompt(Faction faction, List<TargetRef> options)
+        {
+            InputRequest response = await new InputRequest.SelectCardRequestHandler(faction, options.Select(o => o.Id).ToList(), title).BroadCast();
+            if (response.ResponseCardIds.Count == 0) throw new StepSkippedException();
+            return new TargetRef(TargetKind.Card, response.ResponseCardIds[0]);
+        }
+
+        protected override ChangeEvent Outcome(TargetRef target, StepContext context) => outcome(target.Id, context);
+    }
+
+    private sealed class CustomChoice(Func<StepContext, List<TargetRef>> options, Func<TargetRef, StepContext, ChangeEvent> outcome,
+                                      Func<Faction, StepContext, Task<ChangeEvent>> live) : StepChoice
+    {
+        public override List<TargetRef> Options(StepContext context) => options(context);
+
+        protected override Task<TargetRef> Prompt(Faction faction, List<TargetRef> options)
+            => throw new InvalidOperationException("A custom step asks through its own live prompt");
+
+        protected override ChangeEvent Outcome(TargetRef target, StepContext context) => outcome(target, context);
+
+        internal override async Task<StepOption> Run(Faction faction, StepContext context)
+        {
+            await WaitBeforePrompt();
+            ChangeEvent made = await live(faction, context);
+            NotifyChosen(null);
+            return new StepOption(null, made);
+        }
     }
 
     private sealed class FixedChoice(Func<StepContext, ChangeEvent> outcome, Func<StepContext, bool> known) : StepChoice
