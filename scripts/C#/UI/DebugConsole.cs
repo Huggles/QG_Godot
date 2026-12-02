@@ -19,7 +19,8 @@ public partial class DebugConsole : CanvasLayer
         ["AI CHOICE"] = new(0.55f, 0.85f, 0.95f),
         ["AGENDA"] = new(0.98f, 0.82f, 0.40f),
         ["AI persona"] = new(0.98f, 0.82f, 0.40f),
-        ["PURPOSE"] = new(0.85f, 0.70f, 0.98f),
+        ["PICK"] = new(0.85f, 0.70f, 0.98f),
+        ["DANGER"] = new(0.95f, 0.55f, 0.45f),
     };
 
     private PanelContainer _panel;

@@ -45,16 +45,6 @@ public sealed class PreferValuableTargetRule : IBotRule
         catch (System.Exception) { return; }
         if (candidates == null) return;
 
-        // A fetch for a rolled purpose (BotPurposes) takes a card that would serve it now, when the candidates hold one.
-        BotPurposes.Choice carried = BotPurposes.CarriedFor(decision.Faction);
-        if (carried != null && !carried.Danger)
-        {
-            Dictionary<int, HashSet<BotPurpose>> serves = BotPurposes.FetchPurposes(candidates, decision.Faction, carried.Board);
-            bool?[] fits = decision.Options.Select(o => o.Kind == CliOptionKind.Card && serves.TryGetValue(o.Id, out var s)
-                ? s.Contains(carried.Purpose) : (bool?)null).ToArray();
-            KeepFitting(decision, carried, fits, sink);
-        }
-
         for (int i = 0; i < decision.Options.Count; i++)
         {
             CliOption option = decision.Options[i];
@@ -86,10 +76,9 @@ public sealed class PreferValuableTargetRule : IBotRule
                 .ToDictionary(g => g.Key, g => g.First().Event);
 
             double?[] values = new double?[decision.Options.Count];
-            bool[] focused = new bool[decision.Options.Count], home = new bool[decision.Options.Count], vital = new bool[decision.Options.Count];
+            bool[] home = new bool[decision.Options.Count], vital = new bool[decision.Options.Count];
             bool?[] fits = new bool?[decision.Options.Count];
-            BotPurposes.Choice carried = BotPurposes.CarriedFor(decision.Faction);
-            Faction focus = BotTraits.FocusEnemy(decision.Faction);
+            BotDanger.Choice carried = BotDanger.CarriedFor(decision.Faction);
             for (int i = 0; i < decision.Options.Count; i++)
             {
                 CliOption option = decision.Options[i];
@@ -105,28 +94,24 @@ public sealed class PreferValuableTargetRule : IBotRule
 
                 values[i] = ProjectionValuer.ValueOf(outcome, decision.Faction);
                 if (values[i] == null) sink.Unvalued(i);
-                if (carried != null) fits[i] = BotPurposes.Fits(outcome, decision.Faction, carried);
+                if (carried != null) fits[i] = BotDanger.Fits(outcome, decision.Faction, carried);
                 int hit = HitUnit(outcome);
-                focused[i] = hit >= 0 && UnitState.ForId(hit)?.Faction == focus;
                 CountryState at = hit >= 0 ? BoardState.Live.CountryStateOf(UnitState.ForId(hit)) : null;
-                home[i] = at != null && BotTraits.AtCapital(decision.Faction, at.Id);
-                vital[i] = at != null && BotTraits.InVitalSea(decision.Faction, at.Id);
+                home[i] = at != null && BotThreats.AtCapital(decision.Faction, at.Id);
+                vital[i] = at != null && BotThreats.InVitalSea(decision.Faction, at.Id);
             }
 
-            // The purpose the card was played for (BotPurposes) keeps only the targets that fit it, when any does.
+            // The danger the card was played to answer (BotDanger) keeps only the targets that answer it, when any does.
             if (carried != null) KeepFitting(decision, carried, fits, sink);
 
-            // Traits (BotTraits) on the options' 1-10 scale: Focus tilts a hit on the chosen enemy, a piece at our capital
-            // is pressed hard, and an enemy Navy in our vital sea (the North Sea, the Sea of Japan) is the top priority.
+            // On the options' 1-10 scale (BotThreats): a piece at our capital is pressed hard, and an enemy Navy in our vital
+            // sea (the North Sea, the Sea of Japan) is the top priority.
             List<double> known = values.Where(v => v != null).Select(v => v.Value).ToList();
             double point = known.Count == 0 ? 0 : System.Math.Max(known.Max() - known.Min(), 1) / 9;
-            bool traits = BotTraits.Applies(decision.Faction);
-            double tilt = !traits ? 0 : (BotTraits.Effective(decision.Faction, BotTrait.Focus) - BotTraits.Neutral) * BotTraits.Weight * point;
             for (int i = 0; i < values.Length; i++)
             {
                 if (values[i] == null) continue;
-                double value = values[i].Value + (focused[i] ? tilt : 0)
-                               + (traits && (vital[i] || home[i]) ? BotTraits.Pressure(decision.Faction, vital[i]) * point : 0);
+                double value = values[i].Value + (vital[i] || home[i] ? BotThreats.Pressure(decision.Faction, vital[i]) * point : 0);
                 if (value != 0) sink.Score(i, value);
             }
         }
@@ -136,17 +121,17 @@ public sealed class PreferValuableTargetRule : IBotRule
         }
     }
 
-    /// <summary>Veto the options that do not fit <paramref name="carried"/>'s purpose, unless none does; noted for the AI CHOICE line.</summary>
-    private static void KeepFitting(BotDecision decision, BotPurposes.Choice carried, bool?[] fits, IBotVerdictSink sink)
+    /// <summary>Veto the options that do not answer <paramref name="carried"/>'s danger, unless none does; noted for the AI CHOICE line.</summary>
+    private static void KeepFitting(BotDecision decision, BotDanger.Choice carried, bool?[] fits, IBotVerdictSink sink)
     {
         int fitting = fits.Count(f => f == true), judged = fits.Count(f => f != null);
         if (fitting == 0 || fitting == judged) return;
         for (int i = 0; i < fits.Length; i++)
-            if (fits[i] == false) sink.Veto(i, $"not {carried.Purpose}");
-        string note = $"purpose {carried.Purpose}: {fitting} of {judged} targets";
-        BotPurposes.NoteTargets(decision.Faction, note);
+            if (fits[i] == false) sink.Veto(i, $"does not answer the {carried.Summary}");
+        string note = $"{carried.Summary}: {fitting} of {judged} targets answer it";
+        BotDanger.NoteTargets(decision.Faction, note);
         if (CliArgs.Verbose)
-            DebugUtilities.PrintAi($"PURPOSE {decision.Faction} {decision.Spec.Kind}: {note} -> " +
+            DebugUtilities.PrintAi($"DANGER {decision.Faction} {decision.Spec.Kind}: {note} -> " +
                                      string.Join(", ", decision.Options.Where((o, i) => fits[i] == true).Select(o => o.Label)));
     }
 

@@ -35,7 +35,7 @@ public static class CardAudit
         ProjectionValuer.ForgetCaches();
 
         StringBuilder tsv = new(), why = new();
-        tsv.AppendLine("faction\tcard\ttype\tfrom\tnow\theld\town\tenemy\tquality\tdelayed\tkeep\taverage\tengine\ttraits\ttext");
+        tsv.AppendLine("faction\tcard\ttype\tfrom\tnow\theld\town\tenemy\tquality\tdelayed\tkeep\taverage\tengine\tthreat\ttext");
         why.AppendLine($"Card audit at game turn {BoardState.Live.GameTurn} ({BoardState.Live.CurrentFaction}, step {BoardState.Live.TurnStep}): round {GameFlow.Instance?.Round}, horizon {ProjectionValuer.Horizon}, status turns {DelayedCardValue.StatusTurns}, discount {DelayedCardValue.Discount}");
         foreach (Faction faction in StaticGameData.PlayableFactions)
             if (FactionState.ForEnum(faction) != null) Audit(faction, tsv, why);
@@ -52,7 +52,7 @@ public static class CardAudit
         why.AppendLine($"\n===== {faction}: average card {average:0.##}; hand {string.Join(", ", CardState.ForIds(own.Hand.ToList()).Select(c => c.CardName))}");
         List<int> hand = own.Hand.ToList();
         double[] keeps = GiveUpWorstCardsRule.Keeps(hand, faction);
-        why.AppendLine("Discard order (keep score, floors and traits in): " + string.Join(", ",
+        why.AppendLine("Discard order (keep score, floors and intruder pressure in): " + string.Join(", ",
             hand.Select((id, i) => (id, keep: keeps[i])).OrderBy(p => p.keep).Select(p => $"{CardState.ForId(p.id).CardName} {p.keep:0.##}")));
         DelayedCardValue.Forget();
 
@@ -114,6 +114,6 @@ public static class CardAudit
         string text = (card.CardData.Text ?? "").Replace('\t', ' ').Replace('\n', ' ');
         tsv.AppendLine(string.Join("\t", faction, card.CardName, card.CardData.CardType, from, now?.ToString("0.##") ?? "-", held.ToString("0.##"),
             own.ToString("0.##"), enemy.ToString("0.##"), quality ? "yes" : "", delayed.ToString("0.##"), keep.ToString("0.##"), average.ToString("0.##"),
-            GiveUpWorstCardsRule.IsEngine(card.Id, faction) ? "yes" : "", BotTraits.Bonus(card.Id, faction).ToString("0.##"), text));
+            GiveUpWorstCardsRule.IsEngine(card.Id, faction) ? "yes" : "", BotThreats.Bonus(card.Id, faction).ToString("0.##"), text));
     }
 }

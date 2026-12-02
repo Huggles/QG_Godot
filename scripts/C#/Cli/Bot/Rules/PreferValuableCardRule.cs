@@ -68,12 +68,21 @@ public sealed class PreferValuableCardRule : IBotLateRule
 
     private static bool IsReallocate(int cardId) => CardState.ForId(cardId)?.CardLogic is MutatorReallocateResources;
 
+    /// <summary>A play this many VP below the best searched one still goes on the die (<c>bot_die_margin</c>, 1).</summary>
+    public static double MarginVp => CliArgs.GetDouble("bot_die_margin", 1.0);
+
+    /// <summary>Or this share of the best play's value, when more (<c>bot_die_margin_share</c>, 0.15).</summary>
+    public static double MarginShare => CliArgs.GetDouble("bot_die_margin_share", 0.15);
+
+    /// <summary>Whether close plays are drawn by lot rather than the best always taken (<c>bot_die=all|none|AXIS|ALLIES</c>, all by default).</summary>
+    public static bool RollsDie(Faction faction) => BotSides.Includes("bot_die", "all", faction);
+
     /// <summary>
     /// Sampled worlds (<see cref="PimcSearch"/>, or the tree of <see cref="IsmctsSearch"/>) for the <see cref="PimcSearch.Top"/> best cards no rule vetoed, by play
-    /// plus delayed value: each one's play value becomes the search's, tilted by the faction's traits (BotTraits). The rest
-    /// are pruned — their totals held just under the weakest searched card's, so the choice never goes to a card the search
-    /// did not look at. A danger <see cref="BotPurposes"/> finds (a threat to answer, a free star) decides which cards are
-    /// searched; otherwise value first, and the traits roll a purpose among the plays within a margin of the best (<see cref="BotPurposes.Roll"/>).
+    /// plus delayed value: each one's play value becomes the search's, plus what dealing with an intruder adds (<see cref="BotThreats.Bonus"/>).
+    /// The rest are held just under the pick, so the choice never goes to a card the search did not look at. A danger
+    /// <see cref="BotDanger"/> finds (a threat to answer, a free star) decides which cards are searched. Then value: the plays
+    /// within a margin of the best go on a die, each as likely as its value is above the margin's floor.
     /// </summary>
     public void ApplyLate(BotDecision decision, BotAdvice advice)
     {
@@ -81,19 +90,18 @@ public sealed class PreferValuableCardRule : IBotLateRule
         (double?[] values, double[] later) = ((double?[], double[]))stashed;
 
         Faction faction = decision.Faction;
-        BotPurposes.Clear(faction);
+        BotDanger.Clear(faction);
         List<int> valued = Enumerable.Range(0, values.Length).Where(i => values[i] != null && !advice.IsVetoed(i)).ToList();
         if (valued.Count < 2) return;
 
-        // Danger first: a card answering it (BotPurposes) is all that is compared.
-        bool purposes = BotPurposes.Applies(faction);
-        BotPurposes.Choice choice = purposes ? BotPurposes.ChooseDanger(decision, valued) : null;
-        List<int> pool = choice?.Shortlist is { Count: > 0 } shortlist ? shortlist : valued;
+        // Danger first: a card answering it (BotDanger) is all that is compared.
+        BotDanger.Choice danger = BotDanger.Applies(faction) ? BotDanger.ChooseDanger(decision, valued) : null;
+        List<int> pool = danger?.Shortlist is { Count: > 0 } shortlist ? shortlist : valued;
 
-        // The cards searched are the best by play, later and trait value, so a trait tilt can bring a card into the search.
+        // The cards searched are the best by play, later and threat value, so a card that deals with an intruder is searched.
         double before = Math.Max(pool.Max(i => values[i].Value + later[i]) - pool.Min(i => values[i].Value + later[i]), 1) / 9;
         List<int> top = pool
-            .OrderByDescending(i => values[i].Value + later[i] + BotTraits.Bonus(decision.Options[i].Id, faction) * before).ThenBy(i => i)
+            .OrderByDescending(i => values[i].Value + later[i] + BotThreats.Bonus(decision.Options[i].Id, faction) * before).ThenBy(i => i)
             .Take(PimcSearch.Top).ToList();
 
         bool tree = IsmctsSearch.Applies(faction);
@@ -103,14 +111,15 @@ public sealed class PreferValuableCardRule : IBotLateRule
         List<int> found = top.Where(i => searched.ContainsKey(decision.Options[i].Id)).ToList();
         if (found.Count == 0) return;
 
-        // The faction's traits (BotTraits) in points of the searched cards' 1-10 scale, turned back into VP.
+        // The intruder pressure (BotThreats) in points of the searched cards' 1-10 scale, turned back into VP.
         double low = found.Min(i => searched[decision.Options[i].Id] + later[i]);
         double high = found.Max(i => searched[decision.Options[i].Id] + later[i]);
         double point = Math.Max(high - low, 1) / 9;
-        Dictionary<int, double> trait = found.ToDictionary(i => i, i => BotTraits.Bonus(decision.Options[i].Id, decision.Faction) * point);
-        double Total(int i) => searched[decision.Options[i].Id] + later[i] + trait[i];
+        Dictionary<int, double> threat = found.ToDictionary(i => i, i => BotThreats.Bonus(decision.Options[i].Id, faction) * point);
+        double Total(int i) => searched[decision.Options[i].Id] + later[i] + threat[i];
 
         // Reallocate Resources is a last resort: kept only while it beats the best other play by half again (bot_reallocate_lead).
+        List<int> all = found;
         List<int> others = found.Where(i => !IsReallocate(decision.Options[i].Id)).ToList();
         if (others.Count > 0 && others.Count < found.Count)
         {
@@ -121,35 +130,56 @@ public sealed class PreferValuableCardRule : IBotLateRule
             found = kept;
         }
 
-        // Value first, then the traits: they roll a purpose among the plays within the margin of the best, never a clearly worse one.
-        List<int> chosen = found;
-        if (purposes && choice == null && found.Count > 1)
+        // Value decides; plays within the margin of the best are drawn by lot, each as likely as it is above the margin's floor.
+        int pick = found.OrderByDescending(Total).ThenBy(i => i).First();
+        Dictionary<int, double> chance = new();
+        string note = danger?.Summary;
+        double best = Total(pick), margin = Math.Max(MarginVp, MarginShare * Math.Abs(best)), floor = best - margin;
+        // Copies of one card are one play: the best-valued copy goes on the die.
+        List<int> near = found.Where(i => Total(i) > floor).OrderByDescending(Total).ThenBy(i => i)
+            .GroupBy(i => decision.Options[i].Label).Select(g => g.First()).ToList();
+        if (RollsDie(faction) && near.Count > 1)
         {
-            double best = found.Max(Total);
-            double margin = Math.Max(BotPurposes.MarginVp, BotPurposes.MarginShare * Math.Abs(best));
-            choice = BotPurposes.Roll(decision, found.Where(i => Total(i) >= best - margin).ToList(), found.Count, best, margin);
-            if (choice?.Shortlist is { Count: > 0 } kept) chosen = kept;
+            double sum = near.Sum(i => Total(i) - floor);
+            foreach (int i in near) chance[i] = (Total(i) - floor) / sum;
+            double roll = new Random(PimcSearch.Seed(faction) ^ 0x5DEECE6).NextDouble();
+            pick = near[^1];
+            foreach (int i in near)
+            {
+                if (roll < chance[i]) { pick = i; break; }
+                roll -= chance[i];
+            }
+            note = (note != null ? note + "; " : "") + $"die over {near.Count} plays within {margin:0.##} of the best {best:0.##}: " +
+                   string.Join(", ", near.Select(i => $"{decision.Options[i].Label} {100 * chance[i]:0}%"));
         }
-        double Penalty(int i) => choice != null && choice.Penalty.TryGetValue(i, out double p) ? p : 0;
+        advice.PickNote = note;
 
-        // Written as differences on top of what Apply scored, so this rule's total is the new value.
-        foreach (int i in chosen) advice.Score(i, searched[decision.Options[i].Id] - Penalty(i) + trait[i] - values[i].Value);
-        // Held on the totals, every rule's points included, so no other rule lifts a card left out over the ones chosen from.
-        double floor = chosen.Min(advice.ScoreAt) - 0.01;
+        // What the search saw, for the AI PICK line (the scores below are held under the pick, not values).
+        advice.SearchValues = new();
+        foreach (int i in all)
+            advice.SearchValues[decision.Options[i].Label] = (Total(i),
+                (later[i] != 0 ? $", later {later[i]:0.##}" : "") + (threat[i] != 0 ? $", threat +{threat[i]:0.##}" : "")
+                + (chance.TryGetValue(i, out double c) ? $", die {100 * c:0}%" : "")
+                + (found.Contains(i) ? "" : $", dropped: under {ReallocateLead:0.#}x the best other play"));
+
+        // Written as a difference on top of what Apply scored, so this rule's total is the new value.
+        advice.Score(pick, searched[decision.Options[pick].Id] + threat[pick] - values[pick].Value);
+        // Held on the totals, every rule's points included, so no other rule lifts another card over the pick.
+        double hold = advice.ScoreAt(pick) - 0.01;
         double weight = advice.CurrentWeight;
         for (int i = 0; i < values.Length; i++)
-            if (weight > 0 && decision.Options[i].Kind == CliOptionKind.Card && !advice.IsVetoed(i) && !chosen.Contains(i) && advice.ScoreAt(i) > floor)
-                advice.Score(i, (floor - advice.ScoreAt(i)) / weight);
+            if (weight > 0 && decision.Options[i].Kind == CliOptionKind.Card && !advice.IsVetoed(i) && i != pick && advice.ScoreAt(i) > hold)
+                advice.Score(i, (hold - advice.ScoreAt(i)) / weight);
 
         if (CliArgs.Verbose)
         {
-            // On the searched cards' 1-10 scale, best 10, with the raw VP and its later and trait parts after it.
-            var totals = found.Select(i => (i, total: searched[decision.Options[i].Id] + later[i] + trait[i])).OrderByDescending(p => p.total).ToList();
-            double best = totals[0].total, worst = totals[^1].total;
-            if (choice != null) DebugUtilities.PrintAi($"PURPOSE {faction}: {choice.Summary} -> {string.Join(", ", choice.Shortlist.Select(i => decision.Options[i].Label))}");
+            // On the searched cards' 1-10 scale, best 10, with the raw VP and its later and threat parts after it.
+            var totals = found.Select(i => (i, total: Total(i))).OrderByDescending(p => p.total).ToList();
+            double worst = totals[^1].total;
+            if (note != null) DebugUtilities.PrintAi($"PICK {faction}: {note} -> {decision.Options[pick].Label}");
             DebugUtilities.PrintAi($"{(tree ? "ISMCTS" : "PIMC")} RANK {decision.Faction}: " + string.Join(", ", totals.Select(p =>
                 $"{decision.Options[p.i].Label}={(best > worst ? 1 + 9 * (p.total - worst) / (best - worst) : 10):0.#} ({p.total:0.##}"
-                + (later[p.i] != 0 ? $", later {later[p.i]:0.##}" : "") + (trait[p.i] != 0 ? $", traits {trait[p.i]:+0.##;-0.##}" : "") + ")")));
+                + (later[p.i] != 0 ? $", later {later[p.i]:0.##}" : "") + (threat[p.i] != 0 ? $", threat +{threat[p.i]:0.##}" : "") + ")")));
         }
     }
 }

@@ -401,14 +401,14 @@ public sealed class RandomInputProvider : IInputProvider
             return;
         }
         FactionRecord piles = BoardState.Live.ForFaction(spec.Faction);
-        HashSet<int> offered = spec.Options.Concat(advice.VetoedOptions()).Select(o => o.Id).ToHashSet();
+        HashSet<int> offered = spec.Options.Concat(advice.VetoedOptions().Select(v => v.Option)).Select(o => o.Id).ToHashSet();
         List<(string, string)> unplayable = CardState.ForIds(piles.Hand.Where(id => !offered.Contains(id)).ToList())
             .Select(c => (c.CardName, "not playable")).ToList();
         string picked = chosen == null ? "pass" : string.Join(", ", chosen.Select(c => c.Label));
-        string purpose = BotPurposes.CarriedFor(spec.Faction) is { } choice ? $" | {choice.Summary}" : "";
+        string how = advice.PickNote is { } note ? $" | {note}" : "";
         string persona = BotPersonas.Describe(spec.Faction) is { Length: > 0 } described ? $" | persona {described}" : "";
         DebugUtilities.PrintAi($"AI PICK {spec.Faction} round {GameFlow.Instance?.Round ?? 0}: played {picked} | " +
-                               $"{advice.VetoCount} vetoed, deck {piles.Deck.Count}{purpose}{persona}" + ScoreLines(spec, advice, chosen, unplayable));
+                               $"{advice.VetoCount} vetoed, deck {piles.Deck.Count}{how}{persona}" + ScoreLines(spec, advice, chosen, unplayable));
     }
 
     /// <summary>
@@ -418,7 +418,7 @@ public sealed class RandomInputProvider : IInputProvider
     /// </summary>
     private static void LogSeatChoice(InputRequestSpec spec, List<CliOption> chosen, BotAdvice advice)
     {
-        string note = BotPurposes.TakeTargetNote(spec.Faction) is { } narrowed ? $" | {narrowed}" : "";
+        string note = BotDanger.TakeTargetNote(spec.Faction) is { } narrowed ? $" | {narrowed}" : "";
         if (spec.Options.Count + advice.VetoCount <= 1 || (chosen == null && spec.Kind is "ActivateCard" or "HandCardsDiscard")) return;
         string origin = spec.OriginCardId >= 0 ? CardState.ForId(spec.OriginCardId)?.CardName ?? "?" : "-";
         string picked = chosen == null ? "pass" : string.Join(", ", chosen.Select(c => c.Label));
@@ -428,23 +428,29 @@ public sealed class RandomInputProvider : IInputProvider
 
     /// <summary>
     /// One indented line per option still offered, best first, the chosen marked "&gt;": its score on the decision's own 1-10
-    /// scale (the best 10, the worst 1, all 10 when they tie), then its raw score in VP. An option no rule scored counts 0.
-    /// Then the options a rule vetoed and any <paramref name="unscored"/> (hand cards not on offer), each with its reason.
+    /// scale (the best 10, the worst 1, all 10 when they tie), then its raw score in VP; for a searched card play, the search's
+    /// value and its parts instead of the rules' scores. Then the options vetoed, not searched or in <paramref name="unscored"/>
+    /// (hand cards not on offer), each with its reason.
     /// </summary>
     private static string ScoreLines(InputRequestSpec spec, BotAdvice advice, List<CliOption> chosen, List<(string Label, string Why)> unscored)
     {
         Dictionary<string, double> raw = advice.NonZeroScores();
+        Dictionary<string, (double Total, string Detail)> search = advice.SearchValues;
         HashSet<string> picked = chosen?.Select(c => c.Label).ToHashSet() ?? new();
-        List<(string Label, double Score)> options = spec.Options.Select(o => o.Label).Distinct()
-            .Select(label => (label, raw.GetValueOrDefault(label))).OrderByDescending(o => o.Item2).ToList();
+        List<string> labels = spec.Options.Select(o => o.Label).Distinct().ToList();
+        List<(string Label, double Score, string Detail)> options = (search == null
+                ? labels.Select(label => (label, raw.GetValueOrDefault(label), ""))
+                : labels.Where(search.ContainsKey).Select(label => (label, search[label].Total, search[label].Detail)))
+            .OrderByDescending(o => o.Item2).ToList();
         HashSet<string> shown = options.Select(o => o.Label).ToHashSet();
-        unscored = advice.VetoedOptions().Select(o => o.Label).Where(shown.Add).Select(label => (label, "vetoed"))
+        unscored = advice.VetoedOptions().Where(v => shown.Add(v.Option.Label)).Select(v => (v.Option.Label, $"vetoed by {v.Why}"))
+            .Concat(labels.Where(shown.Add).Select(label => (label, "not searched")))
             .Concat(unscored ?? new()).ToList();
         if (options.Count + unscored.Count == 0) return "";
         int width = options.Select(o => o.Label).Concat(unscored.Select(u => u.Label)).Max(label => label.Length);
         double low = options.Count > 0 ? options.Min(o => o.Score) : 0, high = options.Count > 0 ? options.Max(o => o.Score) : 0;
         IEnumerable<string> lines = options.Select(o =>
-            $"  {(picked.Contains(o.Label) ? ">" : " ")} {o.Label.PadRight(width)}  {(high > low ? 1 + 9 * (o.Score - low) / (high - low) : 10),4:0.#}  ({o.Score:0.##})");
+            $"  {(picked.Contains(o.Label) ? ">" : " ")} {o.Label.PadRight(width)}  {(high > low ? 1 + 9 * (o.Score - low) / (high - low) : 10),4:0.#}  ({o.Score:0.##}{o.Detail})");
         return "\n" + string.Join("\n", lines.Concat(unscored.Select(u => $"    {u.Label.PadRight(width)}     -  ({u.Why})")));
     }
 

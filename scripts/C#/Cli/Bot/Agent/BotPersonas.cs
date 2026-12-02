@@ -5,11 +5,10 @@ using System.Text.Json;
 using Godot;
 
 /// <summary>
-/// Each AI faction plays one of its personas (assets/data/QGData_Personas.json), rolled from the game seed. A persona moves
-/// the faction's traits one step from neutral and follows one agenda at a time: a direction the faction moves into, from a
-/// list the faction's personas share. An agenda pulls space value toward its target spaces (<see cref="Pull"/>, read by
-/// <see cref="SpaceMaps"/>), keeps its cards at a floor of VP when the faction weighs giving them up (<see cref="CardFloor"/>)
-/// and may name the Focus enemy. The persona's switch rules move it to another agenda when their conditions hold, checked
+/// Each AI faction plays one of its personas (assets/data/QGData_Personas.json), rolled from the game seed. A persona
+/// follows one agenda at a time: a direction the faction moves into, from a list the faction's personas share. An agenda
+/// pulls space value toward its target spaces (<see cref="Pull"/>, read by <see cref="SpaceMaps"/>) and keeps its cards at a
+/// floor of VP when the faction weighs giving them up (<see cref="CardFloor"/>). The persona's switch rules move it to another agenda when their conditions hold, checked
 /// at the faction's card play, once it has followed the current one for <see cref="MinTurns"/> own turns.
 /// <c>bot_personas=all|none|AXIS|ALLIES</c>, all by default; <c>bot_persona_GERMANY=SeaLion</c> picks one.
 /// </summary>
@@ -26,7 +25,7 @@ public static class BotPersonas
     /// <summary>Own turns an agenda is followed before the persona may switch away from it (<c>bot_agenda_min_turns</c>, 5).</summary>
     public static int MinTurns => Math.Max(CliArgs.GetInt("bot_agenda_min_turns", 5), 0);
 
-    public static bool Applies(Faction faction) => BotSides.Includes("bot_personas", "all", faction) && BotTraits.Applies(faction);
+    public static bool Applies(Faction faction) => BotSides.Includes("bot_personas", "all", faction);
 
     /// <summary>A faction's persona and the agenda it follows now, its space pull, and the own turns it has followed it.</summary>
     public sealed record State(FactionPersonas Faction, PersonaData Persona, AgendaData Agenda, double[] Pull, bool[] Targets, int ReviewedTurn, int Turns);
@@ -69,7 +68,7 @@ public static class BotPersonas
     public static double PlayBonus(Faction faction, int cardId) =>
         CardState.ForId(cardId)?.CardLogic is { } logic && (logic.IsStatus || logic.IsResponse) ? PlayShare * CardFloor(faction, cardId) : 0;
 
-    /// <summary>"Sea Lion: Battle of the Atlantic", for log lines and the traits view.</summary>
+    /// <summary>"Sea Lion: Battle of the Atlantic", for log lines and the persona view.</summary>
     public static string Describe(Faction faction) =>
         For(faction) is { } state ? $"{state.Persona.Name}: {state.Agenda?.Name ?? "-"}" : "";
 
@@ -103,7 +102,7 @@ public static class BotPersonas
     public static Dictionary<Faction, string> Snapshot() =>
         _states.ToDictionary(p => p.Key, p => $"{p.Value.Persona.Id}/{p.Value.Agenda?.Id}/{p.Value.Turns}");
 
-    /// <summary>A save's personas and agendas, taken up when the loaded game first asks; its traits come from the save, not the persona.</summary>
+    /// <summary>A save's personas and agendas, taken up when the loaded game first asks.</summary>
     public static void Restore(Dictionary<Faction, string> saved)
     {
         if (saved == null) return;
@@ -120,7 +119,7 @@ public static class BotPersonas
 
     // ── Building ────────────────────────────────────────────────────────────
 
-    /// <summary>Rolls every faction's persona once a game (keyed by its game state), and sets its traits and Focus.</summary>
+    /// <summary>Rolls every faction's persona once a game (keyed by its game state), or takes it from a save.</summary>
     private static void Ensure()
     {
         object game = GameSession.Current?.GameState;
@@ -132,13 +131,7 @@ public static class BotPersonas
             Dictionary<Faction, State> states = new();
             foreach (Faction faction in StaticGameData.PlayableFactions)
             {
-                bool saved = _restored?.ContainsKey(faction) == true;
-                // A faction without a persona plays at neutral, not with the last game's traits.
-                if (!_data.TryGetValue(faction.ToString(), out FactionPersonas own) || own.Personas is not { Count: > 0 } personas)
-                {
-                    if (!saved) SetTraits(faction, null, null);
-                    continue;
-                }
+                if (!_data.TryGetValue(faction.ToString(), out FactionPersonas own) || own.Personas is not { Count: > 0 } personas) continue;
                 (string Persona, string Agenda, int Turns) restored = default;
                 bool fromSave = _restored?.TryGetValue(faction, out restored) == true;
                 PersonaData persona = Pick(faction, personas, fromSave ? restored.Persona : null);
@@ -146,7 +139,6 @@ public static class BotPersonas
                                     ?? own.Agendas?.FirstOrDefault(a => a.Id == persona.Start) ?? own.Agendas?.FirstOrDefault();
                 (double[] pull, bool[] targets) = Applies(faction) ? PullOf(agenda, own.Spaces) : default;
                 states[faction] = new State(own, persona, agenda, pull, targets, -1, fromSave ? restored.Turns : 0);
-                if (!fromSave) SetTraits(faction, Applies(faction) ? persona : null, Applies(faction) ? agenda : null);
             }
             _states = states;
             _restored = null;
@@ -156,13 +148,11 @@ public static class BotPersonas
         }
     }
 
-    /// <summary>"AI persona GERMANY: Sea Lion. Starves ... Agenda now Battle of the Atlantic: Hold ... Focus enemy UNITED_KINGDOM."</summary>
+    /// <summary>"AI persona GERMANY: Sea Lion. Starves ... Agenda now Battle of the Atlantic: Hold the Channel coast ..."</summary>
     private static string Announce(Faction faction, State state)
     {
         string text = $"AI persona {faction}: {state.Persona.Name}. {state.Persona.Description}".TrimEnd();
-        if (state.Agenda != null) text += $" Agenda now {state.Agenda.Name}: {state.Agenda.Description}".TrimEnd();
-        Faction focus = BotTraits.FocusEnemy(faction);
-        return focus == Faction.NONE ? text : $"{text} Focus enemy {focus}.";
+        return state.Agenda == null ? text : $"{text} Agenda now {state.Agenda.Name}: {state.Agenda.Description}".TrimEnd();
     }
 
     /// <summary>The persona named by <c>bot_persona_FACTION</c> or a save, else one rolled from the game seed.</summary>
@@ -173,23 +163,9 @@ public static class BotPersonas
         return personas[new Random(unchecked(GameRandom.Seed * 31 + (int)faction * 7919)).Next(personas.Count)];
     }
 
-    /// <summary>Traits at neutral moved by the persona's steps (each -1 to +1), and the Focus enemy it or its agenda names.</summary>
-    private static void SetTraits(Faction faction, PersonaData persona, AgendaData agenda)
-    {
-        foreach (BotTrait trait in Enum.GetValues<BotTrait>())
-            BotTraits.Set(faction, trait, BotTraits.Neutral + Math.Clamp(persona?.Traits?.GetValueOrDefault(trait.ToString()) ?? 0, -1, 1));
-        SetFocus(faction, agenda?.Focus ?? persona?.Focus);
-    }
-
-    private static void SetFocus(Faction faction, string focus)
-    {
-        if (Enum.TryParse(focus, out Faction enemy)) BotTraits.SetFocusEnemy(faction, enemy);
-    }
-
     /// <summary>The faction on <paramref name="agenda"/> from this turn, which counts as its first.</summary>
     private static State Follow(Faction faction, State current, AgendaData agenda, int turn)
     {
-        SetFocus(faction, agenda.Focus ?? current.Persona.Focus);
         (double[] pull, bool[] targets) = Applies(faction) ? PullOf(agenda, current.Faction.Spaces) : default;
         return current with { Agenda = agenda, Pull = pull, Targets = targets, ReviewedTurn = turn, Turns = 1 };
     }
@@ -293,7 +269,7 @@ public static class BotPersonas
             && (when.EnemyHolds is not { Count: > 0 } lost || Check(lost.Any(n => CountryState.ForName(n) is { } c && Theirs(c)), "enemy in " + string.Join("/", lost)))
             && (when.EnemyNear is not { Count: > 0 } near || Check(near.Any(Near), "enemy near " + string.Join("/", near)))
             && (when.NoEnemyNear is not { Count: > 0 } clear || Check(!clear.Any(Near), "no enemy near " + string.Join("/", clear)))
-            && (when.CapitalThreatened is not { } threat || Check(BotTraits.CapitalThreatened(faction) == threat, threat ? "capital threatened" : "capital safe"))
+            && (when.CapitalThreatened is not { } threat || Check(BotThreats.CapitalThreatened(faction) == threat, threat ? "capital threatened" : "capital safe"))
             && (when.TargetsHeld is not true || Check(agenda.Targets?.Where(t => t.Value >= 1).All(t => Ours(t.Key)) == true, "targets held"));
         why = string.Join(", ", met);
         return holds;
@@ -309,16 +285,12 @@ public sealed class FactionPersonas
     public List<PersonaData> Personas { get; set; }
 }
 
-/// <summary>One persona of a faction: its trait steps, the agenda it starts on, and when it moves to another.</summary>
+/// <summary>One persona of a faction: the agenda it starts on, and when it moves to another.</summary>
 public sealed class PersonaData
 {
     public string Id { get; set; }
     public string Name { get; set; }
     public string Description { get; set; }
-    /// <summary>Steps from neutral by trait name (BotTrait), each -1 to +1.</summary>
-    public Dictionary<string, int> Traits { get; set; }
-    /// <summary>The Focus enemy (a Faction name), unless the agenda names one.</summary>
-    public string Focus { get; set; }
     /// <summary>The agenda id it starts on; the faction's first when unset.</summary>
     public string Start { get; set; }
     /// <summary>Rules tried in order at each own card play, once the agenda has had its minimum turns; the first that holds switches.</summary>
@@ -335,7 +307,6 @@ public sealed class AgendaData
     public Dictionary<string, double> Targets { get; set; }
     /// <summary>Cards (card UniqueName) by the VP they are never priced below while held.</summary>
     public Dictionary<string, double> Cards { get; set; }
-    public string Focus { get; set; }
 }
 
 public sealed class AgendaSwitch

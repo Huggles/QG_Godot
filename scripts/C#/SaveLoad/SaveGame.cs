@@ -144,10 +144,17 @@ public class SaveGame
     public List<SavedSeat> Seats { get; set; } = new();
 
     /// <summary>
-    /// The AI factions' traits and Focus enemies at save time (<see cref="BotTraits"/>), so a reloaded game's bots play
-    /// with the leanings they were set to. Null in older saves, which keep whatever traits are current.
+    /// The AI factions' personas and agendas at save time (<see cref="BotPersonas"/>), so a reloaded game's bots follow
+    /// the agendas they were on. Named for the traits older saves also stored here, which are now ignored.
     /// </summary>
-    public SavedBotTraits AiTraits { get; set; }
+    public SavedBotPersonas AiTraits { get; set; }
+}
+
+/// <summary>The bots' personas as a save file keeps them (<see cref="BotPersonas.Snapshot"/>, <see cref="BotPersonas.Restore"/>).</summary>
+public sealed class SavedBotPersonas
+{
+    /// <summary>Each faction's persona, agenda and own turns on it as "PersonaId/AgendaId/Turns"; null in a save from before personas.</summary>
+    public Dictionary<Faction, string> Personas { get; set; }
 }
 
 /// <summary>The kind of game a save came from. Stored by name, so reordering this is safe.</summary>

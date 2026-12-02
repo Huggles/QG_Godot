@@ -96,7 +96,7 @@ public partial class FactionsContainer : Control
         SizePole();
     }
 
-    /// <summary>The pole runs from the finial to just past the last pennant, however tall an open row's AI traits make it.</summary>
+    /// <summary>The pole runs from the finial to just past the last pennant, however tall an open row's AI persona view makes it.</summary>
     private void SizePole()
     {
         List<FactionInfoRow> rows = FactionInfoNodes.Values.Where(IsInstanceValid).ToList();
