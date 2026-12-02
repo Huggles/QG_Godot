@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 /// Search phase 3, single-observer ISMCTS: a tree of card choices, ours at the root and every faction's after it, searched
 /// over a fresh deal of the hidden cards each pass (<see cref="PimcSearch.Deal"/>). Below each root choice a pass walks
 /// down choosing only what is legal in its deal (UCB over availability counts), adds one new choice where gradual
-/// widening allows, plays on with one random cheap card a turn, and scores the board <see cref="Depth"/> turns on. Each
+/// widening allows, plays on with one random card a turn (on our own turns, the best of every card), and scores the board <see cref="Depth"/> turns on. Each
 /// turn's steps run with <see cref="TurnSimulator"/>; a card is played with its greedy targets, a pass pays its discard.
 ///
 /// Each faction picks for its own team: an enemy minimises our value, a teammate maximises it. Every root choice is
@@ -146,6 +146,14 @@ public static class IsmctsSearch
                 GameSituation situation = turn == 0 ? GameSituation.Live.WithBoard(board) : GameSituation.NewTurnOn(board);
                 int action;
                 if (turn == 0) action = lane.Top.Action;
+                else if (actor == faction && BotSides.Includes("bot_ismcts_own_all", "all", faction))
+                {
+                    // Our later turns leave the tree: every legal choice is played and the best board for us goes on.
+                    inTree = false;
+                    (board, over, bool finished) = BestOwn(board, situation, faction, ownPlayed, prices, lane.Built);
+                    if (!finished) break;
+                    continue;
+                }
                 else
                 {
                     List<int> legal = Legal(situation, actor);
@@ -175,6 +183,30 @@ public static class IsmctsSearch
             visited.Visits++;
             visited.Total += StaticGameData.FactionTeamForFaction(visited.Actor) == ours ? value : -value;
         }
+    }
+
+    /// <summary>
+    /// Our own later turn (<c>bot_ismcts_own_all</c>, on by default): each legal choice played on its own fork to the end of
+    /// the turn and scored as a pass's end is, the best kept. A random card here priced next-turn combos at a lucky draw.
+    /// </summary>
+    private static (BoardState Board, bool Over, bool Finished) BestOwn(BoardState board, GameSituation situation, Faction faction,
+        HashSet<int> ownPlayed, IReadOnlyDictionary<int, double> prices, List<StepOption> built)
+    {
+        (BoardState Board, bool Over, bool Finished) best = default;
+        double bestValue = double.NegativeInfinity;
+        int bestPlayed = Pass;
+        foreach (int action in Legal(situation, faction))
+        {
+            BoardState trial = board.Fork();
+            bool fromHand = action != Pass && trial.ForFaction(faction).Hand.Contains(action);
+            trial = Act(trial, situation.WithBoard(trial), faction, action, built);
+            bool finished = PimcSearch.FinishTurn(trial, faction, built, out bool over);
+            HashSet<int> played = fromHand ? new HashSet<int>(ownPlayed) { action } : ownPlayed;
+            double value = ProjectionValuer.Value(trial, faction, Horizon(trial, over), ProjectionValuer.WithoutPlayed(prices, played));
+            if (value > bestValue) { bestValue = value; best = (trial, over, finished); bestPlayed = fromHand ? action : Pass; }
+        }
+        if (bestPlayed != Pass) ownPlayed.Add(bestPlayed);
+        return best;
     }
 
     /// <summary>
