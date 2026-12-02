@@ -247,7 +247,8 @@ public static class SpaceMaps
         Dictionary<Faction, double[]> mentions = new();
         dangers = new();
         List<(int Id, Regex Name)> names = countries
-            .Select(c => (c.Id, new Regex($@"\b{Regex.Escape(c.Label)}\b(?!'s|\s+(may|must|can|each|uses|gains|scores|loses|draws|discards|plays|recruits|builds|is|Army|Navy|Armies|Navies)\b|\s+(or|and)\s+(the\s+)?[A-Z]\w*(\s+[A-Z]\w*)?\s+(may|must|can|each)\b)")))
+            // "Italy is" is the faction; "Ukraine is about to be removed" and "Ukraine is not a Supply space" are the space.
+            .Select(c => (c.Id, new Regex($@"\b{Regex.Escape(c.Label)}\b(?!'s|\s+(may|must|can|each|uses|gains|scores|loses|draws|discards|plays|recruits|builds|is(?!\s+(about|not\s+a\s+Supply))|Army|Navy|Armies|Navies)\b|\s+(or|and)\s+(the\s+)?[A-Z]\w*(\s+[A-Z]\w*)?\s+(may|must|can|each)\b)")))
             .ToList();
         foreach (CardState card in GameSession.Current.GameState.CardStates)
         {
@@ -256,12 +257,12 @@ public static class SpaceMaps
             if (!mentions.TryGetValue(card.Faction, out double[] counts)) mentions[card.Faction] = counts = new double[size];
             if (!dangers.TryGetValue(card.Faction, out double[] danger)) dangers[card.Faction] = danger = new double[size];
             string[] clauses = text.Split('.', ';', ':');
-            bool hostile = Hostile.IsMatch(text);
+            bool hostile = Hostile.IsMatch(text) || Holds.IsMatch(text);
             foreach ((int id, Regex name) in names)
             {
                 if (!name.IsMatch(text)) continue;
                 counts[id]++;
-                if (hostile && clauses.Any(clause => name.IsMatch(clause) && (Hostile.IsMatch(clause) || !Places.IsMatch(clause)))) danger[id]++;
+                if (hostile && clauses.Any(clause => name.IsMatch(clause) && (Hostile.IsMatch(clause) || Holds.IsMatch(clause) || !Places.IsMatch(clause)))) danger[id]++;
             }
         }
         return mentions;
@@ -274,4 +275,7 @@ public static class SpaceMaps
     /// </summary>
     private static readonly Regex Hostile = new(@"\b(eliminate|battle)\b", RegexOptions.IgnoreCase);
     private static readonly Regex Places = new(@"\b(recruit|build)\b", RegexOptions.IgnoreCase);
+
+    /// <summary>A card that holds a space against us (Stalingrad: "do not remove" its Army there) or denies it (Scorched Earth) is a danger there too.</summary>
+    private static readonly Regex Holds = new(@"\b(do not remove|not a supply space)\b", RegexOptions.IgnoreCase);
 }
