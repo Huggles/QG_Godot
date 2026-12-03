@@ -12,7 +12,7 @@ public sealed class KeepCardsToEndRule : IBotRule
     private const int MaxConsumption = 6;
 
     /// <summary>Cards kept back on top of the expected losses.</summary>
-    private const int Reserve = 2;
+    private const int Reserve = 1;
 
     public string Name => "keep_cards_to_end";
 
@@ -56,21 +56,23 @@ public sealed class KeepCardsToEndRule : IBotRule
     }
 
     /// <summary>
-    /// Deck cards enemy effects are expected to take over the rounds left: this game's rate so far, but never below
-    /// <c>bot_deck_loss_rate</c> (0.4/round; sims show 5-8 a game), since the hits come in bursts of 4.
+    /// Deck cards enemy effects are expected to take over the rounds left: this game's rate so far, blended with a prior
+    /// of <c>bot_deck_loss_rate</c> (0.4/round; sims show 5-8 a game) worth <c>bot_deck_loss_prior_rounds</c> (4) rounds.
+    /// As a floor, a faction no enemy had touched in seven rounds still budgeted 6 losses and never took Reallocate.
     /// </summary>
     private static int ExpectedLosses(Faction faction, int round, int roundsLeft)
     {
-        double rate = CliArgs.GetDouble("bot_deck_loss_rate", 0.4);
+        double prior = CliArgs.GetDouble("bot_deck_loss_rate", 0.4), weight = CliArgs.GetDouble("bot_deck_loss_prior_rounds", 4);
+        int lost = 0;
         List<GameMessage> messages = MultiplayerSession.Instance?.GameState?.GameMessages;
-        if (messages != null && round > 1)
+        if (messages != null)
         {
             FactionTeam team = StaticGameData.FactionTeamForFaction(faction);
-            int lost = messages.OfType<ForceDiscardCardsChangeEvent>()
+            lost = messages.OfType<ForceDiscardCardsChangeEvent>()
                 .Where(e => e.TargetFaction == faction && StaticGameData.FactionTeamForFaction(e.TriggeringFaction) != team)
                 .Sum(e => e.DiscardedCardIds.Count);
-            rate = Math.Max(rate, lost / (double)(round - 1));
         }
+        double rate = (lost + prior * weight) / (Math.Max(round - 1, 0) + weight);
         return (int)Math.Ceiling(rate * roundsLeft);
     }
 }
