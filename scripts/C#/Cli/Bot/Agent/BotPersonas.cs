@@ -182,6 +182,16 @@ public static class BotPersonas
         return state.Agenda == null ? text : $"{text} Agenda now {state.Agenda.Name}: {state.Agenda.Description}".TrimEnd();
     }
 
+    /// <summary>
+    /// The cards <paramref name="faction"/>'s persona starts with in its opening hand, while a bot plays it: a person's
+    /// faction gets none. <c>bot_persona_cards=all|none|AXIS|ALLIES</c>, all by default.
+    /// </summary>
+    public static IReadOnlyList<string> StartCards(Faction faction)
+    {
+        if (!Applies(faction) || !BotPlays(faction) || !BotSides.Includes("bot_persona_cards", "all", faction)) return Array.Empty<string>();
+        return For(faction)?.Persona.StartCards ?? (IReadOnlyList<string>)Array.Empty<string>();
+    }
+
     /// <summary>A persona id per faction for the next game, picked on the skirmish screen; taken once, when that game's personas are rolled.</summary>
     public static Dictionary<Faction, string> Chosen { get; set; }
 
@@ -335,6 +345,8 @@ public sealed class PersonaData
     public string Start { get; set; }
     /// <summary>Rules tried in order at each own card play, once the agenda has had its minimum turns; the first that holds switches.</summary>
     public List<AgendaSwitch> Switch { get; set; }
+    /// <summary>Cards (card UniqueName) an AI seat playing this persona is dealt in its opening hand, first listed first.</summary>
+    public List<string> StartCards { get; set; }
 }
 
 /// <summary>One agenda: where the faction heads, and which cards it keeps.</summary>

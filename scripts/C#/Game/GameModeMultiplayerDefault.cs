@@ -566,10 +566,29 @@ public partial class GameModeMultiplayerDefault : IGameMode
             // the client, so the host does not reorder its live list ahead of the replicated event.
             List<int> shuffledOrder = new List<int>(deckState.DeckCardIds);
             GameRandom.Shuffle(shuffledOrder);
+            PutStartCardsOnTop(faction, shuffledOrder);
 
             // ReorderedFromTop is left at its -1 default on purpose: this is a whole-deck shuffle, and
             // that is what makes the history say so rather than naming a reorder depth.
             await new ReorderDeckChangeEvent(faction, shuffledOrder) { IsTrigger = false }.Apply();
+        }
+    }
+
+    /// <summary>
+    /// An AI seat's persona starts with its key cards (QGData_Personas.json StartCards): moved to the top of the shuffled deck,
+    /// so the opening deal draws them. Inside the shuffle, whose history entry names no cards, so a person never sees them.
+    /// </summary>
+    private static void PutStartCardsOnTop(Faction faction, List<int> order)
+    {
+        int placed = 0;
+        foreach (string name in BotPersonas.StartCards(faction))
+        {
+            int at = order.FindIndex(placed, id => CardState.ForId(id)?.CardData.UniqueName == name);
+            if (at < 0) { DebugUtilities.PrintAi($"AI persona {faction}: start card {name} is not in its deck"); continue; }
+            int cardId = order[at];
+            order.RemoveAt(at);
+            order.Insert(placed++, cardId);
+            DebugUtilities.PrintAi($"AI persona {faction} starts with {CardState.ForId(cardId)?.CardName ?? name}");
         }
     }
 

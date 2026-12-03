@@ -122,6 +122,10 @@ Pieces of supporting code: `VpMath` (exact VP formula and reach), `MapDistance` 
   Status/Response cards add 0.5 × floor to their play value. Switch rules move to another agenda after
   `bot_agenda_min_turns` (5) own turns (logged `AGENDA ...`). The user edits the JSON; persona traits and the "purpose"
   roll were removed 2026-12-02.
+- **Start cards** (`StartCards` per persona, `bot_persona_cards`, all): an AI seat's persona is dealt these in its opening
+  hand. `GameModeMultiplayerDefault.ShuffleDecks` moves them to the top of the shuffled deck (inside the shuffle's
+  history entry, which names no cards), logged `AI persona X starts with ...`. A person's faction gets none. Drafted
+  2026-12-03 as the start agenda's two highest-rated Status/Response cards.
 - `Agent/BotThreats.cs`: an enemy piece at/next to the capital or in the vital sea presses the cards, discards and targets
   that deal with it. `Agent/BotDanger.cs` reads the same threats for the danger-first step in §3.
 

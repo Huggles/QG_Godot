@@ -90,6 +90,7 @@
         "Name": "Barbarossa",
         "Description": "Throws everything east: Moscow and the Ukraine first, Britain later.",
         "Start": "DriveEast",
+        "StartCards": [ "StatusBlitzkrieg", "StatusBiasForAction" ],
         "Switch": [
           { "From": [ "DriveEast", "Atlantic" ], "To": "Fortress", "When": { "CapitalThreatened": true } },
           { "From": [ "Fortress" ], "To": "DriveEast", "When": { "CapitalThreatened": false } },
@@ -102,6 +103,7 @@
         "Name": "Sea Lion",
         "Description": "Starves and invades Britain before turning on the Soviets.",
         "Start": "Atlantic",
+        "StartCards": [ "StatusWolfPacks", "StatusAtlanticWall" ],
         "Switch": [
           { "From": [ "Atlantic", "DriveEast" ], "To": "Fortress", "When": { "CapitalThreatened": true } },
           { "From": [ "Fortress" ], "To": "Atlantic", "When": { "CapitalThreatened": false } },
@@ -209,6 +211,7 @@
         "Name": "Island Fortress",
         "Description": "Holds the home islands and the North Sea, then returns to the continent.",
         "Start": "HoldIsles",
+        "StartCards": [ "ResponseRAF", "ResponseEnigmaCodeCracked" ],
         "Switch": [
           { "From": [ "HoldIsles" ], "To": "Liberation", "When": { "RoundAtLeast": 5, "NoEnemyNear": ["UNITED_KINGDOM", "NORTH_SEA"] } },
           { "From": [ "Liberation" ], "To": "HoldIsles", "When": { "EnemyNear": ["UNITED_KINGDOM", "NORTH_SEA"] } }
@@ -219,6 +222,7 @@
         "Name": "Empire",
         "Description": "Builds up India, Australia and the Middle East against Japan and Italy.",
         "Start": "Commonwealth",
+        "StartCards": [ "ResponseLoyaltotheCrown", "ResponseEnigmaCodeCracked" ],
         "Switch": [
           { "From": [ "Commonwealth", "Desert" ], "To": "HoldIsles", "When": { "CapitalThreatened": true } },
           { "From": [ "HoldIsles" ], "To": "Commonwealth", "When": { "CapitalThreatened": false } },
@@ -314,6 +318,7 @@
         "Name": "Southern Resources",
         "Description": "Strikes south for the islands and Australia, then India.",
         "Start": "SouthernArea",
+        "StartCards": [ "StatusGreaterEastAsiaCoProsperitySphere", "ResponseSpecialNavalLandingForces" ],
         "Switch": [
           { "From": [ "SouthernArea", "India" ], "To": "HomeDefence", "When": { "EnemyNear": ["JAPAN", "SEA_OF_JAPAN"] } },
           { "From": [ "HomeDefence" ], "To": "SouthernArea", "When": { "NoEnemyNear": ["JAPAN", "SEA_OF_JAPAN"] } },
@@ -326,6 +331,7 @@
         "Name": "China Incident",
         "Description": "Wins the war on the mainland first, then turns south.",
         "Start": "Mainland",
+        "StartCards": [ "ResponseChinaOffensive", "ResponseKwantungArmy" ],
         "Switch": [
           { "From": [ "Mainland", "SouthernArea" ], "To": "HomeDefence", "When": { "EnemyNear": ["JAPAN", "SEA_OF_JAPAN"] } },
           { "From": [ "HomeDefence" ], "To": "Mainland", "When": { "NoEnemyNear": ["JAPAN", "SEA_OF_JAPAN"] } },
@@ -432,6 +438,7 @@
         "Name": "Deep Defence",
         "Description": "Trades space for time, then counterattacks.",
         "Start": "Motherland",
+        "StartCards": [ "ResponseMoscow", "ResponseStalingrad" ],
         "Switch": [
           { "From": [ "Motherland", "Counteroffensive", "FarEast" ], "To": "Comeback", "When": { "EnemyHolds": ["MOSCOW"] } },
           { "From": [ "Comeback" ], "To": "Motherland", "When": { "Holds": ["MOSCOW"], "NoEnemyNear": ["MOSCOW"] } },
@@ -444,6 +451,7 @@
         "Name": "Red Steamroller",
         "Description": "Meets Germany forward and keeps pushing.",
         "Start": "Counteroffensive",
+        "StartCards": [ "StatusFrontalAssault", "StatusWomenConscripts" ],
         "Switch": [
           { "From": [ "Motherland", "Counteroffensive", "FarEast" ], "To": "Comeback", "When": { "EnemyHolds": ["MOSCOW"] } },
           { "From": [ "Comeback" ], "To": "Counteroffensive", "When": { "Holds": ["MOSCOW"], "NoEnemyNear": ["MOSCOW"] } },
@@ -547,6 +555,7 @@
         "Name": "Mare Nostrum",
         "Description": "Rules the Mediterranean and Africa, then pushes on to India.",
         "Start": "Mediterranean",
+        "StartCards": [ "StatusImperoItaliano", "StatusMareNostrum" ],
         "Switch": [
           { "From": [ "Mediterranean", "Somaliland" ], "To": "DefendItaly", "When": { "CapitalThreatened": true } },
           { "From": [ "Mediterranean" ], "To": "Somaliland", "When": { "TargetsHeld": true } },
@@ -558,6 +567,7 @@
         "Name": "Eastern Crusade",
         "Description": "Marches with Germany against the Soviets.",
         "Start": "Crusade",
+        "StartCards": [ "StatusAntiCommunistSentiment", "ResponseRomanianReinforcements" ],
         "Switch": [
           { "From": [ "Crusade" ], "To": "DefendItaly", "When": { "CapitalThreatened": true } },
           { "From": [ "DefendItaly" ], "To": "Crusade", "When": { "CapitalThreatened": false } }
@@ -645,6 +655,7 @@
         "Name": "Pacific First",
         "Description": "Island-hops across the Pacific to Japan, then turns to Europe.",
         "Start": "IslandHopping",
+        "StartCards": [ "StatusAmphibiousLandings", "StatusAircraftCarriers" ],
         "Switch": [
           { "From": [ "IslandHopping", "Overlord" ], "To": "HomeFront", "When": { "EnemyNear": ["US_EAST", "US_WEST"] } },
           { "From": [ "HomeFront" ], "To": "IslandHopping", "When": { "NoEnemyNear": ["US_EAST", "US_WEST"] } },
@@ -656,6 +667,7 @@
         "Name": "Europe First",
         "Description": "Builds up in Britain and lands in France, then turns to the Pacific.",
         "Start": "Overlord",
+        "StartCards": [ "StatusAmphibiousLandings", "StatusWartimeProduction" ],
         "Switch": [
           { "From": [ "Overlord", "IslandHopping" ], "To": "HomeFront", "When": { "EnemyNear": ["US_EAST", "US_WEST"] } },
           { "From": [ "HomeFront" ], "To": "Overlord", "When": { "NoEnemyNear": ["US_EAST", "US_WEST"] } },
