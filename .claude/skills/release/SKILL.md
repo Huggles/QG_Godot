@@ -13,7 +13,7 @@ Nothing public happens before step 6. Stop at the first failure and report the s
 
 ## 1. Preflight
 Stop and tell the user what is missing if any of these fail:
-- `git branch --show-current` is `master`, and `git pull --ff-only` succeeds.
+- `git branch --show-current` is `master`. Always run `git fetch origin` and then `git pull --ff-only origin master` first, on every run including a resumed one, and both must succeed. Afterwards `git log --oneline master..origin/master` must be empty.
 - `git status --porcelain` is empty. **Resume case:** if the only changes are `export_presets.cfg` and `project.godot`, an earlier run was interrupted after its bump. Continue, and let step 2 reuse that version.
 - `dotnet build "Quartermaster General.csproj" -v q --nologo` exits 0.
 - `/Applications/Godot_mono.app` exists (or `$GODOT` points to a Godot 4.7.1 mono binary), and `~/Library/Application Support/Godot/export_templates/4.7.1.stable.mono/` contains `macos.zip` and `windows_release_x86_64.exe`. If the Windows template is missing, extract the `templates/windows_*_x86_64*.exe` files from the official `Godot_v4.7.1-stable_mono_export_templates.tpz` on the Godot GitHub releases page into that folder.
@@ -52,6 +52,8 @@ Show the user the version, both export sizes and the full note. Say plainly: **"
 If they abort: run `git checkout -- export_presets.cfg project.godot` and delete the note file.
 
 ## 6. Upload to Steam
+First run `git fetch origin` again and check `git log --oneline master..origin/master`. Commits can land on `origin/master` while the user reviews the gate. If that log is not empty, do not upload. Run `git pull --ff-only origin master`, redo step 3 at the same version, update the note for the new commits, and go back to step 5.
+
 `.claude/skills/release/scripts/upload-steam.sh X.Y.Z`
 - Exit 1 means the upload failed. Common causes are an expired cached login or a Steam Guard prompt. In that case, tell the user to run `~/Steam/steamcmd.sh +login <user> +quit` in their own terminal, then rerun `/release`. It resumes at the same version.
 - The script does not set the build live: Steam rejects `SetLive "default"` from a build script for this app ("Failed to commit build … : Failure"). Give the user the BuildID and https://partner.steamgames.com/apps/builds/5159090 to set it live on default.
