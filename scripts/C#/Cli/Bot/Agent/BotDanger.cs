@@ -41,11 +41,15 @@ public static class BotDanger
     private static bool NearHold(int countryId, Danger danger) =>
         danger.Hold.Contains(countryId) || CountryState.ForId(countryId)?.ConnectedCountryIds.Any(danger.Hold.Contains) == true;
 
-    /// <summary>Whether <paramref name="outcome"/> answers a danger (clears an enemy by a space to hold) or takes a free star.</summary>
+    /// <summary>
+    /// Whether <paramref name="outcome"/> answers a danger (clears an enemy by a space to hold) or takes a free star. A star
+    /// counts only while still free on the live board: a card's second deploy must not chase the star its first one took.
+    /// </summary>
     private static (bool Holds, bool Takes) Serves(ChangeEvent outcome, Faction faction, Danger danger) => outcome switch
     {
         RemoveUnitChangeEvent removal when EnemyAt(removal.UnitId, faction) is int at => (NearHold(at, danger), false),
-        DeployUnitChangeEvent deploy => (false, danger.Take.Contains(deploy.CountryId)),
+        DeployUnitChangeEvent deploy => (false, danger.Take.Contains(deploy.CountryId)
+                                               && VpMath.VpDeltaOfDeploy(CountryState.ForId(deploy.CountryId), faction) > 0),
         _ => (false, false),
     };
 
