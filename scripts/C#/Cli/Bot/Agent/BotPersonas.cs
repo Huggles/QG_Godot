@@ -22,6 +22,12 @@ public static class BotPersonas
     /// <summary>What the pull keeps per step from a target (<c>bot_agenda_decay</c>, 0.75).</summary>
     public static double Decay => CliArgs.GetDouble("bot_agenda_decay", 0.75);
 
+    /// <summary>
+    /// VP a piece costs in a space the agenda avoids, per unit of negative weight (<c>bot_agenda_avoid_vp</c>, 5): enough to
+    /// outweigh a supply star or two its builds there could win, since a persona off its front loses pieces (user, 2026-12-03).
+    /// </summary>
+    public static double AvoidVp => CliArgs.GetDouble("bot_agenda_avoid_vp", 5.0);
+
     /// <summary>Own turns an agenda is followed before the persona may switch away from it (<c>bot_agenda_min_turns</c>, 5).</summary>
     public static int MinTurns => Math.Max(CliArgs.GetInt("bot_agenda_min_turns", 5), 0);
 
@@ -299,7 +305,7 @@ public static class BotPersonas
     /// <summary>
     /// Per space, the best of each target's weight × <see cref="Decay"/> per step from it (on the target alone for a holding
     /// agenda), times <see cref="Weight"/>; a negative
-    /// weight is a space to avoid, taken off that space alone. Then the faction's own <paramref name="spaces"/>, whatever the
+    /// weight is a space to avoid, <see cref="AvoidVp"/> times it on that space alone. Then the faction's own <paramref name="spaces"/>, whatever the
     /// agenda, each added flat to its space. <c>Targets</c> marks every space either names.
     /// </summary>
     private static (double[] Pull, bool[] Targets) PullOf(AgendaData agenda, Dictionary<string, double> spaces)
@@ -322,7 +328,7 @@ public static class BotPersonas
         foreach ((string name, double weight) in targets.Where(t => t.Value < 0))
         {
             if (CountryState.ForName(name) is not { } avoid) { GD.PushWarning($"Persona target {name} is not a space"); continue; }
-            pull[avoid.Id] = Weight * weight;
+            pull[avoid.Id] = AvoidVp * weight;
             named[avoid.Id] = true;
         }
         foreach ((string name, double value) in spaces ?? new())

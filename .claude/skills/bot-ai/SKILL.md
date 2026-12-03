@@ -70,7 +70,7 @@ Rules (`Rules/`), with the prompt kinds they answer:
    cards that clear it are compared (no enemy piece left in or next to the space); else a card that takes an empty star.
    Logged `PICK X: danger at ...`. A card that only part-answers it (one of two Navies) is searched beside the best others
    (`part answer to the danger at ...`). Planning (step 3) can still drop it.
-2. **Shortlist**: the best `bot_pimc_top` (5) cards by `value + later + threat bonus` (`BotThreats.Bonus`: capital /
+2. **Shortlist**: the best `bot_pimc_top` (5) cards (copies of one card count once, so three Build Armies cannot fill planning's 3 slots) by `value + later + threat bonus` (`BotThreats.Bonus`: capital /
    vital-sea intruder pressure on the 1-10 scale).
 3. **Own-card plans** (`Agent/OwnPlans.cs`, `bot_own_plans`, default all): every order of the hand over our next
    `bot_plan_turns` (3) own turns, **every other faction idle**, cheap. Pass is a first choice too. Keeps the best
@@ -118,7 +118,7 @@ Pieces of supporting code: `VpMath` (exact VP formula and reach), `MapDistance` 
   per space counts; a second gives "footing" only (`bot_space_shared`). Dump with `space_maps_out`.
 - `Agent/BotPersonas.cs` + `assets/data/QGData_Personas.json` (`bot_personas`, all): each faction rolls a persona from the
   game seed (`bot_persona_GERMANY=Barbarossa` forces one). A persona follows one **agenda**: target spaces pull space value
-  (weight × 0.75^steps × `bot_agenda_weight`), its cards get a VP floor when the bot weighs giving them up, and agenda
+  (weight × 0.75^steps × `bot_agenda_weight`; a negative weight is a space to avoid: `bot_agenda_avoid_vp` (5) VP per piece there per unit of weight, on that space alone. Road to India avoids the Balkans, Eastern Europe, the Ukraine, Russia and Moscow; avoiding only the east beyond the Balkans did not stop its Balkans opening, 2026-12-03), its cards get a VP floor when the bot weighs giving them up, and agenda
   Status/Response cards add 0.5 × floor to their play value. Switch rules move to another agenda after
   `bot_agenda_min_turns` (5) own turns (logged `AGENDA ...`). The user edits the JSON; persona traits and the "purpose"
   roll were removed 2026-12-02.
@@ -153,7 +153,7 @@ Pieces of supporting code: `VpMath` (exact VP formula and reach), `MapDistance` 
   luck of the deal cannot decide (before lanes, do-nothing cards came out ±10 VP). Lanes share nothing: thread count
   never changes a pick.
 - **Tree**: `bot_ismcts_trees` (2) × `bot_ismcts_iterations` (24) passes. Enemy choices minimise our value, teammates
-  maximise it (UCB, `bot_ismcts_c` 0.7, widening 1+√n). Past the tree, one random cheap card a turn.
+  maximise it (UCB, `bot_ismcts_c` 0.7, widening 1+√n). Past the tree, every other faction plays its best build or battle a turn (`bot_ismcts_build_battle_replies`, all: one copy each of Build Army, Build Navy, Land Battle, Sea Battle on a fork, the worst board for us kept for an enemy, the best for a teammate; a random card if it holds none). A random card let the Soviets leave Moscow and the Ukraine open, so Italy's march there looked worth 25 VP (2026-12-03).
 - **Our own later turns**: with plans, the lane plays its plan's card on our turns 2 and 3 (the best card on a fork when
   the planned one is no longer legal). Without plans, `bot_ismcts_own_all`: try every legal card, keep the best board.
 - **Depth**: `bot_ismcts_depth` (7) turns; with plans, raised to reach our 3rd turn (6 factions × 2 + 1 = 13).
@@ -168,7 +168,7 @@ Pieces of supporting code: `VpMath` (exact VP formula and reach), `MapDistance` 
   back (keep value below an average draw); at the searching faction's Discard step on a fork, Rosie puts back those
   still in hand. Other factions' hands are dealt, so they put back nothing.
 - A Status/Response root that our own next turn fires gets a small bonus (`bot_own_trigger`, 5% of its gain × fired share).
-- Cost: ~1–3 s per Hard card choice (planning 0.1–1 s, search 1–2 s), more late in a crowded game. `bot_perf=true` profiles.
+- Cost: ~2–4 s per Hard card choice (planning 0.1–1 s, search 2–3 s since build/battle replies, about twice the random-card search), more late in a crowded game. `bot_perf=true` profiles.
 
 ## 8. Known gaps (as of 2026-12-03)
 

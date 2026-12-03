@@ -495,7 +495,7 @@
         "Id": "Somaliland",
         "Name": "Somaliland",
         "Description": "From North Africa across the Bay of Bengal to India.",
-        "Targets": { "NORTH_AFRICA": 1, "BAY_OF_BENGAL": 1, "INDIA": 1, "MEDITERRANEAN_SEA": 0.6 },
+        "Targets": { "NORTH_AFRICA": 1, "BAY_OF_BENGAL": 1, "INDIA": 1, "MEDITERRANEAN_SEA": 0.6, "BALKANS": -1, "EASTERN_EUROPE": -1, "UKRAINE": -1, "RUSSIA": -1, "MOSCOW": -1 },
         "Cards": {
           "ResponseGermanReinforcementsCounterattack": 6,
           "EventItalianEastAfrica": 6,
@@ -556,7 +556,7 @@
         "Name": "Hold the road to India",
         "Description": "Fortify North Africa, the Middle East, the Bay of Bengal and India.",
         "Hold": true,
-        "Targets": { "NORTH_AFRICA": 1, "MIDDLE_EAST": 1, "BAY_OF_BENGAL": 1, "INDIA": 1 },
+        "Targets": { "NORTH_AFRICA": 1, "MIDDLE_EAST": 1, "BAY_OF_BENGAL": 1, "INDIA": 1, "BALKANS": -1, "EASTERN_EUROPE": -1, "UKRAINE": -1, "RUSSIA": -1, "MOSCOW": -1 },
         "Cards": {
           "ResponseGermanReinforcementsCounterattack": 6,
           "StatusImperoItaliano": 6,

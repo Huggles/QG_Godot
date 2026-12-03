@@ -9,7 +9,8 @@ using System.Threading.Tasks;
 /// Search phase 3, single-observer ISMCTS: a tree of card choices, ours at the root and every faction's after it, searched
 /// over a fresh deal of the hidden cards each pass (<see cref="PimcSearch.Deal"/>). Below each root choice a pass walks
 /// down choosing only what is legal in its deal (UCB over availability counts), adds one new choice where gradual
-/// widening allows, plays on with one random card a turn (on our own turns, the best of every card), and scores the board <see cref="Depth"/> turns on. Each
+/// widening allows, plays on with another faction's best build or battle a turn (<see cref="BuildBattleReplies"/>; on our
+/// own turns, the best of every card), and scores the board <see cref="Depth"/> turns on. Each
 /// turn's steps run with <see cref="TurnSimulator"/>; a card is played with its greedy targets, a pass pays its discard.
 ///
 /// Each faction picks for its own team: an enemy minimises our value, a teammate maximises it. Every root choice is
@@ -39,6 +40,13 @@ public static class IsmctsSearch
     /// <c>bot_own_trigger=none</c> drops it): a Response or Status we can fire ourselves is a play we control (user, 2026-12-02).
     /// </summary>
     public static double OwnTriggerShare => CliArgs.GetDouble("bot_own_trigger_share", 0.05);
+
+    /// <summary>
+    /// Past the tree, another faction plays its best Build Army, Build Navy, Land Battle or Sea Battle for its team
+    /// (<c>bot_ismcts_build_battle_replies=all|none|AXIS|ALLIES</c>, all). A random card let the Soviets leave Moscow and the
+    /// Ukraine undefended, so Italy's march there looked worth 25 VP (2026-12-03). With none of those cards, a random card.
+    /// </summary>
+    public static bool BuildBattleReplies(Faction faction) => BotSides.Includes("bot_ismcts_build_battle_replies", "all", faction);
 
     internal const int Pass = -1;
 
@@ -213,6 +221,12 @@ public static class IsmctsSearch
                         inTree = !added;
                         action = node.Action;
                     }
+                    else if (BuildBattleReplies(faction) && legal.Any(IsBuildOrBattle))
+                    {
+                        (board, over, bool finished) = BestReply(board, situation, actor, faction, legal, ownPlayed, prices, lane.Built);
+                        if (!finished) break;
+                        continue;
+                    }
                     else action = legal.Count > 1 ? legal[1 + rng.Next(legal.Count - 1)] : Pass;
                 }
 
@@ -232,6 +246,31 @@ public static class IsmctsSearch
             visited.Visits++;
             visited.Total += StaticGameData.FactionTeamForFaction(visited.Actor) == ours ? value : -value;
         }
+    }
+
+    private static bool IsBuildOrBattle(int id) => id != Pass && CardState.ForId(id).CardData.CardType
+        is CardType.BUILD_ARMY or CardType.BUILD_NAVY or CardType.LAND_BATTLE or CardType.SEA_BATTLE;
+
+    /// <summary>
+    /// Another faction past the tree (<see cref="BuildBattleReplies"/>): one copy of each build and battle card it holds, each
+    /// played on a fork to the end of the turn; the worst board for us is kept for an enemy, the best for a teammate.
+    /// </summary>
+    private static (BoardState Board, bool Over, bool Finished) BestReply(BoardState board, GameSituation situation, Faction actor, Faction faction,
+        List<int> legal, HashSet<int> ownPlayed, IReadOnlyDictionary<int, double> prices, List<StepOption> built)
+    {
+        bool enemy = StaticGameData.FactionTeamForFaction(actor) != StaticGameData.FactionTeamForFaction(faction);
+        (BoardState Board, bool Over, bool Finished) best = default;
+        double bestValue = double.NegativeInfinity;
+        IReadOnlyDictionary<int, double> priced = ProjectionValuer.WithoutPlayed(prices, ownPlayed);
+        foreach (int action in legal.Where(IsBuildOrBattle).GroupBy(id => CardState.ForId(id).CardData.CardType).Select(g => g.First()))
+        {
+            BoardState trial = board.Fork();
+            trial = Act(trial, situation.WithBoard(trial), actor, action, built);
+            bool finished = PimcSearch.FinishTurn(trial, actor, built, out bool over);
+            double value = ProjectionValuer.Value(trial, faction, Horizon(trial, over), priced) * (enemy ? -1 : 1);
+            if (value > bestValue) { bestValue = value; best = (trial, over, finished); }
+        }
+        return best;
     }
 
     /// <summary>
