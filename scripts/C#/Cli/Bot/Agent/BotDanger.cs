@@ -19,8 +19,14 @@ public static class BotDanger
     /// <summary>The spaces a faction must hold now (in danger), the empty stars it can build on now, and the enemy pieces' spaces.</summary>
     public sealed record Danger(HashSet<int> Hold, HashSet<int> Take, List<int> Enemies);
 
-    /// <summary>What a card choice answered (a space to hold, or a free star), carried to that turn's target prompts and the AI PICK line.</summary>
-    public sealed record Choice(bool Holds, List<int> Shortlist, Danger Board, string Summary);
+    /// <summary>
+    /// What a card choice answered (a space to hold, or a free star), carried to that turn's target prompts and the AI PICK line.
+    /// Not <paramref name="Exclusive"/>: the cards only part-answer a danger, so they are searched beside the best others.
+    /// </summary>
+    public sealed record Choice(bool Holds, List<int> Shortlist, Danger Board, string Summary, bool Exclusive = true);
+
+    /// <summary>How fully a play answers a danger: not at all, in part (an attacker is left), or all of it.</summary>
+    public enum Answer { None, Partial, Clears }
 
     /// <summary>
     /// The live board's dangers for <paramref name="faction"/>: its stars an enemy can attack (and that pay it), its capital
@@ -42,16 +48,36 @@ public static class BotDanger
         danger.Hold.Contains(countryId) || CountryState.ForId(countryId)?.ConnectedCountryIds.Any(danger.Hold.Contains) == true;
 
     /// <summary>
-    /// Whether <paramref name="outcome"/> answers a danger (clears an enemy by a space to hold) or takes a free star. A star
+    /// Whether <paramref name="outcome"/> answers a danger (removes an enemy by a space to hold) or takes a free star. A star
     /// counts only while still free on the live board: a card's second deploy must not chase the star its first one took.
     /// </summary>
-    private static (bool Holds, bool Takes) Serves(ChangeEvent outcome, Faction faction, Danger danger) => outcome switch
+    private static (Answer Holds, bool Takes) Serves(ChangeEvent outcome, Faction faction, Danger danger) => outcome switch
     {
-        RemoveUnitChangeEvent removal when EnemyAt(removal.UnitId, faction) is int at => (NearHold(at, danger), false),
-        DeployUnitChangeEvent deploy => (false, danger.Take.Contains(deploy.CountryId)
-                                               && VpMath.VpDeltaOfDeploy(CountryState.ForId(deploy.CountryId), faction) > 0),
-        _ => (false, false),
+        RemoveUnitChangeEvent removal when EnemyAt(removal.UnitId, faction) is int at && NearHold(at, danger) =>
+            (Clears(removal.UnitId, at, faction, danger) ? Answer.Clears : Answer.Partial, false),
+        DeployUnitChangeEvent deploy => (Answer.None, danger.Take.Contains(deploy.CountryId)
+                                                      && VpMath.VpDeltaOfDeploy(CountryState.ForId(deploy.CountryId), faction) > 0),
+        _ => (Answer.None, false),
     };
+
+    /// <summary>
+    /// Whether removing enemy piece <paramref name="unitId"/> at <paramref name="at"/> leaves no enemy piece in or next to the
+    /// spaces to hold it threatens. Two Allied Navies in the North Sea: sinking one leaves Western Europe in danger.
+    /// </summary>
+    private static bool Clears(int unitId, int at, Faction faction, Danger danger)
+    {
+        FactionTeam team = StaticGameData.FactionTeamForFaction(faction);
+        foreach (int hold in danger.Hold)
+        {
+            CountryState space = CountryState.ForId(hold);
+            if (space == null || (hold != at && !space.ConnectedCountryIds.Contains(at))) continue;
+            foreach (int id in space.ConnectedCountryIds.Prepend(hold))
+                if (CountryState.ForId(id) is { } near)
+                    foreach (var (owner, piece) in BoardState.Live.UnitsIn(near))
+                        if (piece != unitId && StaticGameData.FactionTeamForFaction(owner) != team) return false;
+        }
+        return true;
+    }
 
     /// <summary>Where enemy piece <paramref name="unitId"/> stands on the live board, or null when it is no enemy's.</summary>
     private static int? EnemyAt(int unitId, Faction faction)
@@ -67,42 +93,46 @@ public static class BotDanger
     /// targets do; a Response by whether it would cover a piece on a space to hold. A Status, an EW card and a card that
     /// fetches another (Reallocate) answer neither.
     /// </summary>
-    public static (bool Holds, bool Takes) Classify(int cardId, Faction faction, Danger danger)
+    public static (Answer Holds, bool Takes) Classify(int cardId, Faction faction, Danger danger)
     {
         CardState card = CardState.ForId(cardId);
         string type = card?.CardData?.Type ?? "";
         bool activation = card?.IsPlayed == true && card.CardLogic?.IsPlayStepActivation == true;
-        if (type is "STATUS" or "EW" && !activation) return (false, false);
-        if (type == "RESPONSE") return (danger.Hold.Count > 0 && BotThreats.GuardsPieceIn(cardId, faction, danger.Hold), false);
+        if (type is "STATUS" or "EW" && !activation) return (Answer.None, false);
+        if (type == "RESPONSE")
+            return (danger.Hold.Count > 0 && BotThreats.GuardsPieceIn(cardId, faction, danger.Hold) ? Answer.Clears : Answer.None, false);
 
-        bool hold = false, take = false;
+        Answer hold = Answer.None;
+        bool take = false;
         List<int> plays = ProjectionValuer.FirstOutcomes(cardId, faction, outcome =>
         {
             var (h, t) = Serves(outcome, faction, danger);
-            hold |= h;
+            if (h > hold) hold = h;
             take |= t;
         });
-        return plays.Count > 0 ? (false, false) : (hold, take);
+        return plays.Count > 0 ? (Answer.None, false) : (hold, take);
     }
 
     /// <summary>
     /// The danger the card choice answers first, carried for this turn (<see cref="CarriedFor"/>): the cards among
-    /// <paramref name="eligible"/> (option indexes not vetoed and valued) that answer a threat to a space to hold, else those
-    /// taking a free star. Null when there is none; the choice is then by value.
+    /// <paramref name="eligible"/> (option indexes not vetoed and valued) that clear a threat to a space to hold, else those
+    /// taking a free star. Cards that only part-answer a threat come back not Exclusive and uncarried: searched beside the
+    /// best others, value decides. Null when there is none.
     /// </summary>
     public static Choice ChooseDanger(BotDecision decision, IReadOnlyList<int> eligible)
     {
         Faction faction = decision.Faction;
         Danger danger = Read(faction);
-        Dictionary<int, (bool Holds, bool Takes)> uses = eligible.ToDictionary(i => i, i => Classify(decision.Options[i].Id, faction, danger));
+        Dictionary<int, (Answer Holds, bool Takes)> uses = eligible.ToDictionary(i => i, i => Classify(decision.Options[i].Id, faction, danger));
         string Label(IEnumerable<int> spaces) => string.Join(", ", spaces.Select(id => CountryState.ForId(id)?.Label ?? id.ToString()));
 
-        List<int> holds = eligible.Where(i => uses[i].Holds).ToList();
+        List<int> holds = eligible.Where(i => uses[i].Holds == Answer.Clears).ToList();
         if (holds.Count > 0) return Carry(faction, new Choice(true, holds, danger, $"danger at {Label(danger.Hold)}"));
         List<int> takes = eligible.Where(i => uses[i].Takes).ToList();
         if (takes.Count > 0) return Carry(faction, new Choice(false, takes, danger, $"free star {Label(danger.Take)}"));
         Clear(faction);
-        return null;
+        List<int> partial = eligible.Where(i => uses[i].Holds == Answer.Partial).ToList();
+        return partial.Count > 0 ? new Choice(true, partial, danger, $"part answer to the danger at {Label(danger.Hold)}", Exclusive: false) : null;
     }
 
     private static Choice Carry(Faction faction, Choice choice)
@@ -143,6 +173,6 @@ public static class BotDanger
     public static bool Fits(ChangeEvent outcome, Faction faction, Choice choice)
     {
         var (holds, takes) = Serves(outcome, faction, choice.Board);
-        return choice.Holds ? holds : takes;
+        return choice.Holds ? holds == Answer.Clears : takes;
     }
 }

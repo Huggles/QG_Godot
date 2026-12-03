@@ -67,7 +67,9 @@ Rules (`Rules/`), with the prompt kinds they answer:
    after a card its "beginning of your turn" is gone. Logged `PICK X: free start-of-turn ... first, the play stays`. The
    prompt then comes back for the real card. One with a negative value is dropped from the comparison.
 1. **Danger first** (`BotDanger`, `bot_danger`): if an enemy can attack a held star, the capital or the vital sea, only the
-   cards that answer it are compared; else a card that takes an empty star. Logged `PICK X: danger at ...`.
+   cards that clear it are compared (no enemy piece left in or next to the space); else a card that takes an empty star.
+   Logged `PICK X: danger at ...`. A card that only part-answers it (one of two Navies) is searched beside the best others
+   (`part answer to the danger at ...`). Planning (step 3) can still drop it.
 2. **Shortlist**: the best `bot_pimc_top` (5) cards by `value + later + threat bonus` (`BotThreats.Bonus`: capital /
    vital-sea intruder pressure on the 1-10 scale).
 3. **Own-card plans** (`Agent/OwnPlans.cs`, `bot_own_plans`, default all): every order of the hand over our next

@@ -138,15 +138,16 @@ public sealed class PreferValuableCardRule : IBotLateRule
         valued = valued.Except(free).ToList();
         if (valued.Count < 2) return;
 
-        // Danger first: a card answering it (BotDanger) is all that is compared.
+        // Danger first: a card clearing it (BotDanger) is all that is compared; one that only part-answers it is searched with the rest.
         BotDanger.Choice danger = BotDanger.Applies(faction) ? BotDanger.ChooseDanger(decision, valued) : null;
-        List<int> pool = danger?.Shortlist is { Count: > 0 } shortlist ? shortlist : valued;
+        List<int> pool = danger is { Exclusive: true, Shortlist.Count: > 0 } ? danger.Shortlist : valued;
 
         // The cards searched are the best by play, later and threat value, so a card that deals with an intruder is searched.
         double before = Math.Max(pool.Max(i => values[i].Value + later[i]) - pool.Min(i => values[i].Value + later[i]), 1) / 9;
         List<int> top = pool
             .OrderByDescending(i => values[i].Value + later[i] + BotThreats.Bonus(decision.Options[i].Id, faction) * before).ThenBy(i => i)
             .Take(PimcSearch.Top).ToList();
+        if (danger is { Exclusive: false }) top.AddRange(danger.Shortlist.Except(top));
 
         bool tree = IsmctsSearch.Applies(faction);
         List<int> ids = top.Select(i => decision.Options[i].Id).ToList();
@@ -211,7 +212,7 @@ public sealed class PreferValuableCardRule : IBotLateRule
         // Value decides; plays within the margin of the best are drawn by lot, each as likely as it is above the margin's floor.
         int pick = found.OrderByDescending(Total).ThenBy(i => i).First();
         Dictionary<int, double> chance = new();
-        string note = danger?.Summary;
+        string note = null;
         double best = Total(pick), margin = Math.Max(MarginVp, MarginShare * Math.Abs(best)), floor = best - margin;
         // Copies of one card are one play: the best-valued copy goes on the die.
         List<int> near = found.Where(i => Total(i) > floor).OrderByDescending(Total).ThenBy(i => i)
@@ -227,9 +228,12 @@ public sealed class PreferValuableCardRule : IBotLateRule
                 if (roll < chance[i]) { pick = i; break; }
                 roll -= chance[i];
             }
-            note = (note != null ? note + "; " : "") + $"die over {near.Count} plays within {margin:0.##} of the best {best:0.##}: " +
+            note = $"die over {near.Count} plays within {margin:0.##} of the best {best:0.##}: " +
                    string.Join(", ", near.Select(i => $"{decision.Options[i].Label} {100 * chance[i]:0}%"));
         }
+        // The danger is named when it decided the shortlist, or when the pick is one of the cards that part-answer it.
+        if (danger != null && (danger.Exclusive || danger.Shortlist.Contains(pick)))
+            note = danger.Summary + (note != null ? "; " + note : "");
         advice.PickNote = note;
 
         // What the search saw, for the AI PICK line (the scores below are held under the pick, not values).
