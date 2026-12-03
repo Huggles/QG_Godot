@@ -45,9 +45,8 @@ public static class VpMath
     /// </summary>
     public static int StarVp(CountryState country, Faction faction)
     {
-        if (country == null || !country.IsSupply) return 0;
-        if (!country.Units.ContainsKey(faction)) return 0;
-        return PayoutFor(country.Units.Count);
+        if (country == null || !country.Units.ContainsKey(faction)) return 0;
+        return BoardState.Live.IsSupplySpace(country, faction) ? PayoutFor(country.Units.Count) : 0;
     }
 
     /// <summary>
@@ -60,13 +59,16 @@ public static class VpMath
     /// make this wrong.
     /// </summary>
     public static int TeamStarVpAt(CountryState country, FactionTeam team)
-        => country == null ? 0 : TeamStarVpAt(country, country.Units, team);
+        => country == null ? 0 : TeamStarVpAt(country, country.Units, team, BoardState.Live);
 
-    /// <summary>As above, for a country whose occupants come from somewhere other than the live board (a fork).</summary>
-    public static int TeamStarVpAt(CountryState country, IReadOnlyDictionary<Faction, int> units, FactionTeam team)
+    /// <summary>
+    /// As above, for occupants from <paramref name="board"/> (a fork). Each occupant on the team is paid only where the space
+    /// is a Supply space for it (<see cref="BoardState.IsSupplySpace"/>): Scorched Earth denies Ukraine to the Axis.
+    /// </summary>
+    public static int TeamStarVpAt(CountryState country, IReadOnlyDictionary<Faction, int> units, FactionTeam team, BoardState board)
     {
-        if (country == null || !country.IsSupply || units == null) return 0;
-        return OccupantsOnTeam(units, team) * PayoutFor(units.Count);
+        if (country == null || units == null || units.Count == 0) return 0;
+        return PaidOnTeam(country, units, team, board) * PayoutFor(units.Count);
     }
 
     /// <summary>
@@ -80,13 +82,15 @@ public static class VpMath
     /// </summary>
     public static int VpDeltaOfDeploy(CountryState country, Faction faction, BoardState board)
     {
-        if (country == null || !country.IsSupply) return 0;
+        if (country == null) return 0;
         Dictionary<Faction, int> units = board.UnitsIn(country);
         if (units.ContainsKey(faction)) return 0;
+        bool pays = board.IsSupplySpace(country, faction);
+        if (units.Count == 0 && !pays) return 0;
 
         FactionTeam team = StaticGameData.FactionTeamForFaction(faction);
-        int before = TeamStarVpAt(country, units, team);
-        int after = (OccupantsOnTeam(units, team) + 1) * PayoutFor(units.Count + 1);
+        int before = TeamStarVpAt(country, units, team, board);
+        int after = (PaidOnTeam(country, units, team, board) + (pays ? 1 : 0)) * PayoutFor(units.Count + 1);
         return after - before;
     }
 
@@ -169,16 +173,7 @@ public static class VpMath
 
     /// <inheritdoc cref="VpDeltaOfDeploy(CountryState, Faction, BoardState)"/>
     /// <remarks>On the live board.</remarks>
-    public static int VpDeltaOfDeploy(CountryState country, Faction faction)
-    {
-        if (country == null || !country.IsSupply) return 0;
-        if (country.Units.ContainsKey(faction)) return 0;
-
-        FactionTeam team = StaticGameData.FactionTeamForFaction(faction);
-        int before = TeamStarVpAt(country, team);
-        int after = (OccupantsOnTeam(country, team) + 1) * PayoutFor(country.Units.Count + 1);
-        return after - before;
-    }
+    public static int VpDeltaOfDeploy(CountryState country, Faction faction) => VpDeltaOfDeploy(country, faction, BoardState.Live);
 
     /// <summary>
     /// The change to <paramref name="faction"/>'s TEAM per-turn VP if its unit left
@@ -190,17 +185,15 @@ public static class VpMath
     /// </summary>
     public static int VpDeltaOfRemoval(CountryState country, Faction faction)
     {
-        if (country == null || !country.IsSupply) return 0;
-        if (!country.Units.ContainsKey(faction)) return 0;
+        if (country == null || !country.Units.ContainsKey(faction)) return 0;
 
+        BoardState board = BoardState.Live;
         FactionTeam team = StaticGameData.FactionTeamForFaction(faction);
-        int before = TeamStarVpAt(country, team);
+        int before = TeamStarVpAt(country, country.Units, team, board);
 
         int occupantsAfter = country.Units.Count - 1;
-        int teamOccupantsAfter = OccupantsOnTeam(country, team) - 1;
-        int after = teamOccupantsAfter <= 0 || occupantsAfter <= 0
-            ? 0
-            : teamOccupantsAfter * PayoutFor(occupantsAfter);
+        int paidAfter = PaidOnTeam(country, country.Units, team, board) - (board.IsSupplySpace(country, faction) ? 1 : 0);
+        int after = paidAfter <= 0 || occupantsAfter <= 0 ? 0 : paidAfter * PayoutFor(occupantsAfter);
 
         return after - before;
     }
@@ -224,8 +217,8 @@ public static class VpMath
 
     /// <summary>
     /// The board half of the rate on <paramref name="board"/>. Only units in supply count: every
-    /// faction's supply step removes the rest before its victory step scores, so a unit standing on a
-    /// star it cannot hold (Ukraine under Scorched Earth) earns nothing and does not dilute the payout.
+    /// faction's supply step removes the rest before its victory step scores. A supplied unit on a space
+    /// that is no Supply space for it (Ukraine under Scorched Earth, fed from Eastern Europe) earns nothing.
     /// </summary>
     public static int SupplyStarVpRate(FactionTeam team, BoardState board)
     {
@@ -237,13 +230,13 @@ public static class VpMath
         for (int i = 0; i < countries.Count; i++)
         {
             CountryState country = countries[i];
-            if (country == null || !country.IsSupply) continue;
+            if (country == null || !MayPay(country, board)) continue;
 
             supplied.Clear();
             foreach (KeyValuePair<Faction, int> occupant in board.UnitsIn(country))
                 if (UnitState.ForId(occupant.Value) is { } unit && board.InSupply(unit))
                     supplied[occupant.Key] = occupant.Value;
-            total += TeamStarVpAt(country, supplied, team);
+            total += TeamStarVpAt(country, supplied, team, board);
         }
         return total;
     }
@@ -278,13 +271,13 @@ public static class VpMath
         Dictionary<Faction, int> supplied = new();
         foreach (CountryState country in countries)
         {
-            if (country == null || !country.IsSupply) continue;
+            if (country == null || !MayPay(country, board)) continue;
 
             supplied.Clear();
             foreach (KeyValuePair<Faction, int> occupant in board.UnitsIn(country))
                 if (UnitState.ForId(occupant.Value) is { } unit && board.InSupply(unit))
                     supplied[occupant.Key] = occupant.Value;
-            int vp = TeamStarVpAt(country, supplied, team);
+            int vp = TeamStarVpAt(country, supplied, team, board);
             if (vp == 0) continue;
 
             total += vp * (horizon - Math.Min(threatRounds * ThreatShare(board, country, team, enemies), horizon));
@@ -366,14 +359,16 @@ public static class VpMath
     /// </summary>
     private static int PayoutFor(int occupantCount) => Math.Max(3 - occupantCount, 1);
 
-    /// <summary>How many of <paramref name="country"/>'s occupying factions belong to <paramref name="team"/>.</summary>
-    private static int OccupantsOnTeam(CountryState country, FactionTeam team) => OccupantsOnTeam(country.Units, team);
-
-    private static int OccupantsOnTeam(IReadOnlyDictionary<Faction, int> units, FactionTeam team)
+    /// <summary>How many of the occupants on <paramref name="team"/> <paramref name="country"/> is a Supply space for, so pays.</summary>
+    private static int PaidOnTeam(CountryState country, IReadOnlyDictionary<Faction, int> units, FactionTeam team, BoardState board)
     {
         int count = 0;
         foreach (Faction occupant in units.Keys)
-            if (StaticGameData.FactionTeamForFaction(occupant) == team) count++;
+            if (StaticGameData.FactionTeamForFaction(occupant) == team && board.IsSupplySpace(country, occupant)) count++;
         return count;
     }
+
+    /// <summary>Whether <paramref name="country"/> could pay anyone: a printed star, or any space while a card adds Supply spaces.</summary>
+    private static bool MayPay(CountryState country, BoardState board) =>
+        country.IsSupply || board.Modifiers<ISupplySpaceModifier>().Any();
 }

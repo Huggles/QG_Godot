@@ -281,7 +281,7 @@ public static class ProjectionValuer
         HashSet<int> closest = new();
         foreach (CountryState star in map)
         {
-            if (star == null || !star.IsSupply || ours.Contains(star.Id)) continue;
+            if (star == null || !board.IsSupplySpace(star, faction) || ours.Contains(star.Id)) continue;
             int best = MapDistance.Far;
             foreach (int id in ours) best = Math.Min(best, MapDistance.Between(id, star.Id));
             if (best >= MapDistance.Far) continue;
@@ -291,7 +291,7 @@ public static class ProjectionValuer
         int count = 0;
         foreach (int unitId in units)
         {
-            if (board.CountryStateOf(UnitState.ForId(unitId)) is not { } at || !(at.IsSupply || closest.Contains(at.Id))) continue;
+            if (board.CountryStateOf(UnitState.ForId(unitId)) is not { } at || !(board.IsSupplySpace(at, faction) || closest.Contains(at.Id))) continue;
             if (FirstOfTeam(board.UnitsIn(at), team) == faction) count++;
         }
         return count;

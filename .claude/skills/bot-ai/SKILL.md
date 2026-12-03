@@ -97,7 +97,7 @@ Everything is in **victory points, relative to the live board, for our team minu
 | Term | Meaning | Switch / weight |
 |---|---|---|
 | score | VP gained on the fork now (minus projected charges) | always |
-| supply-star income | VP/turn from stars × `Horizon` (rounds left). The VP formula mirrors `StepRules.AddVictoryPoints` in `VpMath` (a solo star pays 2; sharing a star with a teammate is team-neutral) | always |
+| supply-star income | VP/turn from stars × `Horizon` (rounds left). The VP formula mirrors `StepRules.AddVictoryPoints` in `VpMath` (a solo star pays 2; sharing a star with a teammate is team-neutral; a star pays only a faction it is a Supply space for, `BoardState.IsSupplySpace`, so Ukraine pays the Axis nothing under Scorched Earth) | always |
 | threat | with `bot_threat`, a star an enemy can attack loses `bot_threat_rounds` (0.5) rounds of income (×0.5 if our team can hit every attacker first) | Hard |
 | status VP | Status-card VP/turn × min(horizon, `bot_status_turns` 5) | `bot_value_status` all |
 | material | each piece worth its space (`SpaceMaps`, §5) × `bot_material_vp` (1) | Hard |
