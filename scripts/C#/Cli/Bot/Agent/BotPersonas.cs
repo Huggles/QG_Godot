@@ -192,8 +192,42 @@ public static class BotPersonas
     {
         if (!Applies(faction) || !BotPlays(faction) || !BotSides.Includes("bot_persona_cards", "all", faction)) return Array.Empty<string>();
         if (For(faction) is not { } state) return Array.Empty<string>();
-        // The faction's own (Forced Conscription for every German persona), then the persona's.
-        return (state.Faction.StartCards ?? new()).Concat(state.Persona.StartCards ?? new()).ToList();
+        // The faction's own (a Build Navy for every UK persona), then the persona's; a chance group deals one of its cards.
+        List<JsonElement> entries = (state.Faction.StartCards ?? new()).Concat(state.Persona.StartCards ?? new()).ToList();
+        List<string> cards = new();
+        for (int i = 0; i < entries.Count; i++)
+            if (Resolve(entries[i], faction, i) is { } card) cards.Add(card);
+        return cards;
+    }
+
+    /// <summary>
+    /// A start card entry's card: the name itself, or one of a chance group's, each as likely. Rolled from the game seed with
+    /// its own stream (as the persona is), so the game's draws are untouched and a seed deals the same cards again.
+    /// </summary>
+    private static string Resolve(JsonElement entry, Faction faction, int index)
+    {
+        if (entry.ValueKind == JsonValueKind.String) return entry.GetString();
+        if (entry.ValueKind != JsonValueKind.Array) return null;
+        List<string> group = entry.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.String).Select(e => e.GetString()).ToList();
+        if (group.Count == 0) return null;
+        return group[new Random(Mix(GameRandom.Seed, (int)faction, index)).Next(group.Count)];
+    }
+
+    /// <summary>
+    /// A well-spread seed from <paramref name="parts"/> (SplitMix64 steps). System.Random seeded with near values draws near
+    /// values first: seeded off the persona roll's seed, the chance group followed the persona every time.
+    /// </summary>
+    private static int Mix(params int[] parts)
+    {
+        ulong z = 0x9E3779B97F4A7C15;
+        foreach (int part in parts)
+        {
+            z = unchecked((z ^ (uint)part) + 0x9E3779B97F4A7C15);
+            z = unchecked((z ^ (z >> 30)) * 0xBF58476D1CE4E5B9);
+            z = unchecked((z ^ (z >> 27)) * 0x94D049BB133111EB);
+            z ^= z >> 31;
+        }
+        return (int)(z & 0x7FFFFFFF);
     }
 
     private static object _startFor;
@@ -358,8 +392,8 @@ public sealed class FactionPersonas
     public Dictionary<string, double> Spaces { get; set; }
     public List<AgendaData> Agendas { get; set; }
     public List<PersonaData> Personas { get; set; }
-    /// <summary>Cards (card UniqueName) every persona of this faction is dealt in its opening hand, before its own StartCards.</summary>
-    public List<string> StartCards { get; set; }
+    /// <summary>Cards every persona of this faction is dealt in its opening hand, before its own; entries as in <see cref="PersonaData.StartCards"/>.</summary>
+    public List<JsonElement> StartCards { get; set; }
 }
 
 /// <summary>One persona of a faction: the agenda it starts on, and when it moves to another.</summary>
@@ -372,8 +406,11 @@ public sealed class PersonaData
     public string Start { get; set; }
     /// <summary>Rules tried in order at each own card play, once the agenda has had its minimum turns; the first that holds switches.</summary>
     public List<AgendaSwitch> Switch { get; set; }
-    /// <summary>Cards (card UniqueName) an AI seat playing this persona is dealt in its opening hand, first listed first.</summary>
-    public List<string> StartCards { get; set; }
+    /// <summary>
+    /// Cards an AI seat playing this persona is dealt in its opening hand, first listed first. Each entry is a card UniqueName,
+    /// or a chance group, a list of them of which one is dealt, each as likely: <c>[ "EventForcedConscription", "BuildArmy" ]</c>.
+    /// </summary>
+    public List<JsonElement> StartCards { get; set; }
 }
 
 /// <summary>One agenda: where the faction heads, and which cards it keeps.</summary>

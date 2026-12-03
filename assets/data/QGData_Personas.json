@@ -1,7 +1,7 @@
 {
   "GERMANY": {
     "Spaces": { "CASPIAN_SEA": -1, "BLACK_SEA": -1 },
-    "StartCards": [ "EventForcedConscription" ],
+    "StartCards": [ [ "EventForcedConscription", "BuildArmy" ] ],
     "Agendas": [
       {
         "Id": "DriveEast",
