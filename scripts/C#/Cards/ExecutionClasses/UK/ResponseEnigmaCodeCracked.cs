@@ -44,22 +44,17 @@ public partial class ResponseEnigmaCodeCracked : ResponseCardLogic
     public override List<CardStep> OnActivate()
     {
         return new List<CardStep> {
-            new ResultStep(this, async () => {
-                // ActivationTrigger, not CurrentReactionTrigger: DoCard pins the event this activation
-                // was offered against — here the step event being blocked — and it survives any Apply()
-                // landing between the card being chosen and this step running. CurrentReactionTrigger is
-                // not even set inside a block window.
-                ChangeEvent blockedEvent = ActivationTrigger;
+            // The block trigger: live, DoCard pins it as ActivationTrigger (CurrentReactionTrigger is not set in
+            // a block window); on a fork, the projected situation carries it.
+            new ResultStep(this, Choose.Fixed(c => {
+                ChangeEvent blockedEvent = BlockContextIn(c.Situation);
                 if (blockedEvent == null || blockedEvent.SourceCardId < 0)
                 {
-                    DebugUtilities.PrintPeerError("Enigma Code Cracked: no source card on the blocked event");
-                    return CardStepResult.Nothing;
+                    if (c.Board.IsLive) DebugUtilities.PrintPeerError("Enigma Code Cracked: no source card on the blocked event");
+                    return null;
                 }
-
-                DiscardHandCardsChangeEvent discardEvent = 
-                    new DiscardHandCardsChangeEvent(Faction, Faction.GERMANY, new List<int> { blockedEvent.SourceCardId });
-                return discardEvent;
-            })
+                return new DiscardHandCardsChangeEvent(Faction, Faction.GERMANY, new List<int> { blockedEvent.SourceCardId });
+            }, known: c => BlockContextIn(c.Situation)?.SourceCardId >= 0))
             .WithGuidance("Discard Germany's Status card")
         };
     }

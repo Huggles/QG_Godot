@@ -384,23 +384,11 @@ msgstr "Select a scenario to see its description."
 msgid "SKIRMISH_HDR_OPTIONS"
 msgstr "OPTIONS"
 
-msgid "SKIRMISH_OPPONENTS_LABEL"
-msgstr "Opponents"
-
-msgid "SKIRMISH_AI_TOOLTIP"
-msgstr "Normal: the original AI. Hard: values its pieces, the income within reach, its cards and its deck — a stronger, slightly slower opponent."
-
 msgid "SKIRMISH_HDR_YOUR_FACTIONS"
 msgstr "YOUR FACTIONS"
 
 msgid "SKIRMISH_SEATS_HINT"
-msgstr "Click a faction to hand it to the AI, or take it back."
-
-msgid "SKIRMISH_AI_NORMAL"
-msgstr "Normal AI"
-
-msgid "SKIRMISH_AI_HARD"
-msgstr "Hard AI"
+msgstr "Click a faction to hand it to the AI; click again to pick its persona, or to take it back."
 
 msgid "SKIRMISH_BTN_START"
 msgstr "Start Game"
@@ -431,6 +419,12 @@ msgstr "none"
 
 msgid "SKIRMISH_SEAT_YOU"
 msgstr "YOU"
+
+msgid "SKIRMISH_PERSONA_RANDOM"
+msgstr "Random persona"
+
+msgid "SKIRMISH_PERSONA_RANDOM_TOOLTIP"
+msgstr "Plays one of {0}'s personas, picked at random"
 
 msgid "SKIRMISH_NO_SCENARIO"
 msgstr "No scenario selected."
@@ -827,8 +821,14 @@ msgstr "Back"
 msgid "VICTORY_BTN_MAIN_MENU"
 msgstr "Main Menu"
 
+msgid "VICTORY_BTN_SHOW_MAP"
+msgstr "Show Map"
+
+msgid "VICTORY_BTN_BACK_TO_RESULTS"
+msgstr "Back to Results"
+
 msgid "VICTORY_NO_RESULT"
-msgstr "[center][font_size=42][b]No Result[/b][/font_size][/center]"
+msgstr "No Result"
 
 msgid "VICTORY_BANNER_AXIS"
 msgstr "AXIS VICTORY"
@@ -844,21 +844,6 @@ msgstr "Game ended: {0} (Round {1})"
 
 msgid "VICTORY_RATING"
 msgstr "Rating {0}"
-
-msgid "VICTORY_TEAM_AXIS"
-msgstr "Axis"
-
-msgid "VICTORY_TEAM_ALLIES"
-msgstr "Allies"
-
-msgid "VICTORY_POINTS"
-msgstr "{0} pts"
-
-msgid "VICTORY_ROUND_POINTS"
-msgstr "R{0}: {1}"
-
-msgid "VICTORY_NO_POINTS"
-msgstr "no points scored"
 
 # ---- Disclaimer ----
 

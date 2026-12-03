@@ -28,33 +28,21 @@ public partial class EventFlexibleResources : EventCardLogic
     /// </summary>
     public override TargetSet Targets() => TargetSet.Cards(PlayableDiscardedCardIds(BoardState.Live));
 
-    /// <summary>The discard-pile card chosen by the first step, played by the second.</summary>
-    private int _selectedCardId = -1;
-
     public override List<CardStep> OnActivate()
     {
         return new List<CardStep>
         {
-            new RequirementStep(this, async () => {
-                // A single-card pick under this card's own wording. CardsRequestHandler (used before)
-                // is the discard prompt: it titled the modal "Select card(s) to discard" and allowed
-                // any number of cards, of which only the first was ever played.
-                var resp = await new InputRequest.SelectCardRequestHandler(Faction, PlayableDiscardedCardIds(BoardState.Live),
-                    "Choose a card from your discard pile to play").BroadCast();
-
-                // Mandatory (the card text has no "may"), so the modal has no Cancel and the CLI/bots
-                // get PassMode.NotAllowed. Kept as a defensive guard: an empty answer must never reach
-                // the [0] index below.
-                if (resp.ResponseCardIds.Count == 0) throw new StepSkippedException();
-
-                _selectedCardId = resp.ResponseCardIds[0];
-                return new RecycleCardChangeEvent(Faction, Faction, _selectedCardId, RecycleDestination.Hand);
-            })
+            // A single-card pick under this card's own wording, mandatory (the text has no "may"): an empty
+            // answer skips the step. Recycled to hand, then played from there, so the play is a real one.
+            new RequirementStep(this, Choose.CardFrom(c => PlayableDiscardedCardIds(c.Board),
+                (cardId, _) => new RecycleCardChangeEvent(Faction, Faction, cardId, RecycleDestination.Hand),
+                "Choose a card from your discard pile to play"))
             .WithCondition(() => Condition.Build(new Condition.CustomCondition(s =>
                 PlayableDiscardedCardIds(s.Board).Count > 0), this))
             .WithGuidance("Play a card of its choice from its discard pile"),
 
-            new PlayCardStep(this, () => Task.FromResult(CardStepResult.PlayCard(_selectedCardId)))
+            // Plays exactly the card the recycle step moved to hand, read off that step's outcome.
+            new PlayCardStep(this, PlayChoice.Fixed(c => ((RecycleCardChangeEvent)c.Previous.Value.Event).CardId))
             .RequiringPreviousStep()
         };
     }

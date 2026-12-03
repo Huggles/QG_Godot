@@ -38,7 +38,7 @@ public partial class GameMenuTrigger : Node
         // the badge goes even when a prompt owns the key and the menu stays shut.
         TurnBadge.DismissNow();
 
-        if (GameMenuModal.IsOpen) return;
+        if (GameMenuModal.IsOpen || VictoryScreen.IsOpen) return;
 
         // A pending input request owns Escape — see ModalStack.EscapeTarget. Opening this menu over
         // one would also hide the fact that the player still has to answer it.

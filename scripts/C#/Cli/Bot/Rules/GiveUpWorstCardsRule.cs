@@ -41,7 +41,9 @@ public sealed class GiveUpWorstCardsRule : IBotRule
         for (int i = 0; i < decision.Options.Count; i++)
         {
             double keep = keeps[i];
-            if (optional && keep >= draw) sink.Veto(i, $"worth {keep:0.##}, an average draw {draw:0.##}");
+            // A persona's start card (BotPersonas.StartCards) is kept through the opening discard.
+            if (!reorder && BotPersonas.IsStartCard(decision.Faction, decision.Options[i].Id)) sink.Veto(i, "a persona start card");
+            else if (optional && keep >= draw) sink.Veto(i, $"worth {keep:0.##}, an average draw {draw:0.##}");
             else sink.Score(i, reorder ? keep : -keep);
         }
     }

@@ -123,6 +123,9 @@ public static class AiSeatRuntime
             }
 
             ApplyDifficulty(aiFactions);
+            // Only a bot's faction follows its persona's agenda; a person's keeps its persona for a takeover.
+            BotPersonas.SetBotPlays(StaticGameData.PlayableFactions.Except(aiFactions), false);
+            BotPersonas.SetBotPlays(aiFactions, true);
             Current = installation;
             InputServices.Override(new AiSeatInputProvider());
 
@@ -157,6 +160,7 @@ public static class AiSeatRuntime
 
         seat.Bot ??= BuildBot(seat);
         ApplyDifficulty(FactionsOf(seat));
+        BotPersonas.SetBotPlays(FactionsOf(seat), true);
         if (!Current.Seats.Contains(seat)) Current.Seats.Add(seat);
         DebugUtilities.PrintAi($"AI seat took over {seat.PlayerName}");
     }
@@ -166,6 +170,7 @@ public static class AiSeatRuntime
     {
         if (seat == null || Current == null) return;
         foreach (Faction faction in FactionsOf(seat)) BotSides.Unforce(faction);
+        BotPersonas.SetBotPlays(FactionsOf(seat), false);
         seat.Bot = null;
         Current.Seats.Remove(seat);
         if (Current.Seats.Count == 0) Reset();

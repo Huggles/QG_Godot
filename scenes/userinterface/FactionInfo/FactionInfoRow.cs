@@ -346,10 +346,24 @@ public partial class FactionInfoRow : Control
 	private void OnNextStepStarted(int turnStep) => SetModulation();
 
 	/// <summary>A click anywhere on the pennant toggles whether its tail stays slid out.</summary>
-	private void OnFactionInfoButtonPressed() => _pinned = !_pinned;
+	private void OnFactionInfoButtonPressed()
+	{
+		if (!_flagOnly) _pinned = !_pinned;
+	}
 
 	/// <summary>Slides the tail open or closed, as the Open Faction Banners setting does to every pennant.</summary>
-	public void SetOpen(bool open) => _pinned = open;
+	public void SetOpen(bool open) => _pinned = open && !_flagOnly;
+
+	private bool _flagOnly;
+
+	/// <summary>The victory screen's map view: just the flag and its card fans, the tail tucked for good and the deck count gone.</summary>
+	public void ShowFlagOnly()
+	{
+		_flagOnly = true;
+		_pinned = false;
+		HeadArea.Visible = false;
+		FactionInfoButton.TooltipText = GameTerms.FactionName(Faction);
+	}
 
 	// ── Pile popups ──────────────────────────────────────────────────────────
 

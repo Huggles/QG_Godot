@@ -3,164 +3,176 @@ using System.Collections.Generic;
 using System.Linq;
 
 /// <summary>
-/// End-of-game screen. Reads the winner + per-faction / per-round scores from the static
-/// PendingResult (captured before the game scene was torn down) and declares the winning team.
+/// End-of-game overlay, laid over the finished game rather than replacing it: the board fades out behind
+/// the result and the score overview, and Show Map fades the result away again to leave the board with
+/// only the faction flags and their card fans.
 /// </summary>
-public partial class VictoryScreen : Control
+public partial class VictoryScreen : MenuModal
 {
-    /// <summary>Set by MultiplayerSession.BeginEndGame on every peer before switching scenes.</summary>
+    /// <summary>Set by MultiplayerSession.BeginEndGame on every peer before the screen opens.</summary>
     public static GameResult PendingResult { get; set; }
 
-    private static readonly Color AxisColor   = new Color("#d98a8a");
-    private static readonly Color AlliesColor = new Color("#8aa9d9");
-    private static readonly Color NeutralColor = new Color("#dddddd");
+    /// <summary>True while the screen is up; the game's Escape menu stays shut meanwhile.</summary>
+    public static bool IsOpen { get; private set; }
 
-    // Scene wiring: a GetNode failure here means a broken .tscn, which is a real bug worth
-    // surfacing rather than a silent console line.
-    public override void _Ready() => Guard.Try(ReadyInternal, "VictoryScreen._Ready");
+    private static readonly PackedScene Scene = GD.Load<PackedScene>("res://scenes/menu/VictoryScreen.tscn");
+
+    private static readonly Color AxisColor   = new("#d98a8a");
+    private static readonly Color AlliesColor = new("#8aa9d9");
+    private static readonly Color GainColor   = new("#9fd98a");
+
+    private const float GameFadeTime = 1.4f;
+    private const float PanelFadeTime = 0.8f;
+    private const float SwitchFadeTime = 0.45f;
+
+    private Control Root => GetNode<Control>("Root");
+    private Control Dim => GetNode<Control>("Root/Dim");
+    private Control Centre => GetNode<Control>("Root/Centre");
+    private Control MapBar => GetNode<Control>("%MapBar");
+
+    private Tween _tween;
+    private bool _mapShown;
+
+    /// <summary>Lays the screen over <paramref name="parent"/>, normally the game scene; a second call is ignored.</summary>
+    public static void Open(Node parent)
+    {
+        if (IsOpen || parent == null) return;
+        parent.AddChild(Scene.Instantiate<VictoryScreen>());
+    }
+
+    public override void _Ready()
+    {
+        base._Ready();
+        IsOpen = true;
+        Guard.Try(ReadyInternal, "VictoryScreen._Ready");
+    }
+
+    public override void _ExitTree() => IsOpen = false;
 
     private void ReadyInternal()
     {
-        var mainMenu = GetNode<MenuPanelButton>("%MainMenuButton");
-        mainMenu.ButtonText = "VICTORY_BTN_MAIN_MENU";
-        mainMenu.Pressed += OnMainMenuPressed;
+        GetNode<MenuPanelButton>("%MainMenuButton").Pressed += OnMainMenuPressed;
+        GetNode<MenuPanelButton>("%ShowMapButton").Pressed += ShowMap;
+        GetNode<MenuPanelButton>("%BackButton").Pressed += ShowResults;
 
-        var title   = GetNode<RichTextLabel>("%TitleLabel");
-        var results = GetNode<HBoxContainer>("%ResultsContainer");
-        var panel   = GetNode<Control>("PanelCenter/CenterContainer/ScorePanel");
+        BuildHeading(PendingResult);
+        GetNode<ScoreOverview>("%ScoreOverview").Select(InitialFaction(PendingResult));
+        AudioManager.PlayMusic(AudioManager.MenuMusicTrack);
+        FadeIn();
+    }
 
-        FadeInPanel(panel);
+    /// <summary>The game and its HUD fade out under the dim first, then the result fades in over them.</summary>
+    private void FadeIn()
+    {
+        MapBar.Visible = false;
+        Dim.Modulate = Colors.Transparent;
+        Centre.Modulate = Colors.Transparent;
 
-        if (PendingResult == null)
+        List<CanvasItem> hud = HudItems().ToList();
+        _tween = CreateTween();
+        _tween.TweenProperty(Dim, "modulate:a", 1f, GameFadeTime).SetTrans(Tween.TransitionType.Sine);
+        foreach (CanvasItem item in hud)
+            _tween.Parallel().TweenProperty(item, "modulate:a", 0f, GameFadeTime);
+        _tween.TweenCallback(Callable.From(() => StripHud(hud)));
+        _tween.TweenProperty(Centre, "modulate:a", 1f, PanelFadeTime).SetTrans(Tween.TransitionType.Sine);
+    }
+
+    /// <summary>The local HUD's parts, minus the pile popup: it shows itself on hover and must still work on the map.</summary>
+    private static IEnumerable<CanvasItem> HudItems()
+    {
+        Node hud = PlayerScene.Current?.GetNodeOrNull("Interface");
+        if (hud == null) return Enumerable.Empty<CanvasItem>();
+        return hud.GetChildren().OfType<CanvasItem>().Where(item => item is not PileDetailPopup);
+    }
+
+    /// <summary>Hides the faded HUD for good, except the flag pole, kept transparent for the map view.</summary>
+    private static void StripHud(List<CanvasItem> hud)
+    {
+        foreach (CanvasItem item in hud.Where(GodotObject.IsInstanceValid))
+            if (item is not FactionsContainer) item.Visible = false;
+        if (IsInstanceValid(FactionsContainer.Current)) FactionsContainer.Current.ShowFlagsOnly();
+    }
+
+    private void ShowMap()
+    {
+        if (_mapShown) return;
+        _mapShown = true;
+        Switch(fadeOut: Root, fadeIn: MapBar);
+    }
+
+    private void ShowResults()
+    {
+        if (!_mapShown) return;
+        _mapShown = false;
+        Switch(fadeOut: MapBar, fadeIn: Root);
+    }
+
+    /// <summary>Cross-fades between the result and the map view; the flags fade with the map bar.</summary>
+    private void Switch(Control fadeOut, Control fadeIn)
+    {
+        _tween?.Kill();
+        // A switch mid-way through the opening fade lands where that fade would have.
+        Dim.Modulate = Colors.White;
+        Centre.Modulate = Colors.White;
+        StripHud(HudItems().ToList());
+
+        fadeIn.Visible = true;
+        fadeIn.Modulate = fadeIn.Modulate with { A = 0f };
+        _tween = CreateTween().SetParallel();
+        _tween.TweenProperty(fadeOut, "modulate:a", 0f, SwitchFadeTime);
+        _tween.TweenProperty(fadeIn, "modulate:a", 1f, SwitchFadeTime);
+        if (IsInstanceValid(FactionsContainer.Current))
+            _tween.TweenProperty(FactionsContainer.Current, "modulate:a", _mapShown ? 1f : 0f, SwitchFadeTime);
+        _tween.Chain().TweenCallback(Callable.From(() => fadeOut.Visible = false));
+    }
+
+    /// <summary>Escape on the map goes back to the result; on the result it does nothing.</summary>
+    protected override void Cancel() => ShowResults();
+
+    private void BuildHeading(GameResult r)
+    {
+        Label title = GetNode<Label>("%Title");
+        Label kicker = GetNode<Label>("%Kicker");
+        Label scoreLine = GetNode<Label>("%ScoreLine");
+        RichTextLabel ratingLine = GetNode<RichTextLabel>("%RatingLine");
+
+        if (r == null)
         {
             title.Text = Tr("VICTORY_NO_RESULT");
+            kicker.Visible = scoreLine.Visible = ratingLine.Visible = false;
             return;
         }
 
-        BuildTitle(title, PendingResult);
-        BuildColumn(results, PendingResult, FactionTeam.AXIS, AxisColor);
-        BuildColumn(results, PendingResult, FactionTeam.ALLIES, AlliesColor);
+        title.Text = Tr(r.WinningTeam == FactionTeam.AXIS ? "VICTORY_BANNER_AXIS" : "VICTORY_BANNER_ALLIES");
+        title.AddThemeColorOverride("font_color", r.WinningTeam == FactionTeam.AXIS ? AxisColor : AlliesColor);
+        kicker.Text = string.Format(Tr("VICTORY_ENDED"), r.EndReason, r.FinalRound);
+        scoreLine.Text = string.Format(Tr("VICTORY_SCORE_LINE"), r.AxisTotal, r.AlliesTotal);
+
+        RatingChange change = r.LocalRatingChange;
+        ratingLine.Visible = change != null;
+        if (change == null) return;
+        Color color = change.Delta >= 0 ? GainColor : AxisColor;
+        string reasons = change.Reasons.Count > 0 ? $"[color=#b0a894]  ({string.Join(", ", change.Reasons)})[/color]" : string.Empty;
+        ratingLine.Text = $"[center][color={color.ToHtml(false)}]{string.Format(Tr("VICTORY_RATING"), change.Delta.ToString("+0;-0"))}[/color]{reasons}[/center]";
     }
 
-    /// <summary>Fades the score modal in from transparent over one second.</summary>
-    private void FadeInPanel(Control panel)
+    /// <summary>The local player's first faction, or the winning team's top scorer when nobody here played.</summary>
+    private static Faction InitialFaction(GameResult r)
     {
-        panel.Modulate = new Color(1, 1, 1, 0);
-        Tween tween = CreateTween();
-        tween.TweenProperty(panel, "modulate:a", 1.0, 1.0);
-    }
-
-    private static void BuildTitle(RichTextLabel title, GameResult r)
-    {
-        Color winColor = r.WinningTeam == FactionTeam.AXIS ? AxisColor : AlliesColor;
-        string winText = TranslationServer.Translate(r.WinningTeam == FactionTeam.AXIS ? "VICTORY_BANNER_AXIS" : "VICTORY_BANNER_ALLIES");
-        string banner  = $"[color={winColor.ToHtml(false)}]{winText}[/color]";
-
-        title.Text =
-            $"[center][font_size=64][b]{banner}[/b][/font_size]\n" +
-            $"[font_size=24][color={NeutralColor.ToHtml(false)}]" +
-            string.Format(TranslationServer.Translate("VICTORY_SCORE_LINE"), r.AxisTotal, r.AlliesTotal) + "\n" +
-            string.Format(TranslationServer.Translate("VICTORY_ENDED"), r.EndReason, r.FinalRound) + "[/color][/font_size]" +
-            RatingLine(r.LocalRatingChange) + "[/center]";
-    }
-
-    private static string RatingLine(RatingChange change)
-    {
-        if (change == null) return string.Empty;
-        Color color = change.Delta >= 0 ? new Color("#9fd98a") : AxisColor;
-        return $"\n[font_size=24][color={color.ToHtml(false)}]{string.Format(TranslationServer.Translate("VICTORY_RATING"), change.Delta.ToString("+0;-0"))}[/color]" +
-               $"[color={NeutralColor.ToHtml(false)}]  ({string.Join(", ", change.Reasons)})[/color][/font_size]";
-    }
-
-    private static void BuildColumn(HBoxContainer parent, GameResult r, FactionTeam team, Color teamColor)
-    {
-        int teamTotal = team == FactionTeam.AXIS ? r.AxisTotal : r.AlliesTotal;
-        string teamName = TranslationServer.Translate(team == FactionTeam.AXIS ? "VICTORY_TEAM_AXIS" : "VICTORY_TEAM_ALLIES");
-
-        var column = new VBoxContainer();
-        column.CustomMinimumSize = new Vector2(520, 0);
-        column.AddThemeConstantOverride("separation", 12);
-        parent.AddChild(column);
-
-        var header = NewLabel();
-        header.Text = $"[b][font_size=34][color={teamColor.ToHtml(false)}]{teamName}[/color][/font_size][/b]" +
-                      $"  [font_size=28][color={NeutralColor.ToHtml(false)}]{string.Format(TranslationServer.Translate("VICTORY_POINTS"), teamTotal)}[/color][/font_size]";
-        column.AddChild(header);
-
-        foreach (FactionResult faction in r.Factions.Where(f => f.Team == team).OrderByDescending(f => f.Total))
-        {
-            column.AddChild(BuildFactionRow(faction, teamColor));
-        }
-    }
-
-    /// <summary>A faction row: flag icon (if available) beside its name, total and per-round breakdown.</summary>
-    private static Control BuildFactionRow(FactionResult faction, Color teamColor)
-    {
-        var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 16);
-
-        Texture2D flag = faction.FactionData?.FlagTexture;
-        if (flag != null)
-        {
-            var flagRect = new TextureRect
-            {
-                Texture = flag,
-                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-                CustomMinimumSize = new Vector2(72, 48),
-                SizeFlagsVertical = SizeFlags.ShrinkCenter
-            };
-            row.AddChild(flagRect);
-        }
-
-        var label = NewLabel();
-        label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        label.Text = FactionRowText(faction, teamColor);
-        row.AddChild(label);
-
-        return row;
-    }
-
-    private static string FactionRowText(FactionResult faction, Color teamColor)
-    {
-        Color nameColor = faction.FactionData != null ? faction.FactionData.FactionColor : teamColor;
-        string name = faction.FactionData?.Label ?? PrettyName(faction.Faction);
-
-        string breakdown = faction.PerRound.Count > 0
-            ? string.Join("   ", faction.PerRound.Select(pr => string.Format(TranslationServer.Translate("VICTORY_ROUND_POINTS"), pr.Round, pr.Points)))
-            : TranslationServer.Translate("VICTORY_NO_POINTS");
-
-        return
-            $"[font_size=24][b][color={nameColor.ToHtml(false)}]{name}[/color][/b]  " +
-            $"[color={NeutralColor.ToHtml(false)}]{string.Format(TranslationServer.Translate("VICTORY_POINTS"), faction.Total)}[/color][/font_size]\n" +
-            $"[font_size=16][color=#999999]{breakdown}[/color][/font_size]";
-    }
-
-    private static RichTextLabel NewLabel()
-    {
-        var label = new RichTextLabel
-        {
-            BbcodeEnabled = true,
-            FitContent = true,
-            ScrollActive = false,
-            AutowrapMode = TextServer.AutowrapMode.WordSmart
-        };
-        label.CustomMinimumSize = new Vector2(500, 0);
-        return label;
-    }
-
-    /// <summary>Turns an enum name like UNITED_STATES into "United States".</summary>
-    private static string PrettyName(Faction faction)
-    {
-        IEnumerable<string> words = faction.ToString()
-            .Split('_')
-            .Select(w => w.Length == 0 ? w : char.ToUpper(w[0]) + w.Substring(1).ToLower());
-        return string.Join(" ", words);
+        Faction local = PlayerFactionRegistry.GetLocalPlayerFactions().FirstOrDefault(Faction.NONE);
+        if (local != Faction.NONE) return local;
+        FactionTeam team = r?.WinningTeam ?? FactionTeam.AXIS;
+        return StaticGameData.PlayableFactions
+            .OrderByDescending(f => StaticGameData.FactionTeamForFaction(f) == team)
+            .ThenByDescending(VPHistory.CombinedScore)
+            .FirstOrDefault(Faction.NONE);
     }
 
     private void OnMainMenuPressed()
     {
-        // Cleanly leave any multiplayer session so a fresh game can be hosted/joined.
-        SceneFlow.ChangeScene(this, "res://scenes/menu/MainMenu.tscn", leaveSession: true);
+        if (Resolved) return;
+        Resolved = true;
+        // Cleanly leave the session so a fresh game can be hosted or joined.
+        SceneFlow.ChangeScene(this, "res://scenes/menu/Menu.tscn", leaveSession: true);
     }
 }

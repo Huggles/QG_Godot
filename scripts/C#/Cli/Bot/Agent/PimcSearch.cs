@@ -45,6 +45,7 @@ public static class PimcSearch
     public static Dictionary<int, double> Values(IReadOnlyList<int> cardIds, Faction faction)
     {
         Stopwatch clock = Stopwatch.StartNew();
+        NotePutBacks(faction);
         int seed = Seed(faction), worlds = Worlds;
         double?[][] results = new double?[worlds][];
         List<StepOption>[] built = new List<StepOption>[worlds];
@@ -223,7 +224,7 @@ public static class PimcSearch
             foreach (TurnStep step in AfterPlay)
             {
                 int before = board.ForFaction(faction).Hand.Count;
-                if (!TurnSimulator.RunStep(board, step, faction, step == TurnStep.DISCARD ? Discards(board, faction) : TurnSimulator.StepChoices.None, built))
+                if (!TurnSimulator.RunStep(board, step, faction, step == TurnStep.DISCARD ? Discards(board, faction) with { Picked = PutBacks(board, faction) } : TurnSimulator.StepChoices.None, built))
                     return false;
                 // The refill is noted for the valuer, which would otherwise see the hand cards lost this turn as kept.
                 if (step == TurnStep.DRAW) board.ForFaction(faction).StepDrawn += Math.Max(board.ForFaction(faction).Hand.Count - before, 0);
@@ -242,6 +243,32 @@ public static class PimcSearch
         if (count == 0) return TurnSimulator.StepChoices.None;
         List<int> hand = board.ForFaction(faction).Hand;
         return TurnSimulator.StepChoices.None with { Discards = ProjectionValuer.CheapestHandCards(board, faction, count) ?? hand.Skip(hand.Count - count).ToList() };
+    }
+
+    // The searching faction and the hand cards it would put back (Rosie the Riveter), weakest first; set before each search.
+    private static (Faction Faction, List<int> Cards) _putBacks;
+
+    /// <summary>
+    /// The cards <paramref name="faction"/>'s live hand would put back under its deck, as <see cref="GiveUpWorstCardsRule"/> picks
+    /// them (worth less than an average draw), for its forks. Measured here, before the search's threads start.
+    /// </summary>
+    internal static void NotePutBacks(Faction faction)
+    {
+        FactionRecord piles = BoardState.Live.ForFaction(faction);
+        bool rosie = piles.Hand.Concat(piles.Status).Any(id => CardState.ForId(id)?.CardLogic is StatusRosietheRiveter);
+        List<int> hand = piles.Hand.ToList();
+        double draw = ProjectionValuer.CardWorth(faction);
+        double[] keeps = rosie ? GiveUpWorstCardsRule.Keeps(hand, faction) : [];
+        _putBacks = (faction, Enumerable.Range(0, keeps.Length).Where(i => keeps[i] < draw).OrderBy(i => keeps[i]).Select(i => hand[i]).ToList());
+    }
+
+    /// <summary>The cards a step mutator takes on a fork: the put-backs still in hand, for the searching faction only (others' hands are dealt).</summary>
+    private static IReadOnlyList<int> PutBacks(BoardState board, Faction faction)
+    {
+        (Faction owner, List<int> cards) = _putBacks;
+        if (owner != faction || cards == null) return [];
+        List<int> hand = board.ForFaction(faction).Hand;
+        return cards.Where(hand.Contains).ToList();
     }
 
     /// <summary>

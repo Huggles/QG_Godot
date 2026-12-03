@@ -68,8 +68,8 @@ public static class FactionDisplay
         return PlayerFactionRegistry.GetDisplayNameForFaction(faction);
     }
 
-    /// <summary>What every AI-controlled faction is called: "AI - Hard" or "AI - Normal".</summary>
-    public static string AiName => $"AI - {AiSeatRuntime.SessionDifficulty}";
+    /// <summary>What every AI-controlled faction is called. Every AI plays Hard, so there is no level to name.</summary>
+    public static string AiName => "AI";
 
     /// <summary>UNITED_STATES → "United States". Only used when there is no FactionData row.</summary>
     private static string PrettyEnumName(Faction faction)

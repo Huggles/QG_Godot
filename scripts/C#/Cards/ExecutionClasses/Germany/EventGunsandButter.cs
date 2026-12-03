@@ -24,10 +24,28 @@ public partial class EventGunsAndButter : EventCardLogic
             .Plus(TargetSet.EmptyBattleCountries(CountryState.AttackableSeaIds(Faction)))
             .Plus(TargetSet.Units(UnitState.AttackableNavyIds(Faction)));
 
+    /// <summary>
+    /// Every action at once, for a projection: build spaces (land or sea, by the space), empty spaces to battle, and
+    /// units to battle. An empty space to battle is its own kind, so it never reads as a build there.
+    /// </summary>
+    private List<TargetRef> AllActions(BoardState board) =>
+        board.BuildableLandIds(Faction).Concat(board.BuildableSeaIds(Faction)).Select(id => new TargetRef(TargetKind.Country, id))
+            .Concat(board.AttackableLandIds(Faction).Concat(board.AttackableSeaIds(Faction)).Select(id => new TargetRef(TargetKind.EmptyBattleCountry, id)))
+            .Concat(board.AttackableArmies(Faction).Concat(board.AttackableNavies(Faction)).Select(u => new TargetRef(TargetKind.Unit, u.Id)))
+            .ToList();
+
+    private ChangeEvent ActionEvent(TargetRef action, BoardState board) => action.Kind switch
+    {
+        TargetKind.Country => new DeployUnitChangeEvent(Faction, action.Id, DeployType.BUILD),
+        TargetKind.EmptyBattleCountry => new BattleTarget(action.Id, TargetType.COUNTRY).ToAttackChangeEvent(Faction, board),
+        _ => new BattleTarget(action.Id, TargetType.UNIT).ToAttackChangeEvent(Faction, board),
+    };
+
     public override List<CardStep> OnActivate()
     {
         return new List<CardStep> {
-            new ResultStep(this, async() => {
+            // Live: the action, then its target, two prompts; a projection picks from all of them at once.
+            new ResultStep(this, Choose.Custom(c => AllActions(c.Board), (action, c) => ActionEvent(action, c.Board), async (_, _) => {
                 // Build available options
                 List<string> options = new();
                 if (CountryState.BuildableLand(Faction).Any())                                           options.Add(OPT_BUILD_ARMY);
@@ -70,7 +88,7 @@ public partial class EventGunsAndButter : EventCardLogic
                 // null degrades to CardStepResult.Nothing - see the implicit conversion.
 
                 return result;
-            })
+            }))
             .WithCondition(() => Condition.Build(new Condition.CustomCondition(s =>
                 s.Board.BuildableLand(Faction).Any()
                 || s.Board.BuildableSea(Faction).Any()

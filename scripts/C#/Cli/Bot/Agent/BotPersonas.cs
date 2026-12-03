@@ -43,10 +43,34 @@ public static class BotPersonas
         return _states.GetValueOrDefault(faction);
     }
 
-    /// <summary>The agenda's pull on <paramref name="countryId"/> for <paramref name="faction"/>; read from search threads, so lock-free.</summary>
+    private static object _playedFor;
+    private static volatile Dictionary<Faction, bool> _played = new();
+
+    /// <summary>
+    /// Whether a bot plays <paramref name="faction"/> now: every faction in a CLI run, else as AI seats were last installed,
+    /// taken over or released (<see cref="SetBotPlays"/>). A person's faction keeps its persona for a bot that takes it over,
+    /// but no agenda pull meanwhile: the bots do not guess a person's plans. Read from search threads, so lock-free.
+    /// </summary>
+    public static bool BotPlays(Faction faction) =>
+        GameContext.HasScriptedInput || (ReferenceEquals(_playedFor, GameSession.Current?.GameState) && _played.GetValueOrDefault(faction));
+
+    /// <summary>Marks <paramref name="factions"/> as played by a bot or by a person in this game (AiSeatRuntime, main thread).</summary>
+    public static void SetBotPlays(IEnumerable<Faction> factions, bool bot)
+    {
+        lock (Gate)
+        {
+            object game = GameSession.Current?.GameState;
+            Dictionary<Faction, bool> next = ReferenceEquals(game, _playedFor) ? new(_played) : new();
+            foreach (Faction faction in factions) next[faction] = bot;
+            _playedFor = game;
+            _played = next;
+        }
+    }
+
+    /// <summary>The agenda's pull on <paramref name="countryId"/> for <paramref name="faction"/>, while a bot plays it; read from search threads, so lock-free.</summary>
     public static double Pull(Faction faction, int countryId)
     {
-        if (!ReferenceEquals(_builtFor, GameSession.Current?.GameState) || !_states.TryGetValue(faction, out State state)) return 0;
+        if (!ReferenceEquals(_builtFor, GameSession.Current?.GameState) || !BotPlays(faction) || !_states.TryGetValue(faction, out State state)) return 0;
         return state.Pull != null && countryId >= 0 && countryId < state.Pull.Length ? state.Pull[countryId] : 0;
     }
 
@@ -79,6 +103,8 @@ public static class BotPersonas
     /// </summary>
     public static void Review(Faction faction)
     {
+        // Start cards are protected through the opening discard only: from the first card play on, they are ordinary cards.
+        lock (Gate) _startIds.Remove(faction);
         if (!Applies(faction) || For(faction) is not { Agenda: not null } state) return;
         int turn = BoardState.Live.GameTurn;
         if (state.ReviewedTurn == turn) return;
@@ -119,7 +145,7 @@ public static class BotPersonas
 
     // ── Building ────────────────────────────────────────────────────────────
 
-    /// <summary>Rolls every faction's persona once a game (keyed by its game state), or takes it from a save.</summary>
+    /// <summary>Rolls every faction's persona once a game (keyed by its game state), or takes it from a save or the skirmish screen.</summary>
     private static void Ensure()
     {
         object game = GameSession.Current?.GameState;
@@ -128,13 +154,16 @@ public static class BotPersonas
         {
             if (ReferenceEquals(game, _builtFor)) return;
             _data ??= Load();
+            // Taken once, so a skirmish's picks never carry into a later lobby game.
+            Dictionary<Faction, string> chosen = Chosen;
+            Chosen = null;
             Dictionary<Faction, State> states = new();
             foreach (Faction faction in StaticGameData.PlayableFactions)
             {
                 if (!_data.TryGetValue(faction.ToString(), out FactionPersonas own) || own.Personas is not { Count: > 0 } personas) continue;
                 (string Persona, string Agenda, int Turns) restored = default;
                 bool fromSave = _restored?.TryGetValue(faction, out restored) == true;
-                PersonaData persona = Pick(faction, personas, fromSave ? restored.Persona : null);
+                PersonaData persona = Pick(faction, personas, fromSave ? restored.Persona : chosen?.GetValueOrDefault(faction));
                 AgendaData agenda = own.Agendas?.FirstOrDefault(a => a.Id == (fromSave ? restored.Agenda : persona.Start))
                                     ?? own.Agendas?.FirstOrDefault(a => a.Id == persona.Start) ?? own.Agendas?.FirstOrDefault();
                 (double[] pull, bool[] targets) = Applies(faction) ? PullOf(agenda, own.Spaces) : default;
@@ -155,7 +184,84 @@ public static class BotPersonas
         return state.Agenda == null ? text : $"{text} Agenda now {state.Agenda.Name}: {state.Agenda.Description}".TrimEnd();
     }
 
-    /// <summary>The persona named by <c>bot_persona_FACTION</c> or a save, else one rolled from the game seed.</summary>
+    /// <summary>
+    /// The cards <paramref name="faction"/>'s persona starts with in its opening hand, while a bot plays it: a person's
+    /// faction gets none. <c>bot_persona_cards=all|none|AXIS|ALLIES</c>, all by default.
+    /// </summary>
+    public static IReadOnlyList<string> StartCards(Faction faction)
+    {
+        if (!Applies(faction) || !BotPlays(faction) || !BotSides.Includes("bot_persona_cards", "all", faction)) return Array.Empty<string>();
+        if (For(faction) is not { } state) return Array.Empty<string>();
+        // The faction's own (a Build Navy for every UK persona), then the persona's; a chance group deals one of its cards.
+        List<JsonElement> entries = (state.Faction.StartCards ?? new()).Concat(state.Persona.StartCards ?? new()).ToList();
+        List<string> cards = new();
+        for (int i = 0; i < entries.Count; i++)
+            if (Resolve(entries[i], faction, i) is { } card) cards.Add(card);
+        return cards;
+    }
+
+    /// <summary>
+    /// A start card entry's card: the name itself, or one of a chance group's, each as likely. Rolled from the game seed with
+    /// its own stream (as the persona is), so the game's draws are untouched and a seed deals the same cards again.
+    /// </summary>
+    private static string Resolve(JsonElement entry, Faction faction, int index)
+    {
+        if (entry.ValueKind == JsonValueKind.String) return entry.GetString();
+        if (entry.ValueKind != JsonValueKind.Array) return null;
+        List<string> group = entry.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.String).Select(e => e.GetString()).ToList();
+        if (group.Count == 0) return null;
+        return group[new Random(Mix(GameRandom.Seed, (int)faction, index)).Next(group.Count)];
+    }
+
+    /// <summary>
+    /// A well-spread seed from <paramref name="parts"/> (SplitMix64 steps). System.Random seeded with near values draws near
+    /// values first: seeded off the persona roll's seed, the chance group followed the persona every time.
+    /// </summary>
+    private static int Mix(params int[] parts)
+    {
+        ulong z = 0x9E3779B97F4A7C15;
+        foreach (int part in parts)
+        {
+            z = unchecked((z ^ (uint)part) + 0x9E3779B97F4A7C15);
+            z = unchecked((z ^ (z >> 30)) * 0xBF58476D1CE4E5B9);
+            z = unchecked((z ^ (z >> 27)) * 0x94D049BB133111EB);
+            z ^= z >> 31;
+        }
+        return (int)(z & 0x7FFFFFFF);
+    }
+
+    private static object _startFor;
+    private static Dictionary<Faction, HashSet<int>> _startIds = new();
+
+    /// <summary>Remembers the cards dealt as <paramref name="faction"/>'s start cards, kept through the opening discard (setup, host).</summary>
+    public static void MarkStartCards(Faction faction, IEnumerable<int> cardIds)
+    {
+        lock (Gate)
+        {
+            object game = GameSession.Current?.GameState;
+            if (!ReferenceEquals(game, _startFor)) { _startIds = new(); _startFor = game; }
+            _startIds[faction] = cardIds.ToHashSet();
+        }
+    }
+
+    /// <summary>Whether <paramref name="cardId"/> is one of <paramref name="faction"/>'s start cards and its first card play has not come yet.</summary>
+    public static bool IsStartCard(Faction faction, int cardId)
+    {
+        lock (Gate)
+            return ReferenceEquals(GameSession.Current?.GameState, _startFor) && _startIds.TryGetValue(faction, out var ids) && ids.Contains(cardId);
+    }
+
+    /// <summary>A persona id per faction for the next game, picked on the skirmish screen; taken once, when that game's personas are rolled.</summary>
+    public static Dictionary<Faction, string> Chosen { get; set; }
+
+    /// <summary>The personas <paramref name="faction"/> can play, in the data's order; empty without any. For the skirmish screen.</summary>
+    public static IReadOnlyList<PersonaData> PersonasOf(Faction faction)
+    {
+        lock (Gate) _data ??= Load();
+        return _data.GetValueOrDefault(faction.ToString())?.Personas ?? new List<PersonaData>();
+    }
+
+    /// <summary>The persona named by a save, the skirmish screen or <c>bot_persona_FACTION</c>, else one rolled from the game seed.</summary>
     private static PersonaData Pick(Faction faction, List<PersonaData> personas, string saved)
     {
         string wanted = saved ?? CliArgs.Get($"bot_persona_{faction}", "");
@@ -186,12 +292,13 @@ public static class BotPersonas
     /// <summary>Whether <paramref name="countryId"/> is a space <paramref name="faction"/>'s agenda names, to go to or to avoid.</summary>
     public static bool IsTarget(Faction faction, int countryId)
     {
-        if (!ReferenceEquals(_builtFor, GameSession.Current?.GameState) || !_states.TryGetValue(faction, out State state)) return false;
+        if (!ReferenceEquals(_builtFor, GameSession.Current?.GameState) || !BotPlays(faction) || !_states.TryGetValue(faction, out State state)) return false;
         return state.Targets != null && countryId >= 0 && countryId < state.Targets.Length && state.Targets[countryId];
     }
 
     /// <summary>
-    /// Per space, the best of each target's weight × <see cref="Decay"/> per step from it, times <see cref="Weight"/>; a negative
+    /// Per space, the best of each target's weight × <see cref="Decay"/> per step from it (on the target alone for a holding
+    /// agenda), times <see cref="Weight"/>; a negative
     /// weight is a space to avoid, taken off that space alone. Then the faction's own <paramref name="spaces"/>, whatever the
     /// agenda, each added flat to its space. <c>Targets</c> marks every space either names.
     /// </summary>
@@ -207,8 +314,10 @@ public static class BotPersonas
             if (CountryState.ForName(name) is not { } target) { GD.PushWarning($"Persona target {name} is not a space"); continue; }
             int[] steps = SpaceMaps.StepsFor(target.Id);
             named[target.Id] = true;
+            // A holding agenda (Defend Italy) wants its spaces themselves, not the way beyond them: no spread.
             for (int id = 0; id < steps.Length; id++)
-                if (steps[id] < int.MaxValue) pull[id] = Math.Max(pull[id], Weight * weight * Math.Pow(Decay, steps[id]));
+                if (steps[id] < int.MaxValue && (!agenda.Hold || steps[id] == 0))
+                    pull[id] = Math.Max(pull[id], Weight * weight * Math.Pow(Decay, steps[id]));
         }
         foreach ((string name, double weight) in targets.Where(t => t.Value < 0))
         {
@@ -283,6 +392,8 @@ public sealed class FactionPersonas
     public Dictionary<string, double> Spaces { get; set; }
     public List<AgendaData> Agendas { get; set; }
     public List<PersonaData> Personas { get; set; }
+    /// <summary>Cards every persona of this faction is dealt in its opening hand, before its own; entries as in <see cref="PersonaData.StartCards"/>.</summary>
+    public List<JsonElement> StartCards { get; set; }
 }
 
 /// <summary>One persona of a faction: the agenda it starts on, and when it moves to another.</summary>
@@ -295,6 +406,11 @@ public sealed class PersonaData
     public string Start { get; set; }
     /// <summary>Rules tried in order at each own card play, once the agenda has had its minimum turns; the first that holds switches.</summary>
     public List<AgendaSwitch> Switch { get; set; }
+    /// <summary>
+    /// Cards an AI seat playing this persona is dealt in its opening hand, first listed first. Each entry is a card UniqueName,
+    /// or a chance group, a list of them of which one is dealt, each as likely: <c>[ "EventForcedConscription", "BuildArmy" ]</c>.
+    /// </summary>
+    public List<JsonElement> StartCards { get; set; }
 }
 
 /// <summary>One agenda: where the faction heads, and which cards it keeps.</summary>
@@ -307,6 +423,8 @@ public sealed class AgendaData
     public Dictionary<string, double> Targets { get; set; }
     /// <summary>Cards (card UniqueName) by the VP they are never priced below while held.</summary>
     public Dictionary<string, double> Cards { get; set; }
+    /// <summary>True for an agenda that holds its targets: their pull counts on them alone, not spread to the spaces around.</summary>
+    public bool Hold { get; set; }
 }
 
 public sealed class AgendaSwitch

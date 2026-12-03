@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text.Json;
 
 /// <summary>
-/// The CLI front end. Autoloaded (so it survives MainScene → Game.tscn → VictoryScreen) and inert
+/// The CLI front end. Autoloaded (so it survives MainScene → Game.tscn → Menu.tscn) and inert
 /// unless <c>cli=true</c>.
 ///
 /// Owns the transport, drains its inbox on the main thread in _Process, dispatches commands, and

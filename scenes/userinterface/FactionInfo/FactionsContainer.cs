@@ -121,6 +121,15 @@ public partial class FactionsContainer : Control
             if (IsInstanceValid(row)) row.SetOpen(open);
     }
 
+    /// <summary>For the victory screen's map view: only the pole and its pennants stay, each showing just its flag and card fans.</summary>
+    public void ShowFlagsOnly()
+    {
+        foreach (CanvasItem child in GetChildren().OfType<CanvasItem>())
+            if (child != FactionsPole) child.Visible = false;
+        foreach (FactionInfoRow row in FactionInfoNodes.Values)
+            if (IsInstanceValid(row)) row.ShowFlagOnly();
+    }
+
     public FactionInfoRow GetFactionInfoNodeForFaction(Faction faction)
     {
         return FactionInfoNodes[faction];

@@ -71,16 +71,8 @@ public partial class StatusBiasForAction : StatusCardLogic
         return new List<CardStep> {
             // Gated on BattleTargets itself, not only the card trigger: the trigger reads tags, so the
             // two can disagree at the margin (ImmuneForTurn, supply). An empty answer charges nothing.
-            new ResultStep(this, async () => {
-                var resp = await new InputRequest.SelectBattleTargetRequestHandler(Faction, BattleTargets(GameSituation.Live)).BroadCast();
-                if (resp.ResponseCountryIds.Count == 0 && resp.ResponseUnitIds.Count == 0) return CardStepResult.Nothing;
-
-                BattleTarget battleTarget = resp.ResponseCountryIds.Count > 0
-                    ? new BattleTarget(resp.ResponseCountryIds[0], TargetType.COUNTRY)
-                    : new BattleTarget(resp.ResponseUnitIds[0], TargetType.UNIT);
-                BattleCountryChangeEvent battleCountryChange = battleTarget.ToAttackChangeEvent(Faction);
-                return battleCountryChange;
-            })
+            new ResultStep(this, Choose.BattleTargetFrom(c => BattleTargets(c.Situation),
+                (target, c) => target.ToAttackChangeEvent(Faction, c.Board)))
             .WithPrice(StepPrice.DeckDiscard(this, 1))
             .WithCondition(() => Condition.Build(new Condition.CustomCondition(s => BattleTargets(s).Count > 0), this))
             .WithGuidance("Battle a land space adjacent to the Army just built")

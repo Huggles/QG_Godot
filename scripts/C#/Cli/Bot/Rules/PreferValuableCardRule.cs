@@ -61,12 +61,29 @@ public sealed class PreferValuableCardRule : IBotLateRule
             decision.Scratch[ScratchKey] = (values, later);
     }
 
-    private const string ScratchKey = "prefer_valuable_card.values";
+    internal const string ScratchKey = "prefer_valuable_card.values";
+
+    /// <summary>A play over the card budget is kept while every other searched play is worth under this (<c>bot_budget_escape_vp</c>, 1).</summary>
+    public static double BudgetEscapeVp => CliArgs.GetDouble("bot_budget_escape_vp", 1.0);
 
     /// <summary>How many times the best other play Reallocate Resources must score to be played (<c>bot_reallocate_lead</c>, 1.5).</summary>
     public static double ReallocateLead => CliArgs.GetDouble("bot_reallocate_lead", 1.5);
 
     private static bool IsReallocate(int cardId) => CardState.ForId(cardId)?.CardLogic is MutatorReallocateResources;
+
+    /// <summary>A Status on <paramref name="faction"/>'s table used at the start of its turn without spending the play (Superior Planning, Volkssturm).</summary>
+    internal static bool IsFreeStatus(int cardId, Faction faction) =>
+        CardState.ForId(cardId)?.CardLogic is { IsFreePlayStepActivation: true } && BoardState.Live.ForFaction(faction).Status.Contains(cardId);
+
+    /// <summary>Every other card held on the totals just under <paramref name="pick"/>, every rule's points included, so no other rule lifts one over it.</summary>
+    private static void Hold(BotDecision decision, BotAdvice advice, double?[] values, int pick)
+    {
+        double hold = advice.ScoreAt(pick) - 0.01;
+        double weight = advice.CurrentWeight;
+        for (int i = 0; i < values.Length; i++)
+            if (weight > 0 && decision.Options[i].Kind == CliOptionKind.Card && !advice.IsVetoed(i) && i != pick && advice.ScoreAt(i) > hold)
+                advice.Score(i, (hold - advice.ScoreAt(i)) / weight);
+    }
 
     /// <summary>A play this many VP below the best searched one still goes on the die (<c>bot_die_margin</c>, 1).</summary>
     public static double MarginVp => CliArgs.GetDouble("bot_die_margin", 1.0);
@@ -86,6 +103,19 @@ public sealed class PreferValuableCardRule : IBotLateRule
     /// </summary>
     public void ApplyLate(BotDecision decision, BotAdvice advice)
     {
+        // Plays over the card budget (keep_cards_to_end) are vetoed here unless the search lifted them.
+        Dictionary<int, string> over = decision.Scratch.TryGetValue(KeepCardsToEndRule.OverBudgetKey, out object o) ? (Dictionary<int, string>)o : new();
+        HashSet<int> lifted = new();
+        try { Search(decision, advice, over, lifted); }
+        finally
+        {
+            foreach (var (i, why) in over)
+                if (!lifted.Contains(i)) advice.Veto(i, $"keep_cards_to_end: {why}");
+        }
+    }
+
+    private void Search(BotDecision decision, BotAdvice advice, Dictionary<int, string> over, HashSet<int> lifted)
+    {
         if (!decision.Scratch.TryGetValue(ScratchKey, out object stashed)) return;
         (double?[] values, double[] later) = ((double?[], double[]))stashed;
 
@@ -94,20 +124,45 @@ public sealed class PreferValuableCardRule : IBotLateRule
         List<int> valued = Enumerable.Range(0, values.Length).Where(i => values[i] != null && !advice.IsVetoed(i)).ToList();
         if (valued.Count < 2) return;
 
-        // Danger first: a card answering it (BotDanger) is all that is compared.
+        // A free start-of-turn Status (Superior Planning) leaves the play unspent, so it goes first unless it costs us;
+        // played after a card, its "beginning of your turn" is gone. One that costs us is not searched as a play either.
+        List<int> free = valued.Where(i => IsFreeStatus(decision.Options[i].Id, faction)).ToList();
+        int first = free.Where(i => values[i] >= 0).DefaultIfEmpty(-1).First();
+        if (first >= 0)
+        {
+            advice.PickNote = $"free start-of-turn {decision.Options[first].Label} first, the play stays";
+            if (CliArgs.Verbose) DebugUtilities.PrintAi($"PICK {faction}: {advice.PickNote}");
+            Hold(decision, advice, values, first);
+            return;
+        }
+        valued = valued.Except(free).ToList();
+        if (valued.Count < 2) return;
+
+        // Danger first: a card clearing it (BotDanger) is all that is compared; one that only part-answers it is searched with the rest.
         BotDanger.Choice danger = BotDanger.Applies(faction) ? BotDanger.ChooseDanger(decision, valued) : null;
-        List<int> pool = danger?.Shortlist is { Count: > 0 } shortlist ? shortlist : valued;
+        List<int> pool = danger is { Exclusive: true, Shortlist.Count: > 0 } ? danger.Shortlist : valued;
 
         // The cards searched are the best by play, later and threat value, so a card that deals with an intruder is searched.
         double before = Math.Max(pool.Max(i => values[i].Value + later[i]) - pool.Min(i => values[i].Value + later[i]), 1) / 9;
         List<int> top = pool
             .OrderByDescending(i => values[i].Value + later[i] + BotThreats.Bonus(decision.Options[i].Id, faction) * before).ThenBy(i => i)
             .Take(PimcSearch.Top).ToList();
+        if (danger is { Exclusive: false }) top.AddRange(danger.Shortlist.Except(top));
 
         bool tree = IsmctsSearch.Applies(faction);
         List<int> ids = top.Select(i => decision.Options[i].Id).ToList();
-        Dictionary<int, double> searched = top.Count < 2 ? top.ToDictionary(i => decision.Options[i].Id, i => values[i].Value)
-            : tree ? IsmctsSearch.Values(ids, faction) : PimcSearch.Values(ids, faction);
+        Dictionary<int, List<int>> plans = null;
+        if (tree && top.Count >= 2 && OwnPlans.Applies(faction))
+        {
+            // Our own cards planned over the next turns, enemies idle; only the best few first cards meet the enemy search.
+            List<OwnPlans.Plan> planned = OwnPlans.Best(ids.Prepend(IsmctsSearch.Pass).ToList(), faction);
+            plans = planned.ToDictionary(p => p.First, p => p.Later);
+            HashSet<int> kept = planned.Where(p => p.First != IsmctsSearch.Pass).Take(OwnPlans.Keep).Select(p => p.First).ToHashSet();
+            top = top.Where(i => kept.Contains(decision.Options[i].Id)).ToList();
+            ids = top.Select(i => decision.Options[i].Id).ToList();
+        }
+        Dictionary<int, double> searched = top.Count < 2 && plans == null ? top.ToDictionary(i => decision.Options[i].Id, i => values[i].Value)
+            : tree ? IsmctsSearch.Values(ids, faction, plans) : PimcSearch.Values(ids, faction);
         List<int> found = top.Where(i => searched.ContainsKey(decision.Options[i].Id)).ToList();
         if (found.Count == 0) return;
 
@@ -118,13 +173,37 @@ public sealed class PreferValuableCardRule : IBotLateRule
         Dictionary<int, double> threat = found.ToDictionary(i => i, i => BotThreats.Bonus(decision.Options[i].Id, faction) * point);
         double Total(int i) => searched[decision.Options[i].Id] + later[i] + threat[i];
 
-        // Reallocate Resources is a last resort: kept only while it beats the best other play by half again (bot_reallocate_lead).
         List<int> all = found;
+        Dictionary<int, string> dropped = new();
+
+        // A play over the card budget is kept only while every other searched play is worth under a VP: a dead turn now
+        // costs more than running a card short at the end.
+        List<int> within = found.Where(i => !over.ContainsKey(i)).ToList();
+        if (within.Count < found.Count)
+        {
+            if (within.Count == 0) return;
+            double bestWithin = within.Max(Total);
+            List<int> overs = found.Except(within).ToList();
+            bool keep = bestWithin < BudgetEscapeVp;
+            if (keep) lifted.UnionWith(overs);
+            else
+            {
+                foreach (int i in overs) dropped[i] = $"over the card budget, best other play {bestWithin:0.##}";
+                found = within;
+            }
+            if (CliArgs.Verbose)
+                DebugUtilities.PrintAi($"BUDGET {faction}: {string.Join(", ", overs.Select(i => decision.Options[i].Label))} " +
+                                       (keep ? $"kept, every other play is under {BudgetEscapeVp:0.#} VP (best {bestWithin:0.##})"
+                                             : $"dropped, the best other play is worth {bestWithin:0.##}"));
+        }
+
+        // Reallocate Resources is a last resort: kept only while it beats the best other play by half again (bot_reallocate_lead).
         List<int> others = found.Where(i => !IsReallocate(decision.Options[i].Id)).ToList();
         if (others.Count > 0 && others.Count < found.Count)
         {
             double second = others.Max(Total);
             List<int> kept = found.Where(i => !IsReallocate(decision.Options[i].Id) || Total(i) >= second + (ReallocateLead - 1) * Math.Abs(second)).ToList();
+            foreach (int i in found.Except(kept)) dropped[i] = $"under {ReallocateLead:0.#}x the best other play";
             if (CliArgs.Verbose && kept.Count < found.Count)
                 DebugUtilities.PrintAi($"REALLOCATE {faction}: dropped, {found.Except(kept).Max(Total):0.##} is under {ReallocateLead:0.#}x the best other play {second:0.##}");
             found = kept;
@@ -133,7 +212,7 @@ public sealed class PreferValuableCardRule : IBotLateRule
         // Value decides; plays within the margin of the best are drawn by lot, each as likely as it is above the margin's floor.
         int pick = found.OrderByDescending(Total).ThenBy(i => i).First();
         Dictionary<int, double> chance = new();
-        string note = danger?.Summary;
+        string note = null;
         double best = Total(pick), margin = Math.Max(MarginVp, MarginShare * Math.Abs(best)), floor = best - margin;
         // Copies of one card are one play: the best-valued copy goes on the die.
         List<int> near = found.Where(i => Total(i) > floor).OrderByDescending(Total).ThenBy(i => i)
@@ -149,9 +228,12 @@ public sealed class PreferValuableCardRule : IBotLateRule
                 if (roll < chance[i]) { pick = i; break; }
                 roll -= chance[i];
             }
-            note = (note != null ? note + "; " : "") + $"die over {near.Count} plays within {margin:0.##} of the best {best:0.##}: " +
+            note = $"die over {near.Count} plays within {margin:0.##} of the best {best:0.##}: " +
                    string.Join(", ", near.Select(i => $"{decision.Options[i].Label} {100 * chance[i]:0}%"));
         }
+        // The danger is named when it decided the shortlist, or when the pick is one of the cards that part-answer it.
+        if (danger != null && (danger.Exclusive || danger.Shortlist.Contains(pick)))
+            note = danger.Summary + (note != null ? "; " + note : "");
         advice.PickNote = note;
 
         // What the search saw, for the AI PICK line (the scores below are held under the pick, not values).
@@ -160,16 +242,11 @@ public sealed class PreferValuableCardRule : IBotLateRule
             advice.SearchValues[decision.Options[i].Label] = (Total(i),
                 (later[i] != 0 ? $", later {later[i]:0.##}" : "") + (threat[i] != 0 ? $", threat +{threat[i]:0.##}" : "")
                 + (chance.TryGetValue(i, out double c) ? $", die {100 * c:0}%" : "")
-                + (found.Contains(i) ? "" : $", dropped: under {ReallocateLead:0.#}x the best other play"));
+                + (dropped.TryGetValue(i, out string why) ? $", dropped: {why}" : ""));
 
         // Written as a difference on top of what Apply scored, so this rule's total is the new value.
         advice.Score(pick, searched[decision.Options[pick].Id] + threat[pick] - values[pick].Value);
-        // Held on the totals, every rule's points included, so no other rule lifts another card over the pick.
-        double hold = advice.ScoreAt(pick) - 0.01;
-        double weight = advice.CurrentWeight;
-        for (int i = 0; i < values.Length; i++)
-            if (weight > 0 && decision.Options[i].Kind == CliOptionKind.Card && !advice.IsVetoed(i) && i != pick && advice.ScoreAt(i) > hold)
-                advice.Score(i, (hold - advice.ScoreAt(i)) / weight);
+        Hold(decision, advice, values, pick);
 
         if (CliArgs.Verbose)
         {

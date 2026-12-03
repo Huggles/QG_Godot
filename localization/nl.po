@@ -501,29 +501,13 @@ msgstr "Kies een scenario om de beschrijving te zien."
 msgid "SKIRMISH_HDR_OPTIONS"
 msgstr "OPTIES"
 
-#. en: Opponents
-msgid "SKIRMISH_OPPONENTS_LABEL"
-msgstr "Tegenstanders"
-
-#. en: Normal: the original AI. Hard: values its pieces, the income within reach, its cards and its deck — a stronger, slightly slower opponent.
-msgid "SKIRMISH_AI_TOOLTIP"
-msgstr "Normaal: de oorspronkelijke AI. Moeilijk: weegt zijn stukken, het bereikbare inkomen, zijn kaarten en zijn stapel — een sterkere, iets tragere tegenstander."
-
 #. en: YOUR FACTIONS
 msgid "SKIRMISH_HDR_YOUR_FACTIONS"
 msgstr "JOUW FACTIES"
 
 #. en: Click a faction to hand it to the AI, or take it back.
 msgid "SKIRMISH_SEATS_HINT"
-msgstr "Klik op een factie om hem aan de AI te geven, of neem hem terug."
-
-#. en: Normal AI
-msgid "SKIRMISH_AI_NORMAL"
-msgstr "Normale AI"
-
-#. en: Hard AI
-msgid "SKIRMISH_AI_HARD"
-msgstr "Moeilijke AI"
+msgstr "Klik op een factie om hem aan de AI te geven; klik nog eens om een persona te kiezen of hem terug te nemen."
 
 #. en: Start Game
 msgid "SKIRMISH_BTN_START"
@@ -564,6 +548,14 @@ msgstr "geen"
 #. en: YOU
 msgid "SKIRMISH_SEAT_YOU"
 msgstr "JIJ"
+
+#. en: Random persona
+msgid "SKIRMISH_PERSONA_RANDOM"
+msgstr "Willekeurige persona"
+
+#. en: Plays one of {0}'s personas, picked at random
+msgid "SKIRMISH_PERSONA_RANDOM_TOOLTIP"
+msgstr "Speelt een van de persona's van {0}, willekeurig gekozen"
 
 #. en: No scenario selected.
 msgid "SKIRMISH_NO_SCENARIO"
@@ -1085,9 +1077,17 @@ msgstr "Terug"
 msgid "VICTORY_BTN_MAIN_MENU"
 msgstr "Hoofdmenu"
 
-#. en: [center][font_size=42][b]No Result[/b][/font_size][/center]
+#. en: Show Map
+msgid "VICTORY_BTN_SHOW_MAP"
+msgstr "Toon kaart"
+
+#. en: Back to Results
+msgid "VICTORY_BTN_BACK_TO_RESULTS"
+msgstr "Terug naar uitslag"
+
+#. en: No Result
 msgid "VICTORY_NO_RESULT"
-msgstr "[center][font_size=42][b]Geen uitslag[/b][/font_size][/center]"
+msgstr "Geen uitslag"
 
 #. en: AXIS VICTORY
 msgid "VICTORY_BANNER_AXIS"
@@ -1108,26 +1108,6 @@ msgstr "Spel beëindigd: {0} (ronde {1})"
 #. en: Rating {0}
 msgid "VICTORY_RATING"
 msgstr "Rating {0}"
-
-#. en: Axis
-msgid "VICTORY_TEAM_AXIS"
-msgstr "As"
-
-#. en: Allies
-msgid "VICTORY_TEAM_ALLIES"
-msgstr "Geallieerden"
-
-#. en: {0} pts
-msgid "VICTORY_POINTS"
-msgstr "{0} ptn"
-
-#. en: R{0}: {1}
-msgid "VICTORY_ROUND_POINTS"
-msgstr "R{0}: {1}"
-
-#. en: no points scored
-msgid "VICTORY_NO_POINTS"
-msgstr "geen punten gescoord"
 
 # ---- Disclaimer ----
 
