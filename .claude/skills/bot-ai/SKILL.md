@@ -44,7 +44,7 @@ Rules (`Rules/`), with the prompt kinds they answer:
 | `avoid_empty_battle`, `avoid_dead_battle_card` | no battle on an empty space / no battle card without a target |
 | `prefer_vacant_deploy`, `prefer_supply_star_deploy`, `prefer_agenda_target` | deploy-target nudges (small, `BotNudge`) |
 | `prefer_valuable_card` | **the card play** (HandCardPlay, ActivateCard). See §3 |
-| `prefer_valuable_target` | any target prompt: projects each option's own event and scores it in VP (§4) |
+| `prefer_valuable_target` | any target prompt: projects each option's own event and scores it in VP (§4); an action choice whose request lists `OptionTargets` (Guns and Butter) scores each action by its best target, and the danger veto applies to it |
 | `prefer_cheap_recall` | empty unit pool: recall the piece whose loss costs least |
 | `keep_cards_to_end` | vetoes spending extra cards (Reallocate, discard costs) if hand+deck would run out before the end |
 | `give_up_worst_cards` | discards, Rosie the Riveter put-backs, Superior Planning reorders: by `DelayedCardValue.KeepValue` |
