@@ -590,6 +590,7 @@ public partial class GameModeMultiplayerDefault : IGameMode
             order.Insert(placed++, cardId);
             DebugUtilities.PrintAi($"AI persona {faction} starts with {CardState.ForId(cardId)?.CardName ?? name}");
         }
+        BotPersonas.MarkStartCards(faction, order.Take(placed));
     }
 
     private async Task PlaceCards(InitialGameStateData initialStateData)

@@ -125,7 +125,9 @@ Pieces of supporting code: `VpMath` (exact VP formula and reach), `MapDistance` 
 - **Start cards** (`StartCards` per persona, `bot_persona_cards`, all): an AI seat's persona is dealt these in its opening
   hand. `GameModeMultiplayerDefault.ShuffleDecks` moves them to the top of the shuffled deck (inside the shuffle's
   history entry, which names no cards), logged `AI persona X starts with ...`. A person's faction gets none. Drafted
-  2026-12-03 as the start agenda's two highest-rated Status/Response cards.
+  2026-12-03 as the start agenda's two highest-rated Status/Response cards; a faction-wide `StartCards` list comes first
+  (Germany Forced Conscription, UK Build Navy). `give_up_worst_cards` vetoes discarding a start card until the faction's
+  first card play (`BotPersonas.IsStartCard`), so the opening discard keeps them.
 - `Agent/BotThreats.cs`: an enemy piece at/next to the capital or in the vital sea presses the cards, discards and targets
   that deal with it. `Agent/BotDanger.cs` reads the same threats for the danger-first step in §3.
 

@@ -1,6 +1,7 @@
 {
   "GERMANY": {
     "Spaces": { "CASPIAN_SEA": -1, "BLACK_SEA": -1 },
+    "StartCards": [ "EventForcedConscription" ],
     "Agendas": [
       {
         "Id": "DriveEast",
@@ -115,6 +116,7 @@
   },
   "UNITED_KINGDOM": {
     "Spaces": { "NORTH_SEA": 1, "ICELAND": -1, "CASPIAN_SEA": -1, "BLACK_SEA": -1 },
+    "StartCards": [ "BuildNavy" ],
     "Agendas": [
       {
         "Id": "HoldIsles",
@@ -222,7 +224,7 @@
         "Name": "Empire",
         "Description": "Builds up India, Australia and the Middle East against Japan and Italy.",
         "Start": "Commonwealth",
-        "StartCards": [ "ResponseLoyaltotheCrown", "ResponseEnigmaCodeCracked" ],
+        "StartCards": [ "EventIncreasedCommonwealthSupport", "ResponseEnigmaCodeCracked" ],
         "Switch": [
           { "From": [ "Commonwealth", "Desert" ], "To": "HoldIsles", "When": { "CapitalThreatened": true } },
           { "From": [ "HoldIsles" ], "To": "Commonwealth", "When": { "CapitalThreatened": false } },

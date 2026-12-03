@@ -103,6 +103,8 @@ public static class BotPersonas
     /// </summary>
     public static void Review(Faction faction)
     {
+        // Start cards are protected through the opening discard only: from the first card play on, they are ordinary cards.
+        lock (Gate) _startIds.Remove(faction);
         if (!Applies(faction) || For(faction) is not { Agenda: not null } state) return;
         int turn = BoardState.Live.GameTurn;
         if (state.ReviewedTurn == turn) return;
@@ -189,7 +191,30 @@ public static class BotPersonas
     public static IReadOnlyList<string> StartCards(Faction faction)
     {
         if (!Applies(faction) || !BotPlays(faction) || !BotSides.Includes("bot_persona_cards", "all", faction)) return Array.Empty<string>();
-        return For(faction)?.Persona.StartCards ?? (IReadOnlyList<string>)Array.Empty<string>();
+        if (For(faction) is not { } state) return Array.Empty<string>();
+        // The faction's own (Forced Conscription for every German persona), then the persona's.
+        return (state.Faction.StartCards ?? new()).Concat(state.Persona.StartCards ?? new()).ToList();
+    }
+
+    private static object _startFor;
+    private static Dictionary<Faction, HashSet<int>> _startIds = new();
+
+    /// <summary>Remembers the cards dealt as <paramref name="faction"/>'s start cards, kept through the opening discard (setup, host).</summary>
+    public static void MarkStartCards(Faction faction, IEnumerable<int> cardIds)
+    {
+        lock (Gate)
+        {
+            object game = GameSession.Current?.GameState;
+            if (!ReferenceEquals(game, _startFor)) { _startIds = new(); _startFor = game; }
+            _startIds[faction] = cardIds.ToHashSet();
+        }
+    }
+
+    /// <summary>Whether <paramref name="cardId"/> is one of <paramref name="faction"/>'s start cards and its first card play has not come yet.</summary>
+    public static bool IsStartCard(Faction faction, int cardId)
+    {
+        lock (Gate)
+            return ReferenceEquals(GameSession.Current?.GameState, _startFor) && _startIds.TryGetValue(faction, out var ids) && ids.Contains(cardId);
     }
 
     /// <summary>A persona id per faction for the next game, picked on the skirmish screen; taken once, when that game's personas are rolled.</summary>
@@ -333,6 +358,8 @@ public sealed class FactionPersonas
     public Dictionary<string, double> Spaces { get; set; }
     public List<AgendaData> Agendas { get; set; }
     public List<PersonaData> Personas { get; set; }
+    /// <summary>Cards (card UniqueName) every persona of this faction is dealt in its opening hand, before its own StartCards.</summary>
+    public List<string> StartCards { get; set; }
 }
 
 /// <summary>One persona of a faction: the agenda it starts on, and when it moves to another.</summary>
