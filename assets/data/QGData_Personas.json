@@ -472,9 +472,9 @@
       {
         "Id": "FortressEurope",
         "Name": "Fortress Europe",
-        "Description": "Fortify the Mediterranean, Italy, Western Europe and the Balkans.",
+        "Description": "Fortify the Mediterranean, Italy, Western Europe, the Balkans and North Africa.",
         "Hold": true,
-        "Targets": { "MEDITERRANEAN_SEA": 1, "ITALY": 1, "WESTERN_EUROPE": 1, "BALKANS": 1 },
+        "Targets": { "MEDITERRANEAN_SEA": 1, "ITALY": 1, "WESTERN_EUROPE": 1, "BALKANS": 1, "NORTH_AFRICA": 1 },
         "Cards": {
           "StatusImperoItaliano": 6,
           "StatusMareNostrum": 6,
@@ -483,6 +483,7 @@
           "ResponseRomanianReinforcements": 5,
           "EventGermanAidinGreece": 5,
           "StatusBalkanResources": 5,
+          "EventAfrikaKorps": 4,
           "EWRegiaMarinaClosesShippingLanes": 4,
           "StatusBravado": 4,
           "EWDecimaFlottigliaMASFrogmen": 3,
@@ -575,7 +576,7 @@
       {
         "Id": "MareNostrum",
         "Name": "Mare Nostrum",
-        "Description": "Fortifies Europe: the Mediterranean, Italy, Western Europe and the Balkans.",
+        "Description": "Fortifies Europe and its shore: the Mediterranean, Italy, Western Europe, the Balkans and North Africa.",
         "Start": "FortressEurope",
         "StartCards": [ "StatusImperoItaliano", "StatusMareNostrum", "BuildNavy" ],
         "Switch": [
