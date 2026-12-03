@@ -44,7 +44,7 @@ Rules (`Rules/`), with the prompt kinds they answer:
 | `avoid_empty_battle`, `avoid_dead_battle_card` | no battle on an empty space / no battle card without a target |
 | `prefer_vacant_deploy`, `prefer_supply_star_deploy`, `prefer_agenda_target` | deploy-target nudges (small, `BotNudge`) |
 | `prefer_valuable_card` | **the card play** (HandCardPlay, ActivateCard). See §3 |
-| `prefer_valuable_target` | any target prompt: projects each option's own event and scores it in VP (§4) |
+| `prefer_valuable_target` | any target prompt: projects each option's own event and scores it in VP (§4); an action choice whose request lists `OptionTargets` (Guns and Butter) scores each action by its best target, and the danger veto applies to it |
 | `prefer_cheap_recall` | empty unit pool: recall the piece whose loss costs least |
 | `keep_cards_to_end` | vetoes spending extra cards (Reallocate, discard costs) if hand+deck would run out before the end |
 | `give_up_worst_cards` | discards, Rosie the Riveter put-backs, Superior Planning reorders: by `DelayedCardValue.KeepValue` |
@@ -58,7 +58,7 @@ Rules (`Rules/`), with the prompt kinds they answer:
   after-reactions it opens (`ReactionForecast`), and value the board (§4). `null` = cannot be projected (unvalued).
 - `later[i]` (HandCardPlay, `bot_delayed_cards`): for a Status/Response, `DelayedCardValue.Of` = what it is worth on later
   turns (own-turn firings, enemy-turn firings, card-quality cards), discounted by `bot_delayed_discount` 0.5. Plus
-  `BotPersonas.PlayBonus` for a card the persona's agenda names.
+  `BotPersonas.PlayBonus` for a card the persona's agenda names. Not for a Response whose delayed value is 0 (no coming turn sets it off): Japan put down China Offensive with no army near China instead of landing there (2026-12-03).
 
 **ApplyLate** (only on our own play step, with `bot_pimc` or `bot_ismcts` on):
 
@@ -77,7 +77,7 @@ Rules (`Rules/`), with the prompt kinds they answer:
    `bot_plan_keep` (3) first cards; each kept card carries its plan (the cards for our turns 2 and 3).
    Logged `PLANS X 3 turns in N ms: A > B > C = v; ...`. `bot_own_plans=none` restores the pre-plan search.
 4. **Search** each kept card against enemy replies: `IsmctsSearch.Values` (Hard) or `PimcSearch.Values`. The result is
-   each card's **gain over passing**, in VP. Logged `ISMCTS X 2x24 passes, depth D (plans), N cards in M ms: card=v ...`.
+   each card's **gain over passing**, in VP. Since 2026-12-03 the gain is the mean of the per-deal differences (card lane minus pass lane on the same deal) with the top and bottom `bot_ismcts_trim` (10%) cut: one enemy tree choice flipping between lanes swung single deals by 34 VP. Logged `ISMCTS X 2x24 passes, depth D (plans), N cards in M ms: card=v ...`.
 5. Total = `search + later + threat`. **Reallocate Resources** stays only if it beats the best other play by
    `bot_reallocate_lead` (1.5x). Logged `REALLOCATE ...` when dropped.
 6. **The die** (`bot_die`, default all): every play within `max(bot_die_margin 1 VP, bot_die_margin_share 15% of best)` of
@@ -119,7 +119,7 @@ Pieces of supporting code: `VpMath` (exact VP formula and reach), `MapDistance` 
 - `Agent/BotPersonas.cs` + `assets/data/QGData_Personas.json` (`bot_personas`, all): each faction rolls a persona from the
   game seed (`bot_persona_GERMANY=Barbarossa` forces one). A persona follows one **agenda**: target spaces pull space value
   (weight × 0.75^steps × `bot_agenda_weight`; a negative weight is a space to avoid: `bot_agenda_avoid_vp` (5) VP per piece there per unit of weight, on that space alone. Road to India avoids the Balkans, Eastern Europe, the Ukraine, Russia and Moscow; avoiding only the east beyond the Balkans did not stop its Balkans opening, 2026-12-03), its cards get a VP floor when the bot weighs giving them up, and agenda
-  Status/Response cards add 0.5 × floor to their play value. Switch rules move to another agenda after
+  Status/Response cards add 0.5 × floor to their play value (a Response no coming turn can fire gets none). Switch rules move to another agenda after
   `bot_agenda_min_turns` (5) own turns (logged `AGENDA ...`). The user edits the JSON; persona traits and the "purpose"
   roll were removed 2026-12-02.
 - **Start cards** (`StartCards` per persona, `bot_persona_cards`, all): an AI seat's persona is dealt these in its opening
@@ -151,7 +151,7 @@ Pieces of supporting code: `VpMath` (exact VP formula and reach), `MapDistance` 
   shuffles our own deck (`PimcSearch.Deal`). The bot never reads hidden cards.
 - **Lanes**: every root choice (each card + pass) is searched over the **same deals and dice**, in its own subtree, so the
   luck of the deal cannot decide (before lanes, do-nothing cards came out ±10 VP). Lanes share nothing: thread count
-  never changes a pick.
+  never changes a pick. Each lane still grows its own enemy tree, so an enemy choice can flip between lanes on one deal (the UK battling Western Europe on the last ply, past Germany's answer); the trimmed paired gain keeps such a flip from deciding.
 - **Tree**: `bot_ismcts_trees` (2) × `bot_ismcts_iterations` (24) passes. Enemy choices minimise our value, teammates
   maximise it (UCB, `bot_ismcts_c` 0.7, widening 1+√n). Past the tree, every other faction plays its best build or battle a turn (`bot_ismcts_build_battle_replies`, all: one copy each of Build Army, Build Navy, Land Battle, Sea Battle on a fork, the worst board for us kept for an enemy, the best for a teammate; a random card if it holds none). A random card let the Soviets leave Moscow and the Ukraine open, so Italy's march there looked worth 25 VP (2026-12-03).
 - **Our own later turns**: with plans, the lane plays its plan's card on our turns 2 and 3 (the best card on a fork when
@@ -208,6 +208,7 @@ stops early. Strip colours before grepping: `sed 's/\x1b\[[0-9;]*m//g'`.
 - **A position**: write a temporary `assets/data/scenarios/Scenario_TempX.json` (`startingFaction`, `startingRound`,
   per faction `unitDeployments`, `initialCards` = on the table, `initialHandCards`, `startingVP`), run with
   `scenario=Scenario_TempX`, and delete it afterwards. A GUI game's seed rebuilds its deal.
+- **Tracing a search**: `bot_ismcts_trace=true` (with verbose) logs every pass of every lane: `TRACE tree T <root> #i v=<score> | <each turn: XX:card, * planned, + best own> | <each faction: score[spaces]>`. Pair `pass #i` with `<card> #i` to see which deals decide a gain.
 - **Log lines to grep**: `CARDWORTH`, `PLANS`, `ISMCTS ... passes`, `ISMCTS RANK`, `PICK`, `REALLOCATE`, `AGENDA`,
   `BOT <Kind> <FACTION> offered=n vetoed=m <- choice [card/step]`, `DIFF`.
 - Before explaining a search value, trace the lanes (end boards per root choice); guesses about the horizon have been wrong.

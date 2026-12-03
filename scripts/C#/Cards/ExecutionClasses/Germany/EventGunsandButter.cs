@@ -46,15 +46,24 @@ public partial class EventGunsAndButter : EventCardLogic
         return new List<CardStep> {
             // Live: the action, then its target, two prompts; a projection picks from all of them at once.
             new ResultStep(this, Choose.Custom(c => AllActions(c.Board), (action, c) => ActionEvent(action, c.Board), async (_, _) => {
-                // Build available options
+                // Each available action with the targets it leads to, which a bot values the option by.
                 List<string> options = new();
-                if (CountryState.BuildableLand(Faction).Any())                                           options.Add(OPT_BUILD_ARMY);
-                if (CountryState.BuildableSea(Faction).Any())                                            options.Add(OPT_BUILD_NAVY);
-                if (UnitState.AttackableArmies(Faction).Any() || CountryState.AttackableLand(Faction).Any()) options.Add(OPT_LAND_BATTLE);
-                if (UnitState.AttackableNavies(Faction).Any() || CountryState.AttackableSea(Faction).Any())  options.Add(OPT_SEA_BATTLE);
+                List<List<TargetRef>> optionTargets = new();
+                void Offer(string option, IEnumerable<TargetRef> targets)
+                {
+                    List<TargetRef> list = targets.ToList();
+                    if (list.Count == 0) return;
+                    options.Add(option);
+                    optionTargets.Add(list);
+                }
+                static IEnumerable<TargetRef> Refs(TargetKind kind, IEnumerable<int> ids) => ids.Select(id => new TargetRef(kind, id));
+                Offer(OPT_BUILD_ARMY, Refs(TargetKind.Country, CountryState.BuildableLand(Faction).ToCountryIds()));
+                Offer(OPT_BUILD_NAVY, Refs(TargetKind.Country, CountryState.BuildableSea(Faction).ToCountryIds()));
+                Offer(OPT_LAND_BATTLE, Refs(TargetKind.EmptyBattleCountry, CountryState.AttackableLandIds(Faction)).Concat(Refs(TargetKind.Unit, UnitState.AttackableArmyIds(Faction))));
+                Offer(OPT_SEA_BATTLE, Refs(TargetKind.EmptyBattleCountry, CountryState.AttackableSeaIds(Faction)).Concat(Refs(TargetKind.Unit, UnitState.AttackableNavyIds(Faction))));
 
                 var actionResp = await new InputRequest.SelectOptionRequestHandler(
-                    Faction, options, "Choose an action").BroadCast();
+                    Faction, options, "Choose an action") { OptionTargets = optionTargets }.BroadCast();
                 string selected = options[actionResp.ResponseCardIds[0]];
 
                 // Execute the chosen action

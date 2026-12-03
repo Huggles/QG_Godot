@@ -22,16 +22,42 @@ public sealed class PreferValuableTargetRule : IBotRule
 
     public IReadOnlySet<string> Kinds { get; } = new HashSet<string>
     {
-        "SelectCountry", "SelectUnit", "SelectBattleTarget", "SelectFaction", "SelectCard",
+        "SelectCountry", "SelectUnit", "SelectBattleTarget", "SelectFaction", "SelectCard", "SelectOption",
     };
 
     public IReadOnlySet<CliOptionKind> OptionKinds { get; } = new HashSet<CliOptionKind>
     {
-        CliOptionKind.Country, CliOptionKind.Unit, CliOptionKind.Faction, CliOptionKind.Card,
+        CliOptionKind.Country, CliOptionKind.Unit, CliOptionKind.Faction, CliOptionKind.Card, CliOptionKind.Option,
     };
 
+    /// <summary>
+    /// The step outcomes option <paramref name="i"/> leads to: its own target, or for an action option (Guns and Butter)
+    /// every target of that action. A battle prompt's country is an empty-space battle before it is a build.
+    /// </summary>
+    private static List<ChangeEvent> OutcomesOf(BotDecision decision, int i, Dictionary<TargetRef, ChangeEvent> byTarget)
+    {
+        CliOption option = decision.Options[i];
+        IEnumerable<TargetRef> targets = option.Kind switch
+        {
+            CliOptionKind.Country when decision.Request is InputRequest.SelectBattleTargetRequestHandler =>
+                new[] { new TargetRef(TargetKind.EmptyBattleCountry, option.Id), new TargetRef(TargetKind.Country, option.Id) },
+            CliOptionKind.Country => new[] { new TargetRef(TargetKind.Country, option.Id) },
+            CliOptionKind.Unit => new[] { new TargetRef(TargetKind.Unit, option.Id) },
+            CliOptionKind.Faction => new[] { new TargetRef(TargetKind.Faction, option.Id) },
+            CliOptionKind.Option when decision.Request is InputRequest.SelectOptionRequestHandler { OptionTargets: { } lists } opt
+                                      && opt.TargetOptionIds.IndexOf(option.Id) is var at and >= 0 && at < lists.Count => lists[at],
+            _ => null,
+        };
+        if (targets == null) return null;
+        if (option.Kind == CliOptionKind.Option)
+            return targets.Where(byTarget.ContainsKey).Select(t => byTarget[t]).ToList();
+        ChangeEvent first = targets.Where(byTarget.ContainsKey).Select(t => byTarget[t]).FirstOrDefault();
+        return first == null ? new List<ChangeEvent>() : new List<ChangeEvent> { first };
+    }
+
     public bool AppliesTo(BotDecision decision)
-        => decision.Request.OriginStepId >= 0 && decision.Request is not InputRequest.SelectUnitRequestHandler { IsRecall: true };
+        => decision.Request.OriginStepId >= 0 && decision.Request is not InputRequest.SelectUnitRequestHandler { IsRecall: true }
+           && decision.Request is not InputRequest.SelectOptionRequestHandler { OptionTargets: null };
 
     /// <summary>
     /// A play step asking which card to take (Reallocate Resources): each candidate is worth what playing
@@ -81,24 +107,22 @@ public sealed class PreferValuableTargetRule : IBotRule
             BotDanger.Choice carried = BotDanger.CarriedFor(decision.Faction);
             for (int i = 0; i < decision.Options.Count; i++)
             {
-                CliOption option = decision.Options[i];
-                TargetKind? kind = option.Kind switch
-                {
-                    CliOptionKind.Country => TargetKind.Country,
-                    CliOptionKind.Unit => TargetKind.Unit,
-                    CliOptionKind.Faction => TargetKind.Faction,
-                    _ => null,
-                };
-                if (kind == null) continue;
-                if (!byTarget.TryGetValue(new TargetRef(kind.Value, option.Id), out ChangeEvent outcome)) { sink.Unvalued(i); continue; }
+                List<ChangeEvent> reached = OutcomesOf(decision, i, byTarget);
+                if (reached == null) continue;
+                if (reached.Count == 0) { sink.Unvalued(i); continue; }
 
-                values[i] = ProjectionValuer.ValueOf(outcome, decision.Faction);
+                // An action option is worth its best target; one answering the danger or pressing a threat is enough.
+                foreach (ChangeEvent outcome in reached)
+                {
+                    double? value = ProjectionValuer.ValueOf(outcome, decision.Faction);
+                    if (value != null && (values[i] == null || value > values[i])) values[i] = value;
+                    if (carried != null) fits[i] = fits[i] == true || BotDanger.Fits(outcome, decision.Faction, carried);
+                    int hit = HitUnit(outcome);
+                    CountryState at = hit >= 0 ? BoardState.Live.CountryStateOf(UnitState.ForId(hit)) : null;
+                    home[i] |= at != null && BotThreats.AtCapital(decision.Faction, at.Id);
+                    vital[i] |= at != null && BotThreats.InVitalSea(decision.Faction, at.Id);
+                }
                 if (values[i] == null) sink.Unvalued(i);
-                if (carried != null) fits[i] = BotDanger.Fits(outcome, decision.Faction, carried);
-                int hit = HitUnit(outcome);
-                CountryState at = hit >= 0 ? BoardState.Live.CountryStateOf(UnitState.ForId(hit)) : null;
-                home[i] = at != null && BotThreats.AtCapital(decision.Faction, at.Id);
-                vital[i] = at != null && BotThreats.InVitalSea(decision.Faction, at.Id);
             }
 
             // The danger the card was played to answer (BotDanger) keeps only the targets that answer it, when any does.

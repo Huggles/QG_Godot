@@ -1091,6 +1091,12 @@ public abstract partial class InputRequest
         /// </summary>
         public List<OptionCard> OptionCards { get; set; }
 
+        /// <summary>
+        /// For an option that picks an action (Guns and Butter), per option in <see cref="TargetOptionIds"/> order: the
+        /// targets of the step's own outcomes it leads to, so a bot values the option as its best target. Null otherwise.
+        /// </summary>
+        public List<List<TargetRef>> OptionTargets { get; set; }
+
         [JsonConstructor]
         public SelectOptionRequestHandler(Faction targetFaction, List<string> targetOptionLabels, List<int> targetOptionIds, string modalTitle) : base(targetFaction)
         {

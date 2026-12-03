@@ -47,7 +47,10 @@ public sealed class PreferValuableCardRule : IBotLateRule
             if (values[i] == null && !line && delayed && CardState.ForId(cardId)?.CardLogic?.IsResponse == true) values[i] = 0;
             if (!line && values[i] != null && delayed) later[i] = DelayedCardValue.Of(cardId, decision.Faction);
             // A card its persona's agenda names is played for that agenda: part of its floor on top of what the play shows.
-            if (values[i] != null && decision.Spec.Kind == "HandCardPlay") later[i] += BotPersonas.PlayBonus(decision.Faction, cardId);
+            // Not a Response no coming turn can set off: Japan put down China Offensive with no army near China, turn after turn,
+            // instead of the Build Navy that would land there (2026-12-03).
+            bool deadResponse = delayed && later[i] <= 0 && CardState.ForId(cardId)?.CardLogic?.IsResponse == true;
+            if (values[i] != null && decision.Spec.Kind == "HandCardPlay" && !deadResponse) later[i] += BotPersonas.PlayBonus(decision.Faction, cardId);
         }
 
         for (int i = 0; i < decision.Options.Count; i++)
