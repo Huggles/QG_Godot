@@ -236,6 +236,7 @@
   },
   "JAPAN": {
     "Spaces": { "CHINA": 0.5, "SEA_OF_JAPAN": 1, "CASPIAN_SEA": -1, "BLACK_SEA": -1 },
+    "StartCards": [ "ResponseSpecialNavalLandingForces" ],
     "Agendas": [
       {
         "Id": "SouthernArea",
@@ -320,7 +321,7 @@
         "Name": "Southern Resources",
         "Description": "Strikes south for the islands and Australia, then India.",
         "Start": "SouthernArea",
-        "StartCards": [ "StatusGreaterEastAsiaCoProsperitySphere", "ResponseSpecialNavalLandingForces" ],
+        "StartCards": [ "StatusGreaterEastAsiaCoProsperitySphere" ],
         "Switch": [
           { "From": [ "SouthernArea", "India" ], "To": "HomeDefence", "When": { "EnemyNear": ["JAPAN", "SEA_OF_JAPAN"] } },
           { "From": [ "HomeDefence" ], "To": "SouthernArea", "When": { "NoEnemyNear": ["JAPAN", "SEA_OF_JAPAN"] } },
@@ -440,7 +441,7 @@
         "Name": "Deep Defence",
         "Description": "Trades space for time, then counterattacks.",
         "Start": "Motherland",
-        "StartCards": [ "ResponseMoscow", "ResponseStalingrad" ],
+        "StartCards": [ "StatusWomenConscripts", "StatusScorchedEarth", "ResponseMoscow", "BuildArmy" ],
         "Switch": [
           { "From": [ "Motherland", "Counteroffensive", "FarEast" ], "To": "Comeback", "When": { "EnemyHolds": ["MOSCOW"] } },
           { "From": [ "Comeback" ], "To": "Motherland", "When": { "Holds": ["MOSCOW"], "NoEnemyNear": ["MOSCOW"] } },
@@ -557,7 +558,7 @@
         "Name": "Mare Nostrum",
         "Description": "Rules the Mediterranean and Africa, then pushes on to India.",
         "Start": "Mediterranean",
-        "StartCards": [ "StatusImperoItaliano", "StatusMareNostrum" ],
+        "StartCards": [ "StatusImperoItaliano", "StatusMareNostrum", "BuildNavy" ],
         "Switch": [
           { "From": [ "Mediterranean", "Somaliland" ], "To": "DefendItaly", "When": { "CapitalThreatened": true } },
           { "From": [ "Mediterranean" ], "To": "Somaliland", "When": { "TargetsHeld": true } },
@@ -569,7 +570,7 @@
         "Name": "Eastern Crusade",
         "Description": "Marches with Germany against the Soviets.",
         "Start": "Crusade",
-        "StartCards": [ "StatusAntiCommunistSentiment", "ResponseRomanianReinforcements" ],
+        "StartCards": [ "StatusAntiCommunistSentiment", "ResponseRomanianReinforcements", "BuildNavy", "EventItalianEastAfrica" ],
         "Switch": [
           { "From": [ "Crusade" ], "To": "DefendItaly", "When": { "CapitalThreatened": true } },
           { "From": [ "DefendItaly" ], "To": "Crusade", "When": { "CapitalThreatened": false } }
@@ -579,6 +580,7 @@
   },
   "UNITED_STATES": {
     "Spaces": { "LATIN_AMERICA": -1, "CANADA": -1, "PACIFIC_NORTH_WEST": -1, "CASPIAN_SEA": -1, "BLACK_SEA": -1 },
+    "StartCards": [ "StatusSuperiorShipyards" ],
     "Agendas": [
       {
         "Id": "IslandHopping",
@@ -669,7 +671,7 @@
         "Name": "Europe First",
         "Description": "Builds up in Britain and lands in France, then turns to the Pacific.",
         "Start": "Overlord",
-        "StartCards": [ "StatusAmphibiousLandings", "StatusWartimeProduction" ],
+        "StartCards": [ "StatusAmphibiousLandings", "BuildNavy" ],
         "Switch": [
           { "From": [ "Overlord", "IslandHopping" ], "To": "HomeFront", "When": { "EnemyNear": ["US_EAST", "US_WEST"] } },
           { "From": [ "HomeFront" ], "To": "Overlord", "When": { "NoEnemyNear": ["US_EAST", "US_WEST"] } },
