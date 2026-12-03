@@ -70,7 +70,7 @@ Rules (`Rules/`), with the prompt kinds they answer:
    cards that clear it are compared (no enemy piece left in or next to the space); else a card that takes an empty star.
    Logged `PICK X: danger at ...`. A card that only part-answers it (one of two Navies) is searched beside the best others
    (`part answer to the danger at ...`). Planning (step 3) can still drop it.
-2. **Shortlist**: the best `bot_pimc_top` (5) cards by `value + later + threat bonus` (`BotThreats.Bonus`: capital /
+2. **Shortlist**: the best `bot_pimc_top` (5) cards (copies of one card count once, so three Build Armies cannot fill planning's 3 slots) by `value + later + threat bonus` (`BotThreats.Bonus`: capital /
    vital-sea intruder pressure on the 1-10 scale).
 3. **Own-card plans** (`Agent/OwnPlans.cs`, `bot_own_plans`, default all): every order of the hand over our next
    `bot_plan_turns` (3) own turns, **every other faction idle**, cheap. Pass is a first choice too. Keeps the best

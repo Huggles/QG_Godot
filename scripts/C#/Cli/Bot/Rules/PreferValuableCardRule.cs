@@ -143,9 +143,11 @@ public sealed class PreferValuableCardRule : IBotLateRule
         List<int> pool = danger is { Exclusive: true, Shortlist.Count: > 0 } ? danger.Shortlist : valued;
 
         // The cards searched are the best by play, later and threat value, so a card that deals with an intruder is searched.
+        // Copies of one card are one play: three Build Armies must not fill the plan's slots and push Build Navy out.
         double before = Math.Max(pool.Max(i => values[i].Value + later[i]) - pool.Min(i => values[i].Value + later[i]), 1) / 9;
         List<int> top = pool
             .OrderByDescending(i => values[i].Value + later[i] + BotThreats.Bonus(decision.Options[i].Id, faction) * before).ThenBy(i => i)
+            .GroupBy(i => decision.Options[i].Label).Select(g => g.First())
             .Take(PimcSearch.Top).ToList();
         if (danger is { Exclusive: false }) top.AddRange(danger.Shortlist.Except(top));
 
