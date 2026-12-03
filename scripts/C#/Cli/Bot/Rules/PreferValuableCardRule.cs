@@ -68,6 +68,20 @@ public sealed class PreferValuableCardRule : IBotLateRule
 
     private static bool IsReallocate(int cardId) => CardState.ForId(cardId)?.CardLogic is MutatorReallocateResources;
 
+    /// <summary>A Status on <paramref name="faction"/>'s table used at the start of its turn without spending the play (Superior Planning, Volkssturm).</summary>
+    internal static bool IsFreeStatus(int cardId, Faction faction) =>
+        CardState.ForId(cardId)?.CardLogic is { IsFreePlayStepActivation: true } && BoardState.Live.ForFaction(faction).Status.Contains(cardId);
+
+    /// <summary>Every other card held on the totals just under <paramref name="pick"/>, every rule's points included, so no other rule lifts one over it.</summary>
+    private static void Hold(BotDecision decision, BotAdvice advice, double?[] values, int pick)
+    {
+        double hold = advice.ScoreAt(pick) - 0.01;
+        double weight = advice.CurrentWeight;
+        for (int i = 0; i < values.Length; i++)
+            if (weight > 0 && decision.Options[i].Kind == CliOptionKind.Card && !advice.IsVetoed(i) && i != pick && advice.ScoreAt(i) > hold)
+                advice.Score(i, (hold - advice.ScoreAt(i)) / weight);
+    }
+
     /// <summary>A play this many VP below the best searched one still goes on the die (<c>bot_die_margin</c>, 1).</summary>
     public static double MarginVp => CliArgs.GetDouble("bot_die_margin", 1.0);
 
@@ -92,6 +106,20 @@ public sealed class PreferValuableCardRule : IBotLateRule
         Faction faction = decision.Faction;
         BotDanger.Clear(faction);
         List<int> valued = Enumerable.Range(0, values.Length).Where(i => values[i] != null && !advice.IsVetoed(i)).ToList();
+        if (valued.Count < 2) return;
+
+        // A free start-of-turn Status (Superior Planning) leaves the play unspent, so it goes first unless it costs us;
+        // played after a card, its "beginning of your turn" is gone. One that costs us is not searched as a play either.
+        List<int> free = valued.Where(i => IsFreeStatus(decision.Options[i].Id, faction)).ToList();
+        int first = free.Where(i => values[i] >= 0).DefaultIfEmpty(-1).First();
+        if (first >= 0)
+        {
+            advice.PickNote = $"free start-of-turn {decision.Options[first].Label} first, the play stays";
+            if (CliArgs.Verbose) DebugUtilities.PrintAi($"PICK {faction}: {advice.PickNote}");
+            Hold(decision, advice, values, first);
+            return;
+        }
+        valued = valued.Except(free).ToList();
         if (valued.Count < 2) return;
 
         // Danger first: a card answering it (BotDanger) is all that is compared.
@@ -174,12 +202,7 @@ public sealed class PreferValuableCardRule : IBotLateRule
 
         // Written as a difference on top of what Apply scored, so this rule's total is the new value.
         advice.Score(pick, searched[decision.Options[pick].Id] + threat[pick] - values[pick].Value);
-        // Held on the totals, every rule's points included, so no other rule lifts another card over the pick.
-        double hold = advice.ScoreAt(pick) - 0.01;
-        double weight = advice.CurrentWeight;
-        for (int i = 0; i < values.Length; i++)
-            if (weight > 0 && decision.Options[i].Kind == CliOptionKind.Card && !advice.IsVetoed(i) && i != pick && advice.ScoreAt(i) > hold)
-                advice.Score(i, (hold - advice.ScoreAt(i)) / weight);
+        Hold(decision, advice, values, pick);
 
         if (CliArgs.Verbose)
         {

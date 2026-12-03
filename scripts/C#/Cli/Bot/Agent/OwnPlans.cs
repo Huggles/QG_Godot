@@ -31,6 +31,7 @@ public static class OwnPlans
         foreach (Faction each in StaticGameData.PlayableFactions)
             if (FactionState.ForEnum(each) != null) ProjectionValuer.CardWorth(each);
         IReadOnlyDictionary<int, double> prices = ProjectionValuer.HandPrices(faction);
+        PimcSearch.NotePutBacks(faction);
         HashSet<int> hand = BoardState.Live.ForFaction(faction).Hand.ToHashSet();
         // One deal of what we cannot see: idle factions never play, so only our own draws depend on it.
         BoardState dealt = PimcSearch.Deal(faction, new Random(PimcSearch.Seed(faction)));
@@ -76,6 +77,7 @@ public static class OwnPlans
             return (ProjectionValuer.Value(board, faction, IsmctsSearch.Horizon(board, over), ProjectionValuer.WithoutPlayed(prices, played)), new List<int>());
 
         // Only cards in hand now: what we draw by then is luck, and planning on it would be clairvoyance.
+        board = IsmctsSearch.FreeUses(board, GameSituation.NewTurnOn(board), faction, built);
         GameSituation situation = GameSituation.NewTurnOn(board);
         (double Value, List<int> Later) best = (double.NegativeInfinity, null);
         foreach (int action in IsmctsSearch.Legal(situation, faction))

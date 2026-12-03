@@ -5,7 +5,7 @@ description: "How the AI (bot) plays: the rule engine, how a card play is chosen
 
 # How the AI plays
 
-Written 2026-12-03, state of master at `0d908729`. When the code and this guide disagree, the code wins; fix the guide.
+Written 2026-12-03, kept current with master (last checked after the free-use and Rosie fixes). When the code and this guide disagree, the code wins; fix the guide.
 Every file named below is under `scripts/C#/Cli/Bot/` unless a path says otherwise. Most classes open with a long doc
 comment that is the best explanation of that piece: read it before changing the class.
 
@@ -62,6 +62,10 @@ Rules (`Rules/`), with the prompt kinds they answer:
 
 **ApplyLate** (only on our own play step, with `bot_pimc` or `bot_ismcts` on):
 
+0. **Free start-of-turn Statuses first**: a Status on our table used without spending the play (Superior Planning,
+   Volkssturm; `CardLogic.IsFreePlayStepActivation`) is picked before anything else unless its value is negative, since
+   after a card its "beginning of your turn" is gone. Logged `PICK X: free start-of-turn ... first, the play stays`. The
+   prompt then comes back for the real card. One with a negative value is dropped from the comparison.
 1. **Danger first** (`BotDanger`, `bot_danger`): if an enemy can attack a held star, the capital or the vital sea, only the
    cards that answer it are compared; else a card that takes an empty star. Logged `PICK X: danger at ...`.
 2. **Shortlist**: the best `bot_pimc_top` (5) cards by `value + later + threat bonus` (`BotThreats.Bonus`: capital /
@@ -147,6 +151,12 @@ Pieces of supporting code: `VpMath` (exact VP formula and reach), `MapDistance` 
 - **A turn's automatic steps** (supply, VP, discard, draw, end) run on the fork through `TurnSimulator.RunStep`, the same
   `StepRules` the live game uses (`turn_check=true` proves it against a live game). Forkable step mutators run
   (`IForkableStepMutator`, e.g. Rosie). Reaction windows inside steps and the Total War Air step are not simulated.
+- **Free uses on forks** (`IsmctsSearch.FreeUses`): at the start of every later turn in the tree and every planned turn,
+  the actor's free start-of-turn Statuses are used first (projected with greedy targets), and they are never a turn's play
+  (`Legal` leaves them out).
+- **Rosie on forks**: before a search, `PimcSearch.NotePutBacks` lists the live hand cards `give_up_worst_cards` would put
+  back (keep value below an average draw); at the searching faction's Discard step on a fork, Rosie puts back those
+  still in hand. Other factions' hands are dealt, so they put back nothing.
 - A Status/Response root that our own next turn fires gets a small bonus (`bot_own_trigger`, 5% of its gain × fired share).
 - Cost: ~1–3 s per Hard card choice (planning 0.1–1 s, search 1–2 s), more late in a crowded game. `bot_perf=true` profiles.
 
@@ -154,10 +164,11 @@ Pieces of supporting code: `VpMath` (exact VP formula and reach), `MapDistance` 
 
 - **`later` decides too many picks** since plans: search values shrank (the pass lane plays the good cards a turn later), so
   Statuses with search ~0 and later 2–6 (Rosie, Rationing, Kamikaze, Moscow) win. Idea: count `later` only past the plan's turns.
-- **Free start-of-turn Statuses** (Superior Planning, Volkssturm): live, the bot uses them only on some turns, because they
-  compete with the turn's card in the search; the search counts using one as the whole turn. Fix in progress: always use
-  them first; on forks, use them before the turn's card.
-- **Rosie the Riveter on forks** is always declined (no cards picked), so its search value is 0. Live use is correct.
+- **Rosie the Riveter on forks** puts back only the live hand's cards worth less than an average draw (§7); cards drawn
+  on a fork are never put back, so its later-turn value is still underestimated. Measuring the put-backs costs ~0.6 s for
+  the US while Rosie is in hand or on the table.
+- A test position started at round 2 with full decks (Germany + Superior Planning) slows to 20–60 s per search by round 6,
+  with or without the free-use fix; the base game stays ~1–2 s. Not investigated.
 - Reallocate can still look good when the search draws lucky cards (max over fresh draws is clairvoyant).
 - Reactions are not tree nodes; follow-up target prompts do not remember the searched plan.
 

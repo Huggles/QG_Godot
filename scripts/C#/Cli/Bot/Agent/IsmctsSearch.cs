@@ -84,6 +84,7 @@ public static class IsmctsSearch
     public static Dictionary<int, double> Values(IReadOnlyList<int> cardIds, Faction faction, IReadOnlyDictionary<int, List<int>> plans = null)
     {
         Stopwatch clock = Stopwatch.StartNew();
+        PimcSearch.NotePutBacks(faction);
         List<int> rootActions = cardIds.Prepend(Pass).ToList();
         // A plan of n later turns needs n more rounds of every faction, our own last turn included.
         int depth = plans == null || plans.Count == 0 ? Depth
@@ -169,6 +170,11 @@ public static class IsmctsSearch
             if (FactionState.ForEnum(actor) != null)
             {
                 GameSituation situation = turn == 0 ? GameSituation.Live.WithBoard(board) : GameSituation.NewTurnOn(board);
+                if (turn > 0)
+                {
+                    board = FreeUses(board, situation, actor, lane.Built);
+                    situation = GameSituation.NewTurnOn(board);
+                }
                 int action;
                 if (turn == 0) action = lane.Top.Action;
                 else if (actor == faction && lane.Later != null && ownTurns < lane.Later.Count
@@ -298,13 +304,29 @@ public static class IsmctsSearch
         return (best, false);
     }
 
-    /// <summary>Pass first, then the cards <paramref name="actor"/> could play or activate in <paramref name="situation"/>.</summary>
+    /// <summary>
+    /// <paramref name="actor"/>'s free start-of-turn Statuses (Superior Planning, Volkssturm) used before its play, as the live bot
+    /// uses them (<see cref="PreferValuableCardRule.IsFreeStatus"/>): they leave the play unspent, so they are no turn's play here.
+    /// </summary>
+    internal static BoardState FreeUses(BoardState board, GameSituation situation, Faction actor, List<StepOption> built)
+    {
+        foreach (int id in board.ForFaction(actor).Status.ToList())
+        {
+            CardLogic logic = CardState.ForId(id)?.CardLogic;
+            if (logic is not { IsFreePlayStepActivation: true } || !logic.CanBeActivated(situation.WithBoard(board))) continue;
+            GameSituation used = ProjectionValuer.ProjectCard(id, situation.WithBoard(board.Fork()), actor, true, built);
+            if (used != null) board = used.Board;
+        }
+        return board;
+    }
+
+    /// <summary>Pass first, then the cards <paramref name="actor"/> could play or activate in <paramref name="situation"/>; a free start-of-turn Status is no play.</summary>
     internal static List<int> Legal(GameSituation situation, Faction actor)
     {
         FactionRecord piles = situation.Board.ForFaction(actor);
         List<int> legal = new() { Pass };
         foreach (CardState card in CardState.ForIds(piles.Hand.Concat(piles.Status).Concat(piles.Response).ToList()))
-            if (card.CardLogic != null && card.CardLogic.CanBeActivated(situation)) legal.Add(card.Id);
+            if (card.CardLogic != null && !(card.CardLogic.IsFreePlayStepActivation && piles.Status.Contains(card.Id)) && card.CardLogic.CanBeActivated(situation)) legal.Add(card.Id);
         return legal;
     }
 
