@@ -148,6 +148,22 @@ custom_minimum_size = Vector2(0, 14)
 layout_mode = 2
 mouse_filter = 2
 
+[node name="ExtrasHeader" type="Label" parent="Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MenuSection"
+text = "MENU_HDR_EXTRAS"
+
+[node name="PersonaEditorButton" parent="Column" instance=ExtResource("5_cmd")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="GapExtras" type="Control" parent="Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
+mouse_filter = 2
+
 [node name="SystemSeparator" type="HSeparator" parent="Column" unique_id=1402117015]
 layout_mode = 2
 

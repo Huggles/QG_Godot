@@ -11,6 +11,7 @@ public partial class MainMenu : Control
 	private const string LobbyScenePath        = "res://scenes/menu/MultiplayerLobby.tscn";
 	private const string JoinScenePath         = "res://scenes/menu/JoinGameScreen.tscn";
 	private const string SteamLobbiesScenePath = "res://scenes/menu/SteamFriendLobbiesScreen.tscn";
+	private const string PersonaEditorScenePath = "res://scenes/menu/PersonaEditorScreen.tscn";
 
 	public enum LobbyIntent { None, HostGodot, HostSteam, JoinSteam }
 
@@ -136,6 +137,13 @@ public partial class MainMenu : Control
 		leaderboard.Pressed     += OnLeaderboardPressed;
 		settings.Pressed        += OnSettingsPressed;
 		quit.Pressed            += OnQuitPressed;
+
+		// Extras are debug-build tools: a release export hides the whole section.
+		var personaEditor = GetNode<MenuPanelButton>("%PersonaEditorButton");
+		personaEditor.ButtonText = "MENU_BTN_PERSONA_EDITOR";
+		personaEditor.Pressed   += OnPersonaEditorPressed;
+		foreach (string node in new[] { "%ExtrasHeader", "%PersonaEditorButton", "%GapExtras" })
+			GetNode<Control>(node).Visible = !GameContext.IsProductionBuild;
 
 		// Greyed out until Steam confirms the ladder exists — see EnableLeaderboardIfAvailableAsync.
 		// Disabled is only the visual half of that gate: MenuPanelButton fires Pressed even while
@@ -302,6 +310,12 @@ public partial class MainMenu : Control
 	private void OnLoadGamePressed()
 	{
 		SceneFlow.ChangeScene(this, LoadGameScenePath);
+	}
+
+	private void OnPersonaEditorPressed()
+	{
+		if (_flowBusy || GameContext.IsProductionBuild) return;
+		SceneFlow.ChangeScene(this, PersonaEditorScenePath);
 	}
 
 	private void OnMultiplayerHostPressed()

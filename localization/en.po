@@ -34,6 +34,12 @@ msgstr "PLAY"
 msgid "MENU_HDR_MULTIPLAYER"
 msgstr "MULTIPLAYER"
 
+msgid "MENU_HDR_EXTRAS"
+msgstr "EXTRAS"
+
+msgid "MENU_BTN_PERSONA_EDITOR"
+msgstr "Persona Editor"
+
 msgid "MENU_BTN_TUTORIAL"
 msgstr "Tutorial"
 

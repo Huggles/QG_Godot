@@ -1,0 +1,235 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/C#/Menu/BrassFrame.cs" id="bf_script"]
+[ext_resource type="Script" path="res://scripts/C#/Menu/PersonaEditorScreen.cs" id="3_script"]
+[ext_resource type="PackedScene" path="res://scenes/menu/ParallaxBackdrop.tscn" id="9_bdrop"]
+[ext_resource type="Theme" path="res://scenes/menu/theme/MenuTheme.tres" id="4_theme"]
+[ext_resource type="Material" path="res://scenes/menu/theme/FrostedPanel.tres" id="5_frost"]
+[ext_resource type="PackedScene" uid="uid://b8qgactbtn02" path="res://scenes/menu/MenuActionButton.tscn" id="6_action"]
+
+[node name="Control" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("3_script")
+
+[node name="Backdrop" parent="." instance=ExtResource("9_bdrop")]
+layout_mode = 1
+
+[node name="Scrim" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.02, 0.024, 0.018, 0.35)
+
+[node name="Card" type="PanelContainer" parent="."]
+material = ExtResource("5_frost")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 48.0
+offset_top = 36.0
+offset_right = -48.0
+offset_bottom = -36.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("4_theme")
+
+[node name="Margin" type="MarginContainer" parent="Card"]
+layout_mode = 2
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 12
+
+[node name="Layout" type="VBoxContainer" parent="Card/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Header" type="HBoxContainer" parent="Card/Margin/Layout"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="ModeTabs" type="HBoxContainer" parent="Card/Margin/Layout/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 8
+theme_override_constants/separation = 4
+
+[node name="HeaderSpacer" type="Control" parent="Card/Margin/Layout/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="TitleBlock" type="VBoxContainer" parent="Card/Margin/Layout/Header"]
+layout_mode = 2
+theme_override_constants/separation = -4
+
+[node name="Kicker" type="Label" parent="Card/Margin/Layout/Header/TitleBlock"]
+layout_mode = 2
+theme_type_variation = &"MenuKicker"
+text = "DEBUG  ·  AI EDITOR"
+horizontal_alignment = 2
+
+[node name="TitleLabel" type="Label" parent="Card/Margin/Layout/Header/TitleBlock"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MenuTitle"
+text = "Personas"
+horizontal_alignment = 2
+
+[node name="HeaderRule" type="HSeparator" parent="Card/Margin/Layout"]
+layout_mode = 2
+
+[node name="Columns" type="HBoxContainer" parent="Card/Margin/Layout"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 28
+
+[node name="FactionColumn" type="VBoxContainer" parent="Card/Margin/Layout/Columns"]
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="FactionHeader" type="Label" parent="Card/Margin/Layout/Columns/FactionColumn"]
+layout_mode = 2
+theme_type_variation = &"MenuSection"
+text = "Faction"
+
+[node name="FactionList" type="VBoxContainer" parent="Card/Margin/Layout/Columns/FactionColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ItemColumn" type="VBoxContainer" parent="Card/Margin/Layout/Columns"]
+custom_minimum_size = Vector2(380, 0)
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ItemHeader" type="Label" parent="Card/Margin/Layout/Columns/ItemColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MenuSection"
+text = "Personas"
+
+[node name="ItemScroll" type="ScrollContainer" parent="Card/Margin/Layout/Columns/ItemColumn"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="ItemList" type="VBoxContainer" parent="Card/Margin/Layout/Columns/ItemColumn/ItemScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="ItemButtons" type="HBoxContainer" parent="Card/Margin/Layout/Columns/ItemColumn"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="NewButton" type="Button" parent="Card/Margin/Layout/Columns/ItemColumn/ItemButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "New"
+
+[node name="DuplicateButton" type="Button" parent="Card/Margin/Layout/Columns/ItemColumn/ItemButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Duplicate"
+
+[node name="DeleteButton" type="Button" parent="Card/Margin/Layout/Columns/ItemColumn/ItemButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Delete"
+
+[node name="DetailColumn" type="VBoxContainer" parent="Card/Margin/Layout/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="DetailHead" type="HBoxContainer" parent="Card/Margin/Layout/Columns/DetailColumn"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="DetailHeader" type="Label" parent="Card/Margin/Layout/Columns/DetailColumn/DetailHead"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 8
+theme_type_variation = &"MenuSection"
+text = "Details"
+text_overrun_behavior = 3
+
+[node name="ResetItemButton" type="Button" parent="Card/Margin/Layout/Columns/DetailColumn/DetailHead"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+text = "Reset to default"
+
+[node name="DetailPanel" type="PanelContainer" parent="Card/Margin/Layout/Columns/DetailColumn"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"MenuInset"
+
+[node name="DetailScroll" type="ScrollContainer" parent="Card/Margin/Layout/Columns/DetailColumn/DetailPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="DetailMargin" type="MarginContainer" parent="Card/Margin/Layout/Columns/DetailColumn/DetailPanel/DetailScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 10
+
+[node name="Details" type="VBoxContainer" parent="Card/Margin/Layout/Columns/DetailColumn/DetailPanel/DetailScroll/DetailMargin"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 26
+
+[node name="Footer" type="HBoxContainer" parent="Card/Margin/Layout"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="BackButton" parent="Card/Margin/Layout/Footer" instance=ExtResource("6_action")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="StatusLabel" type="Label" parent="Card/Margin/Layout/Footer"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+theme_type_variation = &"MenuMuted"
+text = "Game defaults"
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="ResetAllButton" parent="Card/Margin/Layout/Footer" instance=ExtResource("6_action")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(380, 60)
+layout_mode = 2
+
+[node name="BrassFrame" type="ColorRect" parent="Card"]
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("bf_script")
+Inset = 14.0
+BracketLength = 34.0

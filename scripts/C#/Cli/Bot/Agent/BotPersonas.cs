@@ -11,10 +11,10 @@ using Godot;
 /// floor of VP when the faction weighs giving them up (<see cref="CardFloor"/>). The persona's switch rules move it to another agenda when their conditions hold, checked
 /// at the faction's card play, once it has followed the current one for <see cref="MinTurns"/> own turns.
 /// <c>bot_personas=all|none|AXIS|ALLIES</c>, all by default; <c>bot_persona_GERMANY=SeaLion</c> picks one.
+/// The persona editor's edited copy replaces the file while it exists (<see cref="PersonaOverrides"/>).
 /// </summary>
 public static class BotPersonas
 {
-    private const string DataPath = "res://assets/data/QGData_Personas.json";
 
     /// <summary>Space value at an agenda target of weight 1 (<c>bot_agenda_weight</c>, 1), in units of a piece's map value.</summary>
     public static double Weight => CliArgs.GetDouble("bot_agenda_weight", 1.0);
@@ -334,12 +334,19 @@ public static class BotPersonas
         return (pull, named);
     }
 
+    /// <summary>Drops the loaded personas, so the next game or skirmish screen reads the persona editor's latest.</summary>
+    public static void Reload()
+    {
+        lock (Gate) _data = null;
+    }
+
     private static Dictionary<string, FactionPersonas> Load()
     {
+        string path = PersonaOverrides.ActivePath;
         try
         {
-            using var file = FileAccess.Open(DataPath, FileAccess.ModeFlags.Read);
-            Dictionary<string, FactionPersonas> data = JsonSerializer.Deserialize<Dictionary<string, FactionPersonas>>(file.GetAsText()) ?? new();
+            Dictionary<string, FactionPersonas> data = PersonaOverrides.Read(path);
+            if (path != PersonaOverrides.DefaultPath) GD.Print($"AI personas read from the persona editor's copy, {path}");
             // A persona naming an agenda its faction does not have would silently never start on it or switch to it.
             foreach ((string faction, FactionPersonas own) in data)
             {
@@ -352,7 +359,7 @@ public static class BotPersonas
         }
         catch (Exception e)
         {
-            GD.PushError($"Could not read {DataPath}: {e.Message}");
+            GD.PushError($"Could not read {path}: {e.Message}");
             return new();
         }
     }

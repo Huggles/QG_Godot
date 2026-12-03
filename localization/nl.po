@@ -41,6 +41,14 @@ msgstr "SPELEN"
 msgid "MENU_HDR_MULTIPLAYER"
 msgstr "MULTIPLAYER"
 
+#. en: EXTRAS
+msgid "MENU_HDR_EXTRAS"
+msgstr "EXTRA'S"
+
+#. en: Persona Editor
+msgid "MENU_BTN_PERSONA_EDITOR"
+msgstr "Persona-editor"
+
 #. en: Tutorial
 msgid "MENU_BTN_TUTORIAL"
 msgstr "Tutorial"
