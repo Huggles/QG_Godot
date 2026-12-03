@@ -153,7 +153,7 @@ Pieces of supporting code: `VpMath` (exact VP formula and reach), `MapDistance` 
   luck of the deal cannot decide (before lanes, do-nothing cards came out ±10 VP). Lanes share nothing: thread count
   never changes a pick.
 - **Tree**: `bot_ismcts_trees` (2) × `bot_ismcts_iterations` (24) passes. Enemy choices minimise our value, teammates
-  maximise it (UCB, `bot_ismcts_c` 0.7, widening 1+√n). Past the tree, one random cheap card a turn.
+  maximise it (UCB, `bot_ismcts_c` 0.7, widening 1+√n). Past the tree, every other faction plays its best build or battle a turn (`bot_ismcts_build_battle_replies`, all: one copy each of Build Army, Build Navy, Land Battle, Sea Battle on a fork, the worst board for us kept for an enemy, the best for a teammate; a random card if it holds none). A random card let the Soviets leave Moscow and the Ukraine open, so Italy's march there looked worth 25 VP (2026-12-03).
 - **Our own later turns**: with plans, the lane plays its plan's card on our turns 2 and 3 (the best card on a fork when
   the planned one is no longer legal). Without plans, `bot_ismcts_own_all`: try every legal card, keep the best board.
 - **Depth**: `bot_ismcts_depth` (7) turns; with plans, raised to reach our 3rd turn (6 factions × 2 + 1 = 13).
@@ -168,7 +168,7 @@ Pieces of supporting code: `VpMath` (exact VP formula and reach), `MapDistance` 
   back (keep value below an average draw); at the searching faction's Discard step on a fork, Rosie puts back those
   still in hand. Other factions' hands are dealt, so they put back nothing.
 - A Status/Response root that our own next turn fires gets a small bonus (`bot_own_trigger`, 5% of its gain × fired share).
-- Cost: ~1–3 s per Hard card choice (planning 0.1–1 s, search 1–2 s), more late in a crowded game. `bot_perf=true` profiles.
+- Cost: ~2–4 s per Hard card choice (planning 0.1–1 s, search 2–3 s since build/battle replies, about twice the random-card search), more late in a crowded game. `bot_perf=true` profiles.
 
 ## 8. Known gaps (as of 2026-12-03)
 
