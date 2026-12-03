@@ -1,0 +1,192 @@
+---
+name: bot-ai
+description: "How the AI (bot) plays: the rule engine, how a card play is chosen (own-card plans, ISMCTS tree search, the die), how a board is valued in VP, space maps, personas, threats, delayed card values, and how to test a change (headless sims, temp scenarios, bot_compare, the log lines). Use before changing, tuning, debugging or explaining any AI decision."
+---
+
+# How the AI plays
+
+Written 2026-12-03, state of master at `0d908729`. When the code and this guide disagree, the code wins; fix the guide.
+Every file named below is under `scripts/C#/Cli/Bot/` unless a path says otherwise. Most classes open with a long doc
+comment that is the best explanation of that piece: read it before changing the class.
+
+## 1. Big picture
+
+- The game asks every player, human or bot, through `InputRequest` prompts (play a card, pick a country, pick a unit,
+  discard...). A bot answers the same prompts, on the host, from a serialized copy of the request
+  (a field marked `[JsonIgnore]` never reaches a bot).
+- One bot class answers every prompt: `Cli/RandomInputProvider.cs`. It builds a `BotDecision` (the prompt, its legal
+  options), asks the **rules** (`BotRuleEngine`) for vetoes and scores, groups the options into tiers by score and picks
+  inside the top tier. All randomness comes from one counted stream (`decision_seed`), so a seed replays a game exactly.
+- Two places use the same bot:
+  - **GUI AI seats**: `scripts/C#/Ai/AiSeatRuntime.cs`. `SeatRules` is the rule list. `HardSwitches` are the valuation
+    switches a Hard seat plays with (`bot_material, bot_reach, bot_card_value, bot_scarcity, bot_threat, bot_pimc,
+    bot_ismcts, bot_deck_tempo`); `SeatSwitches` are on at every difficulty (`bot_fund_builds, bot_tiebreak_nudges,
+    bot_delayed_cards`). The GUI forces them per faction with `BotSides.Force`.
+  - **Headless sims** (`cli=true sim=true`): every switch is off unless passed on the command line (see §9).
+- A switch is read with `BotSides.Includes("bot_x", default, faction)`: values `all|none|AXIS|ALLIES`, so one side can
+  play with a change and the other without.
+
+## 2. The rule engine (every prompt)
+
+`IBotRule` (read its doc comment): a rule **never picks**. It writes vetoes and scores into a `BotAdvice`; the engine
+decides. Hard constraints: no randomness, no mutation of live state, never re-derive legality (the offer set is legal).
+
+- Rules run in the fixed order of `BotRuleRegistry.All` (float sums depend on order; add new rules at the end).
+- If the vetoes would leave no option, **all** vetoes are dropped (`Floored`), scores kept.
+- `IBotLateRule.ApplyLate` runs after every rule's `Apply`: that is where the card-play search lives.
+- Options within `tierWidth` of each other form one tier; the pick is uniform inside the top tier.
+
+Rules (`Rules/`), with the prompt kinds they answer:
+
+| Rule | Does |
+|---|---|
+| `no_hollow` | vetoes a card whose every effect is hollow now |
+| `avoid_empty_battle`, `avoid_dead_battle_card` | no battle on an empty space / no battle card without a target |
+| `prefer_vacant_deploy`, `prefer_supply_star_deploy`, `prefer_agenda_target` | deploy-target nudges (small, `BotNudge`) |
+| `prefer_valuable_card` | **the card play** (HandCardPlay, ActivateCard). See §3 |
+| `prefer_valuable_target` | any target prompt: projects each option's own event and scores it in VP (§4) |
+| `prefer_cheap_recall` | empty unit pool: recall the piece whose loss costs least |
+| `keep_cards_to_end` | vetoes spending extra cards (Reallocate, discard costs) if hand+deck would run out before the end |
+| `give_up_worst_cards` | discards, Rosie the Riveter put-backs, Superior Planning reorders: by `DelayedCardValue.KeepValue` |
+| `reallocate_for_builds` | exists, off (measured worse) |
+
+## 3. How a card play is chosen (`Rules/PreferValuableCardRule.cs`)
+
+**Apply** (every rule-consult): for each playable card
+
+- `values[i]` = `ProjectionValuer.ValueCard`: play the card on a fork of the live board with greedy targets, run the
+  after-reactions it opens (`ReactionForecast`), and value the board (§4). `null` = cannot be projected (unvalued).
+- `later[i]` (HandCardPlay, `bot_delayed_cards`): for a Status/Response, `DelayedCardValue.Of` = what it is worth on later
+  turns (own-turn firings, enemy-turn firings, card-quality cards), discounted by `bot_delayed_discount` 0.5. Plus
+  `BotPersonas.PlayBonus` for a card the persona's agenda names.
+
+**ApplyLate** (only on our own play step, with `bot_pimc` or `bot_ismcts` on):
+
+1. **Danger first** (`BotDanger`, `bot_danger`): if an enemy can attack a held star, the capital or the vital sea, only the
+   cards that answer it are compared; else a card that takes an empty star. Logged `PICK X: danger at ...`.
+2. **Shortlist**: the best `bot_pimc_top` (5) cards by `value + later + threat bonus` (`BotThreats.Bonus`: capital /
+   vital-sea intruder pressure on the 1-10 scale).
+3. **Own-card plans** (`Agent/OwnPlans.cs`, `bot_own_plans`, default all): every order of the hand over our next
+   `bot_plan_turns` (3) own turns, **every other faction idle**, cheap. Pass is a first choice too. Keeps the best
+   `bot_plan_keep` (3) first cards; each kept card carries its plan (the cards for our turns 2 and 3).
+   Logged `PLANS X 3 turns in N ms: A > B > C = v; ...`. `bot_own_plans=none` restores the pre-plan search.
+4. **Search** each kept card against enemy replies: `IsmctsSearch.Values` (Hard) or `PimcSearch.Values`. The result is
+   each card's **gain over passing**, in VP. Logged `ISMCTS X 2x24 passes, depth D (plans), N cards in M ms: card=v ...`.
+5. Total = `search + later + threat`. **Reallocate Resources** stays only if it beats the best other play by
+   `bot_reallocate_lead` (1.5x). Logged `REALLOCATE ...` when dropped.
+6. **The die** (`bot_die`, default all): every play within `max(bot_die_margin 1 VP, bot_die_margin_share 15% of best)` of
+   the best goes on a value-weighted die (chance ∝ value above the margin floor), seeded per decision. Copies of one card
+   count once. Logged `PICK X: die over 2 plays within m of the best b: A 63%, B 37% -> B`.
+7. The pick is scored and every other card is held just under it, so no other rule can lift a card over it.
+   Logged `ISMCTS RANK X: A=10 (v, later l, threat +t), B=6.8 (...)`, 1-10 scale, raw VP in brackets.
+
+Important consequence: the search number is **"play this now" versus "pass now and play the best plan after"**. Most
+cards lose little by waiting a turn, so search values are often small, and `later` (a whole-game estimate) can decide.
+
+## 4. How a board is valued (`Agent/ProjectionValuer.cs`)
+
+Everything is in **victory points, relative to the live board, for our team minus the enemy team**
+(`ValueCore` → `TeamDelta(team) − TeamDelta(enemy)`). Per team, summed over its factions:
+
+| Term | Meaning | Switch / weight |
+|---|---|---|
+| score | VP gained on the fork now (minus projected charges) | always |
+| supply-star income | VP/turn from stars × `Horizon` (rounds left). The VP formula mirrors `StepRules.AddVictoryPoints` in `VpMath` (a solo star pays 2; sharing a star with a teammate is team-neutral) | always |
+| threat | with `bot_threat`, a star an enemy can attack loses `bot_threat_rounds` (0.5) rounds of income (×0.5 if our team can hit every attacker first) | Hard |
+| status VP | Status-card VP/turn × min(horizon, `bot_status_turns` 5) | `bot_value_status` all |
+| material | each piece worth its space (`SpaceMaps`, §5) × `bot_material_vp` (1) | Hard |
+| reach | half (`bot_reach_weight`) of the income our best next build could add, for the rounds before an enemy could get there | Hard |
+| cards | each card gained/lost × `CardWorth` (mean play value of the hand, ≥ 1). With `bot_scarcity`: a hand card lost costs a play (its own **price**, `HandPrices`, ≥ average, ≥ agenda floor); a deck card lost `bot_deck_card_vp` (1); turns the cards cannot cover cost a play + 1 VP each | Hard |
+
+`Horizon` = max(MaxRound − Round, 1). Caches (`CardWorth`, prices) are per board state; `ForgetCaches` drops them.
+
+Pieces of supporting code: `VpMath` (exact VP formula and reach), `MapDistance` (steps between spaces),
+`BoardAssessment` / `BotAgenda` / `Goal` / `Proposers/` (a board read; **nothing decides on it yet**).
+
+## 5. Space maps and personas
+
+- `Agent/SpaceMaps.cs` (`bot_space_maps`, all): per faction, own value = decay^steps from the capital (US 0.9, UK/Japan
+  0.85, else 0.8), ×1.5 on a supply star, +0.2 per mention in its own deck. Enemy map: 0.2 per enemy-deck mention in a
+  danger clause (eliminate/battle) or a hold/deny clause. A piece's worth = own − enemy, scaled by **use**
+  (`bot_space_forward`): 1 on a held star, else 0.7^steps to the nearest star the team does not hold. One piece per team
+  per space counts; a second gives "footing" only (`bot_space_shared`). Dump with `space_maps_out`.
+- `Agent/BotPersonas.cs` + `assets/data/QGData_Personas.json` (`bot_personas`, all): each faction rolls a persona from the
+  game seed (`bot_persona_GERMANY=Barbarossa` forces one). A persona follows one **agenda**: target spaces pull space value
+  (weight × 0.75^steps × `bot_agenda_weight`), its cards get a VP floor when the bot weighs giving them up, and agenda
+  Status/Response cards add 0.5 × floor to their play value. Switch rules move to another agenda after
+  `bot_agenda_min_turns` (5) own turns (logged `AGENDA ...`). The user edits the JSON; persona traits and the "purpose"
+  roll were removed 2026-12-02.
+- `Agent/BotThreats.cs`: an enemy piece at/next to the capital or in the vital sea presses the cards, discards and targets
+  that deal with it. `Agent/BotDanger.cs` reads the same threats for the danger-first step in §3.
+
+## 6. Cards that pay later
+
+- `Agent/DelayedCardValue.cs` — what a Status/Response in hand is worth beyond the turn it goes down (the `later` in §3):
+  own turns (each hand/deck card played next turn with the card on the table and without), enemy turns (the few events an
+  enemy turn could bring: battles on pieces in reach, builds, EW cards, each played with and without), and card quality
+  (Rosie the Riveter, Women Conscripts, Superior Planning, Rationing: priced by how much better than an average draw).
+  Capped at `bot_status_turns`, discounted 0.5, cached `bot_delayed_refresh` rounds. `KeepValue` (for discards) =
+  max(play now, `HeldCardValue`) plus, for a Status/Response, the better of its delayed value and one later firing.
+- `Agent/HeldCardValue.cs` (`bot_held_value`, all) — a hand card's worth if kept for the next `bot_held_turns` (6) own
+  turns, in sampled futures, best turn, decayed `bot_held_decay` (0.8) per turn. Used for discards, not the card play.
+- `Agent/EnemyTurnValue.cs`, `Agent/TurnLookahead.cs` — older lookahead (`bot_enemy_turns`, `bot_lookahead`), off.
+
+## 7. The search (`Agent/IsmctsSearch.cs`, `Agent/PimcSearch.cs`, `Agent/TurnSimulator.cs`)
+
+- **Hidden cards**: each pass deals every other faction's hand afresh from what it could hold (hand+deck pooled) and
+  shuffles our own deck (`PimcSearch.Deal`). The bot never reads hidden cards.
+- **Lanes**: every root choice (each card + pass) is searched over the **same deals and dice**, in its own subtree, so the
+  luck of the deal cannot decide (before lanes, do-nothing cards came out ±10 VP). Lanes share nothing: thread count
+  never changes a pick.
+- **Tree**: `bot_ismcts_trees` (2) × `bot_ismcts_iterations` (24) passes. Enemy choices minimise our value, teammates
+  maximise it (UCB, `bot_ismcts_c` 0.7, widening 1+√n). Past the tree, one random cheap card a turn.
+- **Our own later turns**: with plans, the lane plays its plan's card on our turns 2 and 3 (the best card on a fork when
+  the planned one is no longer legal). Without plans, `bot_ismcts_own_all`: try every legal card, keep the best board.
+- **Depth**: `bot_ismcts_depth` (7) turns; with plans, raised to reach our 3rd turn (6 factions × 2 + 1 = 13).
+- **A pass** pays the live penalty: discard the cheapest card, or −1 VP with an empty hand.
+- **A turn's automatic steps** (supply, VP, discard, draw, end) run on the fork through `TurnSimulator.RunStep`, the same
+  `StepRules` the live game uses (`turn_check=true` proves it against a live game). Forkable step mutators run
+  (`IForkableStepMutator`, e.g. Rosie). Reaction windows inside steps and the Total War Air step are not simulated.
+- A Status/Response root that our own next turn fires gets a small bonus (`bot_own_trigger`, 5% of its gain × fired share).
+- Cost: ~1–3 s per Hard card choice (planning 0.1–1 s, search 1–2 s), more late in a crowded game. `bot_perf=true` profiles.
+
+## 8. Known gaps (as of 2026-12-03)
+
+- **`later` decides too many picks** since plans: search values shrank (the pass lane plays the good cards a turn later), so
+  Statuses with search ~0 and later 2–6 (Rosie, Rationing, Kamikaze, Moscow) win. Idea: count `later` only past the plan's turns.
+- **Free start-of-turn Statuses** (Superior Planning, Volkssturm): live, the bot uses them only on some turns, because they
+  compete with the turn's card in the search; the search counts using one as the whole turn. Fix in progress: always use
+  them first; on forks, use them before the turn's card.
+- **Rosie the Riveter on forks** is always declined (no cards picked), so its search value is 0. Live use is correct.
+- Reallocate can still look good when the search draws lucky cards (max over fresh draws is clairvoyant).
+- Reactions are not tree nodes; follow-up target prompts do not remember the searched plan.
+
+## 9. Testing a change
+
+The user's rules (see memory): judge AI changes by **example picks that look sensible**, not win-rate batches; base game
+only (no Total War); never run `tests/run-all.sh` / `run-cli.sh`; always pass `--log-file` to headless runs (else the GUI
+log is clobbered); commit and fast-forward master after each change (the user plays from the main checkout).
+
+**Headless game** (Godot at `C:/Users/Huggles/Desktop/Godot/Godot_v4.7.1-stable_mono_win64_console.exe`, run from the repo root, `dotnet build` first):
+
+```
+G=".../Godot_v4.7.1-stable_mono_win64_console.exe"
+A="cli=true sim=true seed=42 decision_seed=3 scenario=Scenario_Basic verbose=true bot_pass=0 bot_discard=0 \
+ bot_rules=no_hollow,avoid_empty_battle,avoid_dead_battle_card,prefer_vacant_deploy,prefer_supply_star_deploy,prefer_valuable_card,prefer_valuable_target,prefer_cheap_recall,prefer_agenda_target,keep_cards_to_end,give_up_worst_cards \
+ bot_material=all bot_reach=all bot_card_value=all bot_scarcity=all bot_threat=all bot_pimc=all bot_ismcts=all bot_deck_tempo=all \
+ bot_fund_builds=all bot_tiebreak_nudges=all bot_delayed_cards=all"
+"$G" --headless --log-file <scratch>/x.log --path . -- $A < /dev/null > <scratch>/x.txt 2>&1
+```
+
+That is a Hard game for all six factions; a whole game takes 20–40 min, so run it in the background. `sim_max_turns=N`
+stops early. Strip colours before grepping: `sed 's/\x1b\[[0-9;]*m//g'`.
+
+- **Compare**: add `bot_compare=bot_own_plans` (any switch list): each decision is also scored with those switches off,
+  and every changed pick is logged `DIFF HandCardPlay FACTION [-] now=A before=B`. Multi-select prompts (Reallocate
+  discards) always show as DIFF; judge single-pick prompts.
+- **A position**: write a temporary `assets/data/scenarios/Scenario_TempX.json` (`startingFaction`, `startingRound`,
+  per faction `unitDeployments`, `initialCards` = on the table, `initialHandCards`, `startingVP`), run with
+  `scenario=Scenario_TempX`, and delete it afterwards. A GUI game's seed rebuilds its deal.
+- **Log lines to grep**: `CARDWORTH`, `PLANS`, `ISMCTS ... passes`, `ISMCTS RANK`, `PICK`, `REALLOCATE`, `AGENDA`,
+  `BOT <Kind> <FACTION> offered=n vetoed=m <- choice [card/step]`, `DIFF`.
+- Before explaining a search value, trace the lanes (end boards per root choice); guesses about the horizon have been wrong.
