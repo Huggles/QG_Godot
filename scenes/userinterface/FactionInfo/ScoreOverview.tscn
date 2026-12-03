@@ -1,0 +1,54 @@
+[gd_scene format=3 uid="uid://bscoreoverview1"]
+
+[ext_resource type="Script" path="res://scenes/userinterface/FactionInfo/ScoreOverview.cs" id="1_script"]
+[ext_resource type="Script" path="res://scenes/userinterface/FactionInfo/ScoreChart.cs" id="2_chart"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_well"]
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+bg_color = Color(0, 0, 0, 0.3)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.851, 0.678, 0.361, 0.25)
+
+[node name="ScoreOverview" type="VBoxContainer"]
+theme_override_constants/separation = 14
+script = ExtResource("1_script")
+
+[node name="FactionButtons" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ChartWell" type="PanelContainer" parent="."]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_well")
+
+[node name="Chart" type="Control" parent="ChartWell"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 240)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("2_chart")
+
+[node name="BreakdownWell" type="PanelContainer" parent="."]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_well")
+
+[node name="Scroll" type="ScrollContainer" parent="BreakdownWell"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 220)
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Breakdown" type="RichTextLabel" parent="BreakdownWell/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+bbcode_enabled = true
+fit_content = true
+theme_override_font_sizes/normal_font_size = 17

@@ -821,8 +821,14 @@ msgstr "Back"
 msgid "VICTORY_BTN_MAIN_MENU"
 msgstr "Main Menu"
 
+msgid "VICTORY_BTN_SHOW_MAP"
+msgstr "Show Map"
+
+msgid "VICTORY_BTN_BACK_TO_RESULTS"
+msgstr "Back to Results"
+
 msgid "VICTORY_NO_RESULT"
-msgstr "[center][font_size=42][b]No Result[/b][/font_size][/center]"
+msgstr "No Result"
 
 msgid "VICTORY_BANNER_AXIS"
 msgstr "AXIS VICTORY"
@@ -838,21 +844,6 @@ msgstr "Game ended: {0} (Round {1})"
 
 msgid "VICTORY_RATING"
 msgstr "Rating {0}"
-
-msgid "VICTORY_TEAM_AXIS"
-msgstr "Axis"
-
-msgid "VICTORY_TEAM_ALLIES"
-msgstr "Allies"
-
-msgid "VICTORY_POINTS"
-msgstr "{0} pts"
-
-msgid "VICTORY_ROUND_POINTS"
-msgstr "R{0}: {1}"
-
-msgid "VICTORY_NO_POINTS"
-msgstr "no points scored"
 
 # ---- Disclaimer ----
 

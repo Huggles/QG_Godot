@@ -113,7 +113,7 @@ public partial class EventBus : GodotObject
     /// to the victory screen.
     ///
     /// Early on purpose: it is the only game-over notification a process with no UI can observe, and
-    /// an automated run wants to report the result and exit rather than load VictoryScreen.tscn.
+    /// an automated run wants to report the result and exit rather than open the victory screen.
     /// Carries the JSON rather than the object because GameResult is a plain class, not a Variant.
     /// </summary>
     [Signal] public delegate void GameEndedEventHandler(string resultJson);

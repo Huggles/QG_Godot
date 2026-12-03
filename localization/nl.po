@@ -1077,9 +1077,17 @@ msgstr "Terug"
 msgid "VICTORY_BTN_MAIN_MENU"
 msgstr "Hoofdmenu"
 
-#. en: [center][font_size=42][b]No Result[/b][/font_size][/center]
+#. en: Show Map
+msgid "VICTORY_BTN_SHOW_MAP"
+msgstr "Toon kaart"
+
+#. en: Back to Results
+msgid "VICTORY_BTN_BACK_TO_RESULTS"
+msgstr "Terug naar uitslag"
+
+#. en: No Result
 msgid "VICTORY_NO_RESULT"
-msgstr "[center][font_size=42][b]Geen uitslag[/b][/font_size][/center]"
+msgstr "Geen uitslag"
 
 #. en: AXIS VICTORY
 msgid "VICTORY_BANNER_AXIS"
@@ -1100,26 +1108,6 @@ msgstr "Spel beëindigd: {0} (ronde {1})"
 #. en: Rating {0}
 msgid "VICTORY_RATING"
 msgstr "Rating {0}"
-
-#. en: Axis
-msgid "VICTORY_TEAM_AXIS"
-msgstr "As"
-
-#. en: Allies
-msgid "VICTORY_TEAM_ALLIES"
-msgstr "Geallieerden"
-
-#. en: {0} pts
-msgid "VICTORY_POINTS"
-msgstr "{0} ptn"
-
-#. en: R{0}: {1}
-msgid "VICTORY_ROUND_POINTS"
-msgstr "R{0}: {1}"
-
-#. en: no points scored
-msgid "VICTORY_NO_POINTS"
-msgstr "geen punten gescoord"
 
 # ---- Disclaimer ----
 

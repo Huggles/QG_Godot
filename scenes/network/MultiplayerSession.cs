@@ -296,7 +296,7 @@ public partial class MultiplayerSession : Node
 
             // Before the drain, not after: a headless run has no victory screen to reach, and this
             // is its only game-over notification. Announcing it here lets an automated run report the
-            // result and exit instead of paying for a scene switch it will never look at.
+            // result and exit instead of waiting for a screen it will never look at.
             EventBus.Emit(EventBus.SignalName.GameEnded, resultJson);
 
             // Drain change events first (applying one may enqueue animations), then animations.
@@ -325,10 +325,10 @@ public partial class MultiplayerSession : Node
         Rpc(nameof(PerformVictorySwitch));
     }
 
-    /// <summary>Final step: every peer switches to the victory screen at the same time.</summary>
+    /// <summary>Final step: every peer lays the victory screen over its finished game at the same time.</summary>
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     public void PerformVictorySwitch()
     {
-        SceneFlow.ChangeScene(this, "res://scenes/menu/VictoryScreen.tscn");
+        VictoryScreen.Open(GetTree().CurrentScene);
     }
 }

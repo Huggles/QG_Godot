@@ -4,8 +4,8 @@ using System.Text.Json.Serialization;
 /// <summary>
 /// Serializable end-of-game summary. Built on the host when a win condition is met,
 /// broadcast to all peers via MultiplayerSession, and stashed in
-/// VictoryScreen.PendingResult before the scene switches (the game state is destroyed
-/// on scene change, so the screen reads only this object).
+/// VictoryScreen.PendingResult for the heading, which needs the end reason and rating change
+/// that the live game state does not hold.
 /// </summary>
 public class GameResult
 {
