@@ -224,7 +224,7 @@
         "Name": "Empire",
         "Description": "Builds up India, Australia and the Middle East against Japan and Italy.",
         "Start": "Commonwealth",
-        "StartCards": [ "EventIncreasedCommonwealthSupport", "ResponseEnigmaCodeCracked" ],
+        "StartCards": [ [ "EventIncreasedCommonwealthSupport", "StatusAustraliaFormstheDirectorateofManpower", "StatusLordLinlithgowDeclaresIndiatoBeatWar" ], "ResponseEnigmaCodeCracked" ],
         "Switch": [
           { "From": [ "Commonwealth", "Desert" ], "To": "HoldIsles", "When": { "CapitalThreatened": true } },
           { "From": [ "HoldIsles" ], "To": "Commonwealth", "When": { "CapitalThreatened": false } },
