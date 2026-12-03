@@ -19,6 +19,7 @@ public static class GameContext
     private static bool? _isCli;
     private static bool? _isDedicatedServer;
     private static bool? _isProductionBuild;
+    private static bool? _isDebugMode;
 
     /// <summary>
     /// True when running without a window, rendering, audio, or UI. Detected once (cached) from
@@ -88,6 +89,30 @@ public static class GameContext
             _isProductionBuild ??= OS.HasFeature("template_release");
             return _isProductionBuild.Value;
         }
+    }
+
+    /// <summary>
+    /// Whether the debug tools are on: the persona editor, debug scenarios, the ~ log console, the AI's open hands.
+    /// Always outside a production build; in one only when launched with <c>--debug</c>. Godot takes <c>--debug</c>
+    /// as its own flag and hides it from <see cref="OS.GetCmdlineArgs"/>, so the process's own command line is read too.
+    /// Build questions (window defaults, Steam stat resets) stay on <see cref="IsProductionBuild"/>.
+    /// </summary>
+    public static bool IsDebugMode
+    {
+        get
+        {
+            _isDebugMode ??= !IsProductionBuild || HasDebugArg();
+            return _isDebugMode.Value;
+        }
+    }
+
+    private static bool HasDebugArg()
+    {
+        static bool IsDebug(string arg) => arg is "--debug" or "-d" or "debug=true";
+        string[] process;
+        try { process = System.Environment.GetCommandLineArgs(); }
+        catch { process = System.Array.Empty<string>(); }
+        return OS.GetCmdlineArgs().Concat(OS.GetCmdlineUserArgs()).Concat(process).Any(IsDebug);
     }
 
     /// <summary>

@@ -204,7 +204,7 @@ public partial class MultiplayerLobby : Control
 		// Set before subscribing, so seeding the box does not look like the host toggling it.
 		// Only a dev build shows it: a release build plays whatever the scenario (or save) says. The
 		// hidden box still carries that value, so CommitOpeningDiscard reads it unchanged.
-		_openingDiscardCheckBox.Visible = !GameContext.IsProductionBuild;
+		_openingDiscardCheckBox.Visible = GameContext.IsDebugMode;
 		_openingDiscardCheckBox.ButtonPressed = _restoreSave?.OpeningDiscard
 			?? gameManager.SelectedScenario?.OpeningDiscard ?? true;
 		_openingDiscardCheckBox.Disabled = true;
@@ -212,7 +212,7 @@ public partial class MultiplayerLobby : Control
 
 		// Host-only like the discard, and never offered for a restored save. Only a dev build offers it at
 		// all: a release build always plays the intro.
-		_factionIntroCheckBox.Visible = !GameContext.IsProductionBuild;
+		_factionIntroCheckBox.Visible = GameContext.IsDebugMode;
 		_factionIntroCheckBox.Disabled = true;
 		_factionIntroCheckBox.Toggled += OnFactionIntroToggled;
 
@@ -829,7 +829,7 @@ public partial class MultiplayerLobby : Control
 			// so a client's own box never affects its game.
 			MenuSeedField.Commit(_seedInput);
 			CommitOpeningDiscard();
-			GameManager.PendingFactionIntro = GameContext.IsProductionBuild || _factionIntroCheckBox.ButtonPressed;
+			GameManager.PendingFactionIntro = !GameContext.IsDebugMode || _factionIntroCheckBox.ButtonPressed;
 			GameManager.PendingExpansions = _sessionExpansions;
 		}
 

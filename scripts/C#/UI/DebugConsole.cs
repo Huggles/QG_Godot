@@ -3,7 +3,8 @@ using System.Collections.Generic;
 
 /// <summary>
 /// Autoload: the ~ key slides a console down over the top third of the screen, showing <see cref="ConsoleLog"/>.
-/// Closed, it is hidden and takes no input except the ~ key itself. Freed in headless and CLI runs.
+/// Closed, it is hidden and takes no input except the ~ key itself. Debug mode only (<see cref="GameContext.IsDebugMode"/>):
+/// freed outside it, and in headless and CLI runs.
 /// </summary>
 public partial class DebugConsole : CanvasLayer
 {
@@ -34,7 +35,7 @@ public partial class DebugConsole : CanvasLayer
 
     public override void _Ready()
     {
-        if (GameContext.IsHeadless) { QueueFree(); return; }
+        if (GameContext.IsHeadless || !GameContext.IsDebugMode) { QueueFree(); return; }
         Layer = 120;
         ProcessMode = ProcessModeEnum.Always;
         ConsoleLog.Enabled = true;

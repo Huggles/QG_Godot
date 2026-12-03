@@ -106,10 +106,10 @@ public partial class FactionInfoRow : Control
 		HeightChanged?.Invoke();
 	}
 
-	/// <summary>Hangs the persona view under the pennant when an AI plays this faction, outside a production build.</summary>
+	/// <summary>Hangs the persona view under the pennant when an AI plays this faction, in debug mode.</summary>
 	private void AddPersonaView()
 	{
-		if (GameContext.IsProductionBuild || !PlayerFactionRegistry.IsFactionAi(Faction)) return;
+		if (!GameContext.IsDebugMode || !PlayerFactionRegistry.IsFactionAi(Faction)) return;
 		_personaView = new BotPersonaView { Faction = Faction, Position = new Vector2(0, Height + PersonaGap) };
 		AddChild(_personaView);
 	}
@@ -383,8 +383,8 @@ public partial class FactionInfoRow : Control
 	{
 		if (!HasPilePopup || FactionState?.DeckState is not { } deckState) return;
 		Faction faction = FactionState.FactionData.Faction;
-		if (pile == DeckButton && !GameContext.IsProductionBuild)
-			// Outside a production build the deck pill also shows the hand, face up in its own section: what an AI holds.
+		if (pile == DeckButton && GameContext.IsDebugMode)
+			// In debug mode the deck pill also shows the hand, face up in its own section: what an AI holds.
 			PileDetailPopup.Current.ShowFor(pile, HeadArea, GameTerms.FactionDiscardPileLabel(faction), deckState.DiscardedCardIds,
 				handTitleText: $"{FactionState.FactionData.FactionAdjactiveLabel} Hand (debug)", hand: deckState.HandCardIds.ToList());
 		else if (pile == DeckButton)

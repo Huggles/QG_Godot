@@ -25,8 +25,8 @@ public static class MenuScenarioPicker
 	/// Fill the picker, carrying each entry's AvailableScenarios index as the item's id.
 	///
 	/// Tutorials are always dropped: they start from their own menu. Debug scenarios are dropped in a
-	/// release export: a test fixture is not something a player chooses. <see cref="GameContext.IsProductionBuild"/>, not a setting —
-	/// the export decides this, not a setting a player can flip.
+	/// release export unless launched with --debug (<see cref="GameContext.IsDebugMode"/>), not a setting —
+	/// the export and its launch decide this, not a setting a player can flip.
 	///
 	/// THIS IS A VIEW FILTER AND NOTHING MORE. AvailableScenarios still holds every scenario on every
 	/// build, and the files all ship (export_filter is all_resources).
@@ -39,7 +39,7 @@ public static class MenuScenarioPicker
 		for (int i = 0; i < scenarios.Count; i++)
 		{
 			if (scenarios[i].IsTutorial) continue;
-			if (GameContext.IsProductionBuild && scenarios[i].IsDebug) continue;
+			if (!GameContext.IsDebugMode && scenarios[i].IsDebug) continue;
 			picker.AddItem(scenarios[i].DisplayTitle, i);
 		}
 	}

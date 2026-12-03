@@ -138,12 +138,12 @@ public partial class MainMenu : Control
 		settings.Pressed        += OnSettingsPressed;
 		quit.Pressed            += OnQuitPressed;
 
-		// Extras are debug-build tools: a release export hides the whole section.
+		// Extras are debug tools: a release export hides the whole section unless launched with --debug.
 		var personaEditor = GetNode<MenuPanelButton>("%PersonaEditorButton");
 		personaEditor.ButtonText = "MENU_BTN_PERSONA_EDITOR";
 		personaEditor.Pressed   += OnPersonaEditorPressed;
 		foreach (string node in new[] { "%ExtrasHeader", "%PersonaEditorButton", "%GapExtras" })
-			GetNode<Control>(node).Visible = !GameContext.IsProductionBuild;
+			GetNode<Control>(node).Visible = GameContext.IsDebugMode;
 
 		// Greyed out until Steam confirms the ladder exists — see EnableLeaderboardIfAvailableAsync.
 		// Disabled is only the visual half of that gate: MenuPanelButton fires Pressed even while
@@ -314,7 +314,7 @@ public partial class MainMenu : Control
 
 	private void OnPersonaEditorPressed()
 	{
-		if (_flowBusy || GameContext.IsProductionBuild) return;
+		if (_flowBusy || !GameContext.IsDebugMode) return;
 		SceneFlow.ChangeScene(this, PersonaEditorScenePath);
 	}
 

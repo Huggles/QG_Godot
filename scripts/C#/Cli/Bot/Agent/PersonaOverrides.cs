@@ -7,7 +7,7 @@ using Godot;
 
 /// <summary>
 /// The persona editor's copy of QGData_Personas.json. The game's defaults stay in res:// untouched; edits are a whole
-/// edited copy in user://, which the bots read instead while it exists. Debug builds only, and a CLI run only with
+/// edited copy in user://, which the bots read instead while it exists. Debug mode only (<see cref="GameContext.IsDebugMode"/>), and a CLI run only with
 /// <c>bot_persona_overrides=true</c>, so an edit left behind never skews a batch of headless sims.
 /// </summary>
 public static class PersonaOverrides
@@ -22,7 +22,7 @@ public static class PersonaOverrides
     };
 
     /// <summary>Whether the bots may read the edited copy in this process.</summary>
-    public static bool Applies => !GameContext.IsProductionBuild && (!GameContext.IsCli || CliArgs.GetBool("bot_persona_overrides"));
+    public static bool Applies => GameContext.IsDebugMode && (!GameContext.IsCli || CliArgs.GetBool("bot_persona_overrides"));
 
     public static bool Exists => FileAccess.FileExists(EditedPath);
 
