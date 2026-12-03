@@ -61,7 +61,10 @@ public sealed class PreferValuableCardRule : IBotLateRule
             decision.Scratch[ScratchKey] = (values, later);
     }
 
-    private const string ScratchKey = "prefer_valuable_card.values";
+    internal const string ScratchKey = "prefer_valuable_card.values";
+
+    /// <summary>A play over the card budget is kept while every other searched play is worth under this (<c>bot_budget_escape_vp</c>, 1).</summary>
+    public static double BudgetEscapeVp => CliArgs.GetDouble("bot_budget_escape_vp", 1.0);
 
     /// <summary>How many times the best other play Reallocate Resources must score to be played (<c>bot_reallocate_lead</c>, 1.5).</summary>
     public static double ReallocateLead => CliArgs.GetDouble("bot_reallocate_lead", 1.5);
@@ -99,6 +102,19 @@ public sealed class PreferValuableCardRule : IBotLateRule
     /// within a margin of the best go on a die, each as likely as its value is above the margin's floor.
     /// </summary>
     public void ApplyLate(BotDecision decision, BotAdvice advice)
+    {
+        // Plays over the card budget (keep_cards_to_end) are vetoed here unless the search lifted them.
+        Dictionary<int, string> over = decision.Scratch.TryGetValue(KeepCardsToEndRule.OverBudgetKey, out object o) ? (Dictionary<int, string>)o : new();
+        HashSet<int> lifted = new();
+        try { Search(decision, advice, over, lifted); }
+        finally
+        {
+            foreach (var (i, why) in over)
+                if (!lifted.Contains(i)) advice.Veto(i, $"keep_cards_to_end: {why}");
+        }
+    }
+
+    private void Search(BotDecision decision, BotAdvice advice, Dictionary<int, string> over, HashSet<int> lifted)
     {
         if (!decision.Scratch.TryGetValue(ScratchKey, out object stashed)) return;
         (double?[] values, double[] later) = ((double?[], double[]))stashed;
@@ -156,13 +172,37 @@ public sealed class PreferValuableCardRule : IBotLateRule
         Dictionary<int, double> threat = found.ToDictionary(i => i, i => BotThreats.Bonus(decision.Options[i].Id, faction) * point);
         double Total(int i) => searched[decision.Options[i].Id] + later[i] + threat[i];
 
-        // Reallocate Resources is a last resort: kept only while it beats the best other play by half again (bot_reallocate_lead).
         List<int> all = found;
+        Dictionary<int, string> dropped = new();
+
+        // A play over the card budget is kept only while every other searched play is worth under a VP: a dead turn now
+        // costs more than running a card short at the end.
+        List<int> within = found.Where(i => !over.ContainsKey(i)).ToList();
+        if (within.Count < found.Count)
+        {
+            if (within.Count == 0) return;
+            double bestWithin = within.Max(Total);
+            List<int> overs = found.Except(within).ToList();
+            bool keep = bestWithin < BudgetEscapeVp;
+            if (keep) lifted.UnionWith(overs);
+            else
+            {
+                foreach (int i in overs) dropped[i] = $"over the card budget, best other play {bestWithin:0.##}";
+                found = within;
+            }
+            if (CliArgs.Verbose)
+                DebugUtilities.PrintAi($"BUDGET {faction}: {string.Join(", ", overs.Select(i => decision.Options[i].Label))} " +
+                                       (keep ? $"kept, every other play is under {BudgetEscapeVp:0.#} VP (best {bestWithin:0.##})"
+                                             : $"dropped, the best other play is worth {bestWithin:0.##}"));
+        }
+
+        // Reallocate Resources is a last resort: kept only while it beats the best other play by half again (bot_reallocate_lead).
         List<int> others = found.Where(i => !IsReallocate(decision.Options[i].Id)).ToList();
         if (others.Count > 0 && others.Count < found.Count)
         {
             double second = others.Max(Total);
             List<int> kept = found.Where(i => !IsReallocate(decision.Options[i].Id) || Total(i) >= second + (ReallocateLead - 1) * Math.Abs(second)).ToList();
+            foreach (int i in found.Except(kept)) dropped[i] = $"under {ReallocateLead:0.#}x the best other play";
             if (CliArgs.Verbose && kept.Count < found.Count)
                 DebugUtilities.PrintAi($"REALLOCATE {faction}: dropped, {found.Except(kept).Max(Total):0.##} is under {ReallocateLead:0.#}x the best other play {second:0.##}");
             found = kept;
@@ -198,7 +238,7 @@ public sealed class PreferValuableCardRule : IBotLateRule
             advice.SearchValues[decision.Options[i].Label] = (Total(i),
                 (later[i] != 0 ? $", later {later[i]:0.##}" : "") + (threat[i] != 0 ? $", threat +{threat[i]:0.##}" : "")
                 + (chance.TryGetValue(i, out double c) ? $", die {100 * c:0}%" : "")
-                + (found.Contains(i) ? "" : $", dropped: under {ReallocateLead:0.#}x the best other play"));
+                + (dropped.TryGetValue(i, out string why) ? $", dropped: {why}" : ""));
 
         // Written as a difference on top of what Apply scored, so this rule's total is the new value.
         advice.Score(pick, searched[decision.Options[pick].Id] + threat[pick] - values[pick].Value);

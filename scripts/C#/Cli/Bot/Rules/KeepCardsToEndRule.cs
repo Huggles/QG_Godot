@@ -29,8 +29,16 @@ public sealed class KeepCardsToEndRule : IBotRule
 
     public bool AppliesTo(BotDecision decision) => GameFlow.Instance != null;
 
+    /// <summary>Scratch key of the over-budget plays left to the card search, option index to reason.</summary>
+    internal const string OverBudgetKey = "keep_cards_to_end.over";
+
+    /// <summary>
+    /// An over-budget play is vetoed, unless the card search will run (a Hard play step): it is then left to
+    /// PreferValuableCardRule, which keeps it only when every other play is worth under a VP.
+    /// </summary>
     public void Apply(BotDecision decision, IBotVerdictSink sink)
     {
+        bool searched = decision.Scratch.ContainsKey(PreferValuableCardRule.ScratchKey);
         Dictionary<Faction, int> spare = new();
         for (int i = 0; i < decision.Options.Count; i++)
         {
@@ -42,7 +50,11 @@ public sealed class KeepCardsToEndRule : IBotRule
             // A normal play uses its own card, which the budget already counts; anything beyond it is extra.
             int free = decision.Spec.Kind == "HandCardPlay" ? 1 : 0;
             int? used = ProjectionValuer.CardsConsumed(card.Id);
-            if (used is int u && u > free && u - free > left) sink.Veto(i, $"would run out of cards ({u} used, {left} spare)");
+            if (used is not int u || u <= free || u - free <= left) continue;
+            string why = $"would run out of cards ({u} used, {left} spare)";
+            if (!searched) { sink.Veto(i, why); continue; }
+            if (!decision.Scratch.TryGetValue(OverBudgetKey, out object over)) decision.Scratch[OverBudgetKey] = over = new Dictionary<int, string>();
+            ((Dictionary<int, string>)over)[i] = why;
         }
     }
 
