@@ -118,7 +118,7 @@ Pieces of supporting code: `VpMath` (exact VP formula and reach), `MapDistance` 
   per space counts; a second gives "footing" only (`bot_space_shared`). Dump with `space_maps_out`.
 - `Agent/BotPersonas.cs` + `assets/data/QGData_Personas.json` (`bot_personas`, all): each faction rolls a persona from the
   game seed (`bot_persona_GERMANY=Barbarossa` forces one). A persona follows one **agenda**: target spaces pull space value
-  (weight × 0.75^steps × `bot_agenda_weight`), its cards get a VP floor when the bot weighs giving them up, and agenda
+  (weight × 0.75^steps × `bot_agenda_weight`; a negative weight is a space to avoid, on that space alone, as Road to India avoids the Ukraine and Moscow), its cards get a VP floor when the bot weighs giving them up, and agenda
   Status/Response cards add 0.5 × floor to their play value. Switch rules move to another agenda after
   `bot_agenda_min_turns` (5) own turns (logged `AGENDA ...`). The user edits the JSON; persona traits and the "purpose"
   roll were removed 2026-12-02.
