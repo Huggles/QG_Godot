@@ -470,25 +470,24 @@
     "Spaces": { "MEDITERRANEAN_SEA": 0.5, "CASPIAN_SEA": -0.5, "BLACK_SEA": -0.5 },
     "Agendas": [
       {
-        "Id": "Mediterranean",
-        "Name": "Our sea",
-        "Description": "Hold the Mediterranean and take North Africa and the Middle East.",
-        "Targets": { "MEDITERRANEAN_SEA": 1, "NORTH_AFRICA": 1, "MIDDLE_EAST": 0.6, "AFRICA": 0.4 },
+        "Id": "FortressEurope",
+        "Name": "Fortress Europe",
+        "Description": "Fortify the Mediterranean, Italy, Western Europe and the Balkans.",
+        "Hold": true,
+        "Targets": { "MEDITERRANEAN_SEA": 1, "ITALY": 1, "WESTERN_EUROPE": 1, "BALKANS": 1 },
         "Cards": {
           "StatusImperoItaliano": 6,
           "StatusMareNostrum": 6,
-          "EventAfrikaKorps": 5,
-          "EventItalianEastAfrica": 5,
-          "EWRegiaMarinaClosesShippingLanes": 5,
-          "EWDecimaFlottigliaMASFrogmen": 4,
-          "EventPlunder_Italy": 4,
+          "ResponseMonteCassino": 6,
+          "ResponseGermanReinforcementsCounterattack": 6,
+          "ResponseRomanianReinforcements": 5,
+          "EventGermanAidinGreece": 5,
+          "StatusBalkanResources": 5,
+          "EWRegiaMarinaClosesShippingLanes": 4,
           "StatusBravado": 4,
-          "ResponseGermanReinforcementsCounterattack": 4,
-          "ResponseSkilledPilots": 4,
-          "ResponseMonteCassino": 3,
-          "ResponseRomanianReinforcements": 3,
-          "EventGermanAidinGreece": 3,
-          "StatusBalkanResources": 3
+          "EWDecimaFlottigliaMASFrogmen": 3,
+          "ResponseSkilledPilots": 3,
+          "EventPlunder_Italy": 3
         }
       },
       {
@@ -513,8 +512,8 @@
       {
         "Id": "Crusade",
         "Name": "Against communism",
-        "Description": "Through the Balkans into the Ukraine.",
-        "Targets": { "BALKANS": 0.8, "UKRAINE": 1, "EASTERN_EUROPE": 0.6, "BLACK_SEA": 0.4 },
+        "Description": "Take Moscow and the spaces around it.",
+        "Targets": { "MOSCOW": 1, "UKRAINE": 1, "RUSSIA": 1, "KAZAKHSTAN": 0.6, "SIBERIA": 0.6 },
         "Cards": {
           "EventItalyAttacksCommunists": 6,
           "StatusAntiCommunistSentiment": 6,
@@ -550,30 +549,62 @@
           "EWDecimaFlottigliaMASFrogmen": 3,
           "ResponseSkilledPilots": 3
         }
+      },
+      {
+        "Id": "IndiaLine",
+        "Name": "Hold the road to India",
+        "Description": "Fortify North Africa, the Middle East, the Bay of Bengal and India.",
+        "Hold": true,
+        "Targets": { "NORTH_AFRICA": 1, "MIDDLE_EAST": 1, "BAY_OF_BENGAL": 1, "INDIA": 1 },
+        "Cards": {
+          "ResponseGermanReinforcementsCounterattack": 6,
+          "StatusImperoItaliano": 6,
+          "EventItalianEastAfrica": 5,
+          "EWRegiaMarinaClosesShippingLanes": 5,
+          "StatusMareNostrum": 5,
+          "EventAfrikaKorps": 4,
+          "StatusBravado": 4,
+          "ResponseSkilledPilots": 4,
+          "EventPlunder_Italy": 4,
+          "EWDecimaFlottigliaMASFrogmen": 3,
+          "ResponseMonteCassino": 3
+        }
       }
     ],
     "Personas": [
       {
         "Id": "MareNostrum",
         "Name": "Mare Nostrum",
-        "Description": "Rules the Mediterranean and Africa, then pushes on to India.",
-        "Start": "Mediterranean",
+        "Description": "Fortifies Europe: the Mediterranean, Italy, Western Europe and the Balkans.",
+        "Start": "FortressEurope",
         "StartCards": [ "StatusImperoItaliano", "StatusMareNostrum", "BuildNavy" ],
         "Switch": [
-          { "From": [ "Mediterranean", "Somaliland" ], "To": "DefendItaly", "When": { "CapitalThreatened": true } },
-          { "From": [ "Mediterranean" ], "To": "Somaliland", "When": { "TargetsHeld": true } },
-          { "From": [ "DefendItaly" ], "To": "Mediterranean", "When": { "CapitalThreatened": false } }
+          { "From": [ "FortressEurope" ], "To": "DefendItaly", "When": { "CapitalThreatened": true } },
+          { "From": [ "DefendItaly" ], "To": "FortressEurope", "When": { "CapitalThreatened": false } }
         ]
       },
       {
         "Id": "EasternCrusade",
         "Name": "Eastern Crusade",
-        "Description": "Marches with Germany against the Soviets.",
+        "Description": "Marches with Germany on Moscow.",
         "Start": "Crusade",
-        "StartCards": [ "StatusAntiCommunistSentiment", "ResponseRomanianReinforcements", "BuildNavy", "EventItalianEastAfrica" ],
+        "StartCards": [ "StatusAntiCommunistSentiment", "ResponseRomanianReinforcements" ],
         "Switch": [
           { "From": [ "Crusade" ], "To": "DefendItaly", "When": { "CapitalThreatened": true } },
           { "From": [ "DefendItaly" ], "To": "Crusade", "When": { "CapitalThreatened": false } }
+        ]
+      },
+      {
+        "Id": "RoadToIndia",
+        "Name": "Road to India",
+        "Description": "Rushes across Africa to India, then fortifies the line.",
+        "Start": "Somaliland",
+        "StartCards": [ "BuildNavy", "EventItalianEastAfrica", "BuildArmy" ],
+        "Switch": [
+          { "From": [ "Somaliland", "IndiaLine" ], "To": "DefendItaly", "When": { "CapitalThreatened": true } },
+          { "From": [ "DefendItaly" ], "To": "Somaliland", "When": { "CapitalThreatened": false } },
+          { "From": [ "Somaliland" ], "To": "IndiaLine", "When": { "TargetsHeld": true } },
+          { "From": [ "IndiaLine" ], "To": "Somaliland", "When": { "EnemyHolds": ["NORTH_AFRICA", "INDIA"] } }
         ]
       }
     ]
