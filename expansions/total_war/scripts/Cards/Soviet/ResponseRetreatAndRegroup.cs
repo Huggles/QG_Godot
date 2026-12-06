@@ -12,7 +12,7 @@ public partial class ResponseRetreatAndRegroup : ResponseCardLogic
     protected override List<Condition> CardTriggers() => new()
     {
         Condition.Build(new Condition.CustomCondition(s =>
-            s.ReactionTrigger is RemoveUnitChangeEvent removed
+            s.ReactionTrigger is RemoveUnitChangeEvent { IsBlocked: false } removed
             && removed.UnitState.Faction == Faction
             && removed.UnitState.IsArmy
             && fallbackFrom.Contains(removed.CountryId)).InReactionWindow(), this)

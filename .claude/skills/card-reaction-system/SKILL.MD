@@ -96,7 +96,7 @@ When a faction plays a card during the play step:
 3. **Result ChangeEvent** is processed
    - Block reactions requested (other factions can block this step)
    - If not blocked, the change is applied
-   - After reactions requested
+   - After reactions requested — also for a blocked battle (a protected unit or an Air Force taking the hit): the battle still happened, so "when you battle" cards answer it after a full recalculation. Not when the block cancelled the battling card. Reactions that need the unit gone check `!IsBlocked`
 
 ### Recursive Response Chain
 
@@ -161,7 +161,7 @@ Central method that processes any change event:
 1. Adds event to pool
 2. Requests block reactions
 3. Applies change if not blocked
-4. Requests after reactions (for non-introduction events)
+4. Requests after reactions (for non-introduction events), and for a blocked battle (`BattleTookPlace`)
 
 #### Introduction events open no window at all
 `DoCard` builds both introduction events — `PlayCardChangeEvent` and `ActivateReactionChangeEvent` — with **`IsTrigger = false`**, applies them, and goes straight on to the card's steps. Neither a block window nor an after-reaction window opens on them:

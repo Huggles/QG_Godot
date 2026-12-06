@@ -9,7 +9,7 @@ using System.Linq;
 public partial class BolsterBattleOfMoscow : BolsterCardLogic
 {
     private bool LastArmyGone(GameSituation situation) =>
-        TriggerContextAs<RemoveUnitChangeEvent>(situation) is { } removed
+        TriggerContextAs<RemoveUnitChangeEvent>(situation) is { IsBlocked: false } removed
         && removed.UnitState.Faction == Faction && removed.UnitState.IsArmy
         && !situation.Board.ActiveUnits(Faction).Any(unit => unit.IsArmy);
 
