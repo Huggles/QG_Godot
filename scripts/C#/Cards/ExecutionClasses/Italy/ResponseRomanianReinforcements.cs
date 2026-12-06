@@ -14,7 +14,8 @@ public partial class ResponseRomanianReinforcements : ResponseCardLogic
                 if (s.ReactionTrigger is RemoveUnitChangeEvent removeEvent)
                     return removeEvent.UnitState.Faction == Faction.GERMANY
                         && removeEvent.UnitState.Type == UnitType.ARMY
-                        && removeEvent.WasInSupply;
+                        && removeEvent.WasInSupply
+                        && !removeEvent.IsBlocked;
                 return false;
             }).InReactionWindow(), this),
         };

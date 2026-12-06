@@ -14,7 +14,8 @@ public partial class ResponseGermanReinforcementsCounterattack : ResponseCardLog
                 if (s.ReactionTrigger is RemoveUnitChangeEvent removeEvent)
                     return removeEvent.UnitState.Faction == Faction.ITALY
                         && removeEvent.UnitState.Type == UnitType.ARMY
-                        && removeEvent.WasInSupply;
+                        && removeEvent.WasInSupply
+                        && !removeEvent.IsBlocked;
                 return false;
             }).InReactionWindow(), this),
         };

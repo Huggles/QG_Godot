@@ -353,6 +353,10 @@ public partial class CardPlayRound : GodotObject
             await PayPriceUnlessCancelled(changeEvent, payPrice);
             await new ShowActionLabelPresentationEvent(removal.UnitState.Faction,
                 $"{removal.UnitState.Faction.WithPlayer()}'s {removal.UnitState.Type.ToString().ToLower()} is protected this turn and is not removed").Apply();
+            // The battle still took place: register it and open its after window, as a card block would.
+            if (!BattleTookPlace(changeEvent)) return;
+            RegisterChangeEvent(changeEvent);
+            await RequestAfterReactionsToBlockedBattle(changeEvent);
             return;
         }
 
@@ -393,7 +397,31 @@ public partial class CardPlayRound : GodotObject
             if (anyReactionPlayed)
                 await ContinueWithNextSteps();
         }
+        else if (BattleTookPlace(changeEvent))
+        {
+            await RequestAfterReactionsToBlockedBattle(changeEvent);
+        }
         DebugUtilities.PrintPeer($"Finished processing change event {changeEvent.ScriptName} from {FactionState.ForEnum(changeEvent.TriggeringFaction).FactionLabel}");
+    }
+
+    /// <summary>
+    /// A battle whose removal was blocked (a protecting card, an Air Force, an earlier protection) still
+    /// happened, so "when you battle" cards answer it. Not when the block cancelled the battling card itself.
+    /// </summary>
+    private static bool BattleTookPlace(ChangeEvent changeEvent) =>
+        changeEvent is BattleCountryChangeEvent { IsBattle: true, IsTrigger: true, IsBlocked: true }
+        && !(changeEvent.HasSourceCard && changeEvent.IsCardBlocked);
+
+    /// <summary>
+    /// The after window of a blocked battle. Recalculates in full first: the event never reached Apply(), so
+    /// its own recalculation never ran. Removal-keyed reactions read IsBlocked to stay out of it.
+    /// </summary>
+    private async Task RequestAfterReactionsToBlockedBattle(ChangeEvent battle)
+    {
+        GameStateCalculator.CalculateAll(RecalcScope.All);
+        DebugUtilities.PrintPeer($"Requesting after-reactions for blocked battle {battle.ScriptName} from {FactionState.ForEnum(battle.TriggeringFaction).FactionLabel}");
+        if (await RequestAfterReactions(battle))
+            await ContinueWithNextSteps();
     }
 
     /// <summary>
