@@ -39,6 +39,44 @@ public sealed partial class BoardState
     /// <summary>This board's masks as of its last tag pass; null before the first.</summary>
     public BoardMasks Masks => _masks;
 
+    /// <summary>Whether a fork answers from its masks: the live board keeps the tags, as they are what a multiplayer client is sent.</summary>
+    private bool ReadsMasks => _source == null && _masks != null;
+
+    /// <summary>
+    /// A country's tag, with Buildable, Recruitable and Attackable read from the masks on a fork: the same answer
+    /// as the tag (mask_check), without the fork having to keep the tag.
+    /// </summary>
+    public bool HasBoardTag(CountryState country, Tag tag, Faction faction)
+    {
+        if (ReadsMasks)
+            switch (tag)
+            {
+                case Tag.Buildable: return _masks.Buildable[(int)faction].Has(country.Id);
+                case Tag.Recruitable: return _masks.Recruitable[(int)faction].Has(country.Id);
+                case Tag.Attackable: return _masks.AttackableCountries[(int)faction].Has(country.Id);
+            }
+        return Of(country).Tags.Has(tag, faction);
+    }
+
+    /// <summary>A unit's tag, Attackable read from the masks on a fork: a non-immune Army or Navy in an enemy space in reach.</summary>
+    public bool HasBoardTag(UnitState unit, Tag tag, Faction faction)
+    {
+        UnitRecord record = Of(unit);
+        if (ReadsMasks && tag == Tag.Attackable)
+            return record.CountryId >= 0 && !unit.IsAirForce && !record.ImmuneForTurn
+                   && _masks.AttackableUnitSpaces[(int)faction].Has(record.CountryId);
+        return record.Tags.Has(tag, faction);
+    }
+
+    /// <summary>Whether any faction may attack into <paramref name="country"/>, as TagContainer.HasForAny on Attackable.</summary>
+    public bool AnyAttackableCountry(CountryState country)
+    {
+        if (!ReadsMasks) return Of(country).Tags.HasForAny(Tag.Attackable);
+        foreach (CountrySet attackable in _masks.AttackableCountries)
+            if (attackable.Has(country.Id)) return true;
+        return false;
+    }
+
     /// <summary>The map as sets, built once a session: the country list is replaced wholesale for each one.</summary>
     private sealed class MapTopology
     {

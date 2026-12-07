@@ -9,7 +9,7 @@ public partial class EventForcedConscription : EventCardLogic
         new List<int> { (int)Country.Germany }
             .Concat(CountryState.ForEnum(Country.Germany).ConnectedCountryStates
                 .Select(cs => cs.Id))
-            .Where(id => board.Of(CountryState.ForId(id)).Tags.Has(Tag.Recruitable, Faction))
+            .Where(id => board.HasBoardTag(CountryState.ForId(id), Tag.Recruitable, Faction))
             .Where(id => board.Of(CountryState.ForId(id)).Tags.Has(Tag.LandCountry, Faction.ALL))
             .ToList();
 

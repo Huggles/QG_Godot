@@ -151,7 +151,7 @@ public abstract class Condition
         }
 
         public override bool MeetCondition(GameSituation situation) => 
-            CountryStates.Any(cs => situation.Board.Of(cs).Tags.Has(Tag.Buildable, Faction));
+            CountryStates.Any(cs => situation.Board.HasBoardTag(cs, Tag.Buildable, Faction));
     }
 
     public class CountryIsRecruitable : Condition
@@ -163,7 +163,7 @@ public abstract class Condition
         }
 
         public override bool MeetCondition(GameSituation situation) => 
-            CountryStates.Any(cs => situation.Board.Of(cs).Tags.Has(Tag.Recruitable, Faction));
+            CountryStates.Any(cs => situation.Board.HasBoardTag(cs, Tag.Recruitable, Faction));
     }
 
 
@@ -177,8 +177,8 @@ public abstract class Condition
 
         public override bool MeetCondition(GameSituation situation) => 
             CountryStates.Any(cs =>
-                situation.Board.Of(cs).Tags.Has(Tag.Attackable, Faction) ||
-                situation.Board.UnitsIn(cs).Values.Any(unitId => situation.Board.Of(UnitState.ForId(unitId)).Tags.Has(Tag.Attackable, Faction)));
+                situation.Board.HasBoardTag(cs, Tag.Attackable, Faction) ||
+                situation.Board.UnitsIn(cs).Values.Any(unitId => situation.Board.HasBoardTag(UnitState.ForId(unitId), Tag.Attackable, Faction)));
     }
     public class CountryIsEmpty : Condition
     {
@@ -228,7 +228,7 @@ public abstract class Condition
         public override bool MeetCondition(GameSituation situation)
         {
             return CountryStates.Any(countryState => 
-                countryState.ConnectedCountryStates.Any(neighbor => situation.Board.Of(neighbor).Tags.HasForAny(Tag.Attackable)));
+                countryState.ConnectedCountryStates.Any(neighbor => situation.Board.AnyAttackableCountry(neighbor)));
         }
     }
 
@@ -294,7 +294,7 @@ public abstract class Condition
         {
             if (CountryIds != null && CountryIds.Count > 0)
             {
-                return CountryStates.Any(countryState => situation.Board.Of(countryState).Tags.Has(Tag.Attackable, Faction));
+                return CountryStates.Any(countryState => situation.Board.HasBoardTag(countryState, Tag.Attackable, Faction));
             } 
             else if (CountryIds == null || CountryIds.Count == 0)
             {
@@ -304,9 +304,9 @@ public abstract class Condition
             {
                 // Check if any units have attackable tag for this faction
                 var allUnits = UnitState.AllUnitStates;
-                bool hasAttackableUnits = allUnits.Any(us => situation.Board.Of(us).Tags.Has(Tag.Attackable, Faction) && us.Type.Matches(unitType));
+                bool hasAttackableUnits = allUnits.Any(us => situation.Board.HasBoardTag(us, Tag.Attackable, Faction) && us.Type.Matches(unitType));
                 // Check if any countries have attackable tag for this faction
-                bool hasAttackableCountries = CountryState.AllCountryStates.Any(cs => situation.Board.Of(cs).Tags.Has(Tag.Attackable, Faction) && 
+                bool hasAttackableCountries = CountryState.AllCountryStates.Any(cs => situation.Board.HasBoardTag(cs, Tag.Attackable, Faction) && 
                     ((unitType.Matches(UnitType.ARMY) && cs.Type == CountryType.LAND) || (unitType.Matches(UnitType.NAVY) && cs.Type == CountryType.SEA)));
                 return hasAttackableUnits || hasAttackableCountries;
             }

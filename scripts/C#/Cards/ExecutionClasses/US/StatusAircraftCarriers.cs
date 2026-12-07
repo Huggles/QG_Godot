@@ -24,7 +24,7 @@ public partial class StatusAircraftCarriers : StatusCardLogic
             Condition.Build(new Condition.CardHasNotBeenActivatedThisTurn(CardState), this),
             Condition.Build(new Condition.CustomCondition(s => {
                 var battle = LastSeaBattle(s);
-                return battle != null && s.Board.Of(CountryState.ForId(battle.CountryId)).Tags.Has(Tag.Buildable, Faction);
+                return battle != null && s.Board.HasBoardTag(CountryState.ForId(battle.CountryId), Tag.Buildable, Faction);
             }), this)
         };
     }
@@ -36,7 +36,7 @@ public partial class StatusAircraftCarriers : StatusCardLogic
             .WithPrice(StepPrice.DeckDiscard(this, 1))
             .WithCondition(() => Condition.Build(new Condition.CustomCondition(s => {
                 var battle = LastSeaBattle(s);
-                return battle != null && s.Board.Of(CountryState.ForId(battle.CountryId)).Tags.Has(Tag.Buildable, Faction);
+                return battle != null && s.Board.HasBoardTag(CountryState.ForId(battle.CountryId), Tag.Buildable, Faction);
             }), this))
             .WithGuidance("Discard top 1 deck card to build a Navy in the sea space just battled")
         };

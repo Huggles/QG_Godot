@@ -728,15 +728,15 @@ public class GameStateCalculator
     /// </summary>
     private static void CalculateBoardTagsForFaction(BoardState board, Faction faction, BoardState.MaskContext masks)
     {
+        // The masks first: they need no tags, and a fork's InSupply reads them, which the passes below ask.
+        board.ComputeMasks(faction, masks);
+
         // Supply first — buildable/attackable both consult it.
         CalculateInSupplyForFaction(board, faction);
         CalculateAttackableForFaction(board, faction);
         CalculateBuildableCountriesForFaction(board, faction);
         CalculateRecruitableCountriesForFaction(board, faction);
         ApplyCountryTagModifiersForFaction(board, faction);
-
-        // The same answers as sets, which forks are to read in place of the tags; mask_check proves them equal.
-        board.ComputeMasks(faction, masks);
         if (CheckMasks) board.CheckMasks(faction);
     }
 

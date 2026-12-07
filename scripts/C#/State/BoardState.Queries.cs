@@ -159,7 +159,10 @@ public sealed partial class BoardState
     public bool InSupply(UnitState unit)
     {
         UnitRecord record = Of(unit);
-        return record.Tags.Has(Tag.InSupply, unit.Faction) || record.SuppliedForTurn;
+        if (record.SuppliedForTurn) return true;
+        // On a fork, from the masks: an Air Force shares its faction's supplied Army or Navy's space.
+        if (ReadsMasks) return record.CountryId >= 0 && _masks.Supplied[(int)unit.Faction].Has(record.CountryId);
+        return record.Tags.Has(Tag.InSupply, unit.Faction);
     }
 
     public bool ImmuneForTurn(UnitState unit) => Of(unit).ImmuneForTurn;
@@ -455,7 +458,7 @@ public sealed partial class BoardState
     // ── Tags ────────────────────────────────────────────────────────────────
 
     public List<CountryState> CountriesWithTag(Tag tag, Faction faction) =>
-        CountryState.AllCountryStates.Where(cs => Of(cs).Tags.Has(tag, faction)).ToList();
+        CountryState.AllCountryStates.Where(cs => HasBoardTag(cs, tag, faction)).ToList();
 
     /// <summary>The countries carrying every one of <paramref name="tags"/> for the faction. A loop: the query made a closure per country.</summary>
     public List<CountryState> CountriesWithTags(Tag[] tags, Faction faction)
@@ -468,9 +471,8 @@ public sealed partial class BoardState
 
     public bool HasTags(CountryState country, Tag[] tags, Faction faction)
     {
-        TagContainer own = Of(country).Tags;
         for (int i = 0; i < tags.Length; i++)
-            if (!own.Has(tags[i], faction)) return false;
+            if (!HasBoardTag(country, tags[i], faction)) return false;
         return true;
     }
 
@@ -492,13 +494,13 @@ public sealed partial class BoardState
     public List<int> AttackableSeaIds(Faction faction) => AttackableSea(faction).Select(c => c.Id).ToList();
 
     public List<UnitState> UnitsWithTag(Tag tag, Faction faction) =>
-        UnitState.AllUnitStates.Where(us => Of(us).Tags.Has(tag, faction)).ToList();
+        UnitState.AllUnitStates.Where(us => HasBoardTag(us, tag, faction)).ToList();
 
     public List<UnitState> AttackableArmies(Faction faction) =>
-        UnitState.AllUnitStates.Where(us => Of(us).Tags.Has(Tag.Attackable, faction) && us.Type == UnitType.ARMY).ToList();
+        UnitState.AllUnitStates.Where(us => HasBoardTag(us, Tag.Attackable, faction) && us.Type == UnitType.ARMY).ToList();
 
     public List<UnitState> AttackableNavies(Faction faction) =>
-        UnitState.AllUnitStates.Where(us => Of(us).Tags.Has(Tag.Attackable, faction) && us.Type == UnitType.NAVY).ToList();
+        UnitState.AllUnitStates.Where(us => HasBoardTag(us, Tag.Attackable, faction) && us.Type == UnitType.NAVY).ToList();
 
     public List<int> AttackableArmyIds(Faction faction) => AttackableArmies(faction).Select(u => u.Id).ToList();
     public List<int> AttackableNavyIds(Faction faction) => AttackableNavies(faction).Select(u => u.Id).ToList();

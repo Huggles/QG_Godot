@@ -30,7 +30,7 @@ public partial class StatusAmphibiousLandings : StatusCardLogic
             Condition.Build(new Condition.CustomCondition(s => HasAdjacentSuppliedUSNavy(s)), this),
             Condition.Build(new Condition.CustomCondition(s => {
                 var b = LastLandBattle(s);
-                return b != null && s.Board.Of(CountryState.ForId(b.CountryId)).Tags.Has(Tag.Buildable, Faction);
+                return b != null && s.Board.HasBoardTag(CountryState.ForId(b.CountryId), Tag.Buildable, Faction);
             }), this)
         };
     }
@@ -42,7 +42,7 @@ public partial class StatusAmphibiousLandings : StatusCardLogic
             .WithPrice(StepPrice.DeckDiscard(this, 1))
             .WithCondition(() => Condition.Build(new Condition.CustomCondition(s => {
                 var b = LastLandBattle(s);
-                return b != null && s.Board.Of(CountryState.ForId(b.CountryId)).Tags.Has(Tag.Buildable, Faction) && HasAdjacentSuppliedUSNavy(s);
+                return b != null && s.Board.HasBoardTag(CountryState.ForId(b.CountryId), Tag.Buildable, Faction) && HasAdjacentSuppliedUSNavy(s);
             }), this))
             .WithGuidance("Discard top 1 deck card to build an Army in the space just battled")
         };

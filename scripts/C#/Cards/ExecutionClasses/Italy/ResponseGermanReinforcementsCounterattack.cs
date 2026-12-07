@@ -31,7 +31,7 @@ public partial class ResponseGermanReinforcementsCounterattack : ResponseCardLog
             }))
             .WithCondition(() => Condition.Build(new Condition.CustomCondition(s => {
                 if (s.ReactionTrigger is RemoveUnitChangeEvent removeEvent)
-                    return s.Board.Of(CountryState.ForId(removeEvent.CountryId)).Tags.Has(Tag.Recruitable, Faction.GERMANY);
+                    return s.Board.HasBoardTag(CountryState.ForId(removeEvent.CountryId), Tag.Recruitable, Faction.GERMANY);
                 return false;
             }), this))
             .WithGuidance("Recruit a German Army in the space where the Italian Army was removed")

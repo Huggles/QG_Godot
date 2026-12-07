@@ -30,10 +30,10 @@ public partial class StatusDiveBombers : StatusCardLogic
         BoardState board = situation.Board;
         var targets = new List<BattleTarget>();
         // The battled space itself: empty spaces are a COUNTRY target, occupied ones a UNIT target.
-        if (board.Of(cs).Tags.Has(Tag.Attackable, Faction))
+        if (board.HasBoardTag(cs, Tag.Attackable, Faction))
             targets.Add(new BattleTarget(cs.Id, TargetType.COUNTRY));
         targets.AddRange(board.UnitsIn(cs).Values
-            .Where(unitId => board.Of(UnitState.ForId(unitId)).Tags.Has(Tag.Attackable, Faction))
+            .Where(unitId => board.HasBoardTag(UnitState.ForId(unitId), Tag.Attackable, Faction))
             .Select(unitId => new BattleTarget(unitId, TargetType.UNIT)));
 
         targets.AddRange(board.AdjacentBattleTargets(Faction, CountryType.LAND, cs));
