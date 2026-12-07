@@ -72,6 +72,7 @@ public sealed class BotRuleEngine
 
     public BotAdvice Consult(BotDecision decision)
     {
+        BotBattleFacts.Prepare();
         BotAdvice advice = new(decision.Options);
         List<IBotLateRule> late = null;
 

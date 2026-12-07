@@ -41,7 +41,7 @@ Rules (`Rules/`), with the prompt kinds they answer:
 | Rule | Does |
 |---|---|
 | `no_hollow` | vetoes a card whose every effect is hollow now |
-| `avoid_empty_battle`, `avoid_dead_battle_card` | no battle on an empty space / no battle card without a target |
+| `avoid_empty_battle`, `avoid_dead_battle_card` | no battle on an empty space / no battle card without a target, unless the empty-space battle sets off one of the faction's own table cards (`BotBattleFacts`: a per-card map of the spaces whose empty battle matches a trigger, built once a game) |
 | `prefer_vacant_deploy`, `prefer_supply_star_deploy`, `prefer_agenda_target` | deploy-target nudges (small, `BotNudge`) |
 | `prefer_valuable_card` | **the card play** (HandCardPlay, ActivateCard). See §3 |
 | `prefer_valuable_target` | any target prompt: projects each option's own event and scores it in VP (§4); an action choice whose request lists `OptionTargets` (Guns and Butter) scores each action by its best target, and the danger veto applies to it |
@@ -163,6 +163,7 @@ Pieces of supporting code: `VpMath` (exact VP formula and reach), `MapDistance` 
   never changes a pick. Each lane still grows its own enemy tree, so an enemy choice can flip between lanes on one deal (the UK battling Western Europe on the last ply, past Germany's answer); the trimmed paired gain keeps such a flip from deciding.
 - **Tree**: `bot_ismcts_trees` (2) × `bot_ismcts_iterations` (24) passes. Enemy choices minimise our value, teammates
   maximise it (UCB, `bot_ismcts_c` 0.7, widening 1+√n). Past the tree, every other faction plays its best build or battle a turn (`bot_ismcts_build_battle_replies`, all: one copy each of Build Army, Build Navy, Land Battle, Sea Battle on a fork, the worst board for us kept for an enemy, the best for a teammate; a random card if it holds none). A random card let the Soviets leave Moscow and the Ukraine open, so Italy's march there looked worth 25 VP (2026-12-03).
+- **Empty-space battles in the search**: a projection tries an empty space only where it sets off one of the battler's table cards (one empty space if nothing else is left), and `Legal` leaves out a battle card with nothing to hit or trigger. 90% of the battle targets tried were empty spaces, all worth exactly 0; dropping them cut applies 17% and the search 21% on the same positions (2026-12-07).
 - **Our own later turns**: with plans, the lane plays its plan's card on our turns 2 and 3 (the best card on a fork when
   the planned one is no longer legal). Without plans, `bot_ismcts_own_all`: try every legal card, keep the best board.
 - **Depth**: `bot_ismcts_depth` (7) turns; with plans, raised to reach our 3rd turn (6 factions × 2 + 1 = 13).

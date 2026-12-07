@@ -398,13 +398,17 @@ public static class IsmctsSearch
         return board;
     }
 
-    /// <summary>Pass first, then the cards <paramref name="actor"/> could play or activate in <paramref name="situation"/>; a free start-of-turn Status is no play.</summary>
+    /// <summary>
+    /// Pass first, then the cards <paramref name="actor"/> could play or activate in <paramref name="situation"/>; a free
+    /// start-of-turn Status is no play, nor a battle card with nothing to hit or trigger (avoid_dead_battle_card's veto).
+    /// </summary>
     internal static List<int> Legal(GameSituation situation, Faction actor)
     {
         FactionRecord piles = situation.Board.ForFaction(actor);
         List<int> legal = new() { Pass };
         foreach (CardState card in CardState.ForIds(piles.Hand.Concat(piles.Status).Concat(piles.Response).ToList()))
-            if (card.CardLogic != null && !(card.CardLogic.IsFreePlayStepActivation && piles.Status.Contains(card.Id)) && card.CardLogic.CanBeActivated(situation)) legal.Add(card.Id);
+            if (card.CardLogic != null && !(card.CardLogic.IsFreePlayStepActivation && piles.Status.Contains(card.Id)) && card.CardLogic.CanBeActivated(situation)
+                && !BotBattleFacts.IsDead(situation.Board, card.CardData.CardType, actor)) legal.Add(card.Id);
         return legal;
     }
 

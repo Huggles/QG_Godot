@@ -56,6 +56,9 @@ public abstract partial class CardLogic : GodotObject, ITargetSetProvider
     public bool HasEventBasedTrigger => CardTriggers().Any(c => c.RequiresEventContext);
     public bool HasImmediateTrigger => CardTriggers().Any(c => c is Condition.EventCondition ec && ec.IsImmediate);
 
+    /// <summary>Whether <paramref name="changeEvent"/> matches one of this card's event triggers.</summary>
+    public bool TriggeredBy(ChangeEvent changeEvent) => CardTriggers().Any(c => c is Condition.EventCondition ec && ec.IsMatch(changeEvent));
+
     /// <summary>
     /// An "every time" Status card: MultipleActivationsPerTurn, reacting to its window's own event. Its steps
     /// re-arm as soon as an activation finishes (CardPlayRound.DoCard), and <see cref="HasAnswered"/> keeps it

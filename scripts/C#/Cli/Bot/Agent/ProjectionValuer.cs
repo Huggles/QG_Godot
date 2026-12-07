@@ -639,8 +639,11 @@ public static class ProjectionValuer
             GameSituation best = null;
             StepOption bestOutcome = default;
             double bestValue = double.NegativeInfinity;
+            StepOption? emptyBattle = null;
             foreach (StepOption outcome in outcomes)
             {
+                // An empty-space battle changes nothing: tried only where it sets off one of the battler's table cards.
+                if (IsIdleEmptyBattle(outcome.Event, situation.Board)) { emptyBattle ??= outcome; continue; }
                 GameSituation tried = situation.WithBoard(situation.Board.Fork());
                 BoardState board = ApplyFunded(outcome.Event, tried, situation.Board, faction, depth, built);
                 if (board == null) continue;
@@ -648,12 +651,24 @@ public static class ProjectionValuer
                 if (value > bestValue) { bestValue = value; best = tried.WithBoard(board).After(outcome.Event); bestOutcome = outcome; }
             }
 
+            // Nothing else to hit: the card is spent on one empty space, as the live floor does past avoid_empty_battle's veto.
+            if (best == null && emptyBattle is { } only)
+            {
+                GameSituation tried = situation.WithBoard(situation.Board.Fork());
+                BoardState board = ApplyFunded(only.Event, tried, situation.Board, faction, depth, built);
+                if (board != null) { best = tried.WithBoard(board).After(only.Event); bestOutcome = only; }
+            }
             if (best == null) return null;
             situation = best;
             previous = bestOutcome;
         }
         return situation;
     }
+
+    /// <summary>A battle on an empty space that sets off none of the battling faction's table cards (<see cref="BotBattleFacts"/>).</summary>
+    private static bool IsIdleEmptyBattle(ChangeEvent outcome, BoardState board) =>
+        outcome?.GetType() == typeof(BattleCountryChangeEvent)
+        && !BotBattleFacts.EmptyBattleTriggers(board, outcome.TriggeringFaction, ((BattleCountryChangeEvent)outcome).CountryId);
 
     /// <summary>
     /// <paramref name="step"/>'s prices applied in order on a fork, each by its one outcome. Null when one is

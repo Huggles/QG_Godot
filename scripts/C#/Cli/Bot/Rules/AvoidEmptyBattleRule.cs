@@ -13,12 +13,12 @@ using System.Collections.Generic;
 ///
 /// The one thing the attack still does is set IsBattle, which fires Condition.HasBattledOnLand /
 /// HasBattledAtSea / FactionBattled and the Response cards built on them. That is only worth anything
-/// if the faction has a card on the table waiting for it, which is the question
-/// <see cref="BotBattleFacts.HasTriggerableTableCards"/> asks — and it is the whole of the difference
-/// between this rule's two cases:
+/// if one of the faction's table cards has a trigger this battle matches, which is the question
+/// <see cref="BotBattleFacts.EmptyBattleTriggers(BoardState, Faction, int)"/> asks per space — and it is the whole of
+/// the difference between this rule's two cases:
 ///
-///   nothing on the table  → VETO. The attack cannot achieve anything at all.
-///   something on the table → SCORE it down. A real target is still better, but the empty space is a
+///   no trigger matches  → VETO. The attack cannot achieve anything at all.
+///   a trigger matches   → SCORE it down. A real target is still better, but the empty space is a
 ///                            legitimate fallback rather than something to forbid.
 ///
 /// The second case is a score and not "no opinion" on purpose. Abstaining would leave the empty
@@ -71,13 +71,10 @@ public sealed class AvoidEmptyBattleRule : IBotRule
 
     public void Apply(BotDecision decision, IBotVerdictSink sink)
     {
-        // Read once for the prompt, not once per option: it is a fact about the faction's table, and
-        // nothing in this loop changes it.
-        bool couldFireATrigger = BotBattleFacts.HasTriggerableTableCards(decision.Faction);
-
         for (int i = 0; i < decision.Options.Count; i++)
         {
             if (decision.Options[i].Kind != CliOptionKind.Country) continue;
+            bool couldFireATrigger = BotBattleFacts.EmptyBattleTriggers(BoardState.Live, decision.Faction, decision.Options[i].Id);
 
             if (couldFireATrigger) sink.Score(i, BotNudge.Of(FallbackPenalty, decision.Faction));
             else                   sink.Veto(i, "empty space, nothing to trigger");
