@@ -74,7 +74,7 @@ public static class OwnPlans
         HashSet<int> hand, IReadOnlyDictionary<int, double> prices, List<StepOption> built)
     {
         if (left == 0 || over || !ToOurTurn(board, faction, built, out over) || over)
-            return (ProjectionValuer.Value(board, faction, IsmctsSearch.Horizon(board, over), ProjectionValuer.WithoutPlayed(prices, played)), new List<int>());
+            return (ProjectionValuer.Leaf(board, faction, over, IsmctsSearch.Horizon(board, over), ProjectionValuer.WithoutPlayed(prices, played)), new List<int>());
 
         // Only cards in hand now: what we draw by then is luck, and planning on it would be clairvoyance.
         board = IsmctsSearch.FreeUses(board, GameSituation.NewTurnOn(board), faction, built);

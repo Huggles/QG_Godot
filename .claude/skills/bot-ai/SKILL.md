@@ -106,6 +106,15 @@ Everything is in **victory points, relative to the live board, for our team minu
 
 `Horizon` = max(MaxRound − Round, 1). Caches (`CardWorth`, prices) are per board state; `ForgetCaches` drops them.
 
+**A finished game** (a search leaf where `PimcSearch.FinishTurn` reported `over`: a 30-point lead or the round limit)
+is not valued as a board: `ProjectionValuer.Leaf` gives ±(`bot_win_vp` (100) + rounds left), won or lost (Axis wins
+ties), from `Outcome`. Used by every ISMCTS/OwnPlans/PIMC leaf. Before (2026-12-07) a finished board counted no more
+income and scored below playing on, and a later win with a wider margin beat an earlier one: the US held Patton
+Advances (−12 vs pass) although every Patton lane won by a 30-point lead the next turn; now it plays it (+135).
+The rounds-left term breaks ties between wins (sooner is better) and losses (later is better). Margin no longer counts
+once the game ends, so a side that loses in every sampled lane sees no difference between its cards. `bot_win_vp=0`
+restores the board value.
+
 Pieces of supporting code: `VpMath` (exact VP formula and reach), `MapDistance` (steps between spaces),
 `BoardAssessment` / `BotAgenda` / `Goal` / `Proposers/` (a board read; **nothing decides on it yet**).
 

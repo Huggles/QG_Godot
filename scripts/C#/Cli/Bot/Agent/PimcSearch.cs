@@ -168,7 +168,7 @@ public static class PimcSearch
         }
         // Counted back in hand: every play spends one, and the valuer would charge it as a hand card lost.
         if (spends) board.ForFaction(faction).Hand.Add(cardId);
-        return ProjectionValuer.Value(board, faction, RoundsAfter, prices);
+        return ProjectionValuer.Leaf(board, faction, over, RoundsAfter, prices);
     }
 
     /// <summary>

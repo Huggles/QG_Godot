@@ -274,7 +274,7 @@ public static class IsmctsSearch
             if (!PimcSearch.FinishTurn(board, actor, lane.Built, out over)) break;
         }
 
-        double value = ProjectionValuer.Value(board, faction, Horizon(board, over), ProjectionValuer.WithoutPlayed(prices, ownPlayed));
+        double value = ProjectionValuer.Leaf(board, faction, over, Horizon(board, over), ProjectionValuer.WithoutPlayed(prices, ownPlayed));
         if (moves != null) lane.Trace.Add($"#{i} v={value:0.0} | {string.Join(" ", moves)} | {Units(board)}");
         lane.Values.Add(value);
         lane.Low = Math.Min(lane.Low, value);
@@ -306,7 +306,7 @@ public static class IsmctsSearch
             BoardState trial = board.Fork();
             trial = Act(trial, situation.WithBoard(trial), actor, action, built);
             bool finished = PimcSearch.FinishTurn(trial, actor, built, out bool over);
-            double value = ProjectionValuer.Value(trial, faction, Horizon(trial, over), priced) * (enemy ? -1 : 1);
+            double value = ProjectionValuer.Leaf(trial, faction, over, Horizon(trial, over), priced) * (enemy ? -1 : 1);
             if (value > bestValue) { bestValue = value; best = (trial, over, finished, action); }
         }
         return best;
@@ -329,7 +329,7 @@ public static class IsmctsSearch
             trial = Act(trial, situation.WithBoard(trial), faction, action, built);
             bool finished = PimcSearch.FinishTurn(trial, faction, built, out bool over);
             HashSet<int> played = fromHand ? new HashSet<int>(ownPlayed) { action } : ownPlayed;
-            double value = ProjectionValuer.Value(trial, faction, Horizon(trial, over), ProjectionValuer.WithoutPlayed(prices, played));
+            double value = ProjectionValuer.Leaf(trial, faction, over, Horizon(trial, over), ProjectionValuer.WithoutPlayed(prices, played));
             if (value > bestValue) { bestValue = value; best = (trial, over, finished, action); bestPlayed = fromHand ? action : Pass; }
         }
         if (bestPlayed != Pass) ownPlayed.Add(bestPlayed);

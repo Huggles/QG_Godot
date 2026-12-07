@@ -157,6 +157,27 @@ public static class ProjectionValuer
         finally { SearchProfile.ExitValue(start); }
     }
 
+    /// <summary>
+    /// A search leaf: a finished game is only won or lost (<see cref="Outcome"/>), else the board's value. As a board, an
+    /// ending win scored below playing on (US Patton Advances, 2026-12-07). <c>bot_win_vp=0</c> restores the board value.
+    /// </summary>
+    internal static double Leaf(BoardState board, Faction faction, bool over, int horizon, IReadOnlyDictionary<int, double> prices) =>
+        over && WinVp > 0 ? Outcome(board, faction) : Value(board, faction, horizon, prices);
+
+    /// <summary>What a won game is worth to the search, and minus it a lost one (<c>bot_win_vp</c>, 100).</summary>
+    public static double WinVp => CliArgs.GetDouble("bot_win_vp", 100);
+
+    /// <summary>
+    /// ±(<see cref="WinVp"/> + rounds left): won or lost by <paramref name="faction"/>'s team (Axis wins ties). The rounds left
+    /// rank a sooner win above a later one; with all wins tied, a plan that waited a turn to win was as good as winning now.
+    /// </summary>
+    internal static double Outcome(BoardState board, Faction faction)
+    {
+        FactionTeam winner = StepRules.TeamScore(board, FactionTeam.ALLIES) > StepRules.TeamScore(board, FactionTeam.AXIS)
+            ? FactionTeam.ALLIES : FactionTeam.AXIS;
+        return (winner == StaticGameData.FactionTeamForFaction(faction) ? 1 : -1) * (WinVp + IsmctsSearch.Horizon(board, false));
+    }
+
     private static double ValueCore(BoardState board, Faction faction, int horizon, IReadOnlyDictionary<int, double> prices)
     {
         FactionTeam team = StaticGameData.FactionTeamForFaction(faction);
