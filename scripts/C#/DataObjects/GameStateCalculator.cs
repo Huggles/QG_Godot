@@ -85,12 +85,39 @@ public class GameStateCalculator
         if (live) ClearTagsForFaction(board, faction, Tag.Buildable);
 
         CountryState home = board.HomeSpaceOf(faction);
+        HashSet<int> supplied = SuppliedSpaceIds(board, faction);
         foreach (var countryState in CountryState.AllCountryStates)
         {
-            bool can = board.CanBuild(faction, countryState, home);
+            bool can = CanBuild(board, faction, countryState, home, supplied);
             if (live) { if (can) board.Of(countryState).Tags.Add(Tag.Buildable, faction); }
             else Set(board.Of(countryState).Tags, Tag.Buildable, faction, can);
         }
+    }
+
+    /// <summary>The spaces holding one of the faction's supplied Armies or Navies: what CanBuild looks for next door.</summary>
+    private static HashSet<int> SuppliedSpaceIds(BoardState board, Faction faction)
+    {
+        HashSet<int> spaces = new();
+        foreach (int unitId in board.ActiveUnitIds(faction))
+            if (UnitState.ForId(unitId) is { } unit && board.InSupply(unit)) spaces.Add(board.CountryOf(unit));
+        return spaces;
+    }
+
+    /// <summary>
+    /// <see cref="BoardState.CanBuild(Faction, CountryState, CountryState)"/> for a sweep over every country: the
+    /// neighbour test asks the faction's supplied spaces, gathered once, not each neighbour's units and their tags.
+    /// </summary>
+    private static bool CanBuild(BoardState board, Faction faction, CountryState country, CountryState home, HashSet<int> supplied)
+    {
+        if (!board.CanRecruit(faction, country)) return false;
+        if (home.Id != country.Id)
+        {
+            IReadOnlyList<int> adjacent = board.AdjacentIdsToRead(faction, country);
+            bool next = false;
+            for (int i = 0; i < adjacent.Count && !next; i++) next = supplied.Contains(adjacent[i]);
+            if (!next) return false;
+        }
+        return !country.IsSea || board.HasHarbor(faction, country);
     }
 
     private static void CalculateRecruitableCountriesForFaction(BoardState board, Faction faction)
