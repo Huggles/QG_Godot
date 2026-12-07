@@ -102,13 +102,16 @@ public static class ProjectionValuer
     /// <summary>
     /// The <paramref name="count"/> cards of <paramref name="faction"/>'s hand on a fork it would give up first, the
     /// cheapest by the last prices measured (a card with none at the average); null when its hand was never priced.
+    /// The searching faction's live hand cards go by their keep value instead (<see cref="PimcSearch.KeepsFor"/>), as its live discard does.
     /// Reads the cache only: safe on the threads a search runs on.
     /// </summary>
     public static List<int> CheapestHandCards(BoardState board, Faction faction, int count)
     {
         if (!Worth.TryGetValue(faction, out var known)) return null;
+        IReadOnlyDictionary<int, double> keeps = PimcSearch.KeepsFor(faction);
         return board.ForFaction(faction).Hand
-            .OrderBy(id => known.Prices.TryGetValue(id, out double price) ? price : known.Worth)
+            .OrderBy(id => keeps != null && keeps.TryGetValue(id, out double keep) ? keep
+                : known.Prices.TryGetValue(id, out double price) ? price : known.Worth)
             .Take(count).ToList();
     }
 

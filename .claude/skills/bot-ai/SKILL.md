@@ -157,7 +157,11 @@ Pieces of supporting code: `VpMath` (exact VP formula and reach), `MapDistance` 
 - **Our own later turns**: with plans, the lane plays its plan's card on our turns 2 and 3 (the best card on a fork when
   the planned one is no longer legal). Without plans, `bot_ismcts_own_all`: try every legal card, keep the best board.
 - **Depth**: `bot_ismcts_depth` (7) turns; with plans, raised to reach our 3rd turn (6 factions × 2 + 1 = 13).
-- **A pass** pays the live penalty: discard the cheapest card, or −1 VP with an empty hand.
+- **A pass** pays the live penalty: discard the cheapest card, or −1 VP with an empty hand. For the searching faction's
+  own live hand cards, "cheapest" is the live discard's order (`GiveUpWorstCardsRule.Keeps`, noted in
+  `PimcSearch.NotePutBacks`, `bot_keep_discards`, all; logged `KEEPS`); other cards go by play-now price. By price alone a
+  dead Theater Shift tied with Patton Advances (worth ~0 now, a lot after a Land Battle), the pass threw Patton away, and
+  replaying every US piece in place looked 17 VP better than passing (2026-12-07). Costs the held values, ~1.5–2 s a choice.
 - **A turn's automatic steps** (supply, VP, discard, draw, end) run on the fork through `TurnSimulator.RunStep`, the same
   `StepRules` the live game uses (`turn_check=true` proves it against a live game). Forkable step mutators run
   (`IForkableStepMutator`, e.g. Rosie). Reaction windows inside steps and the Total War Air step are not simulated.
