@@ -728,8 +728,10 @@ public class GameStateCalculator
     /// </summary>
     private static void CalculateBoardTagsForFaction(BoardState board, Faction faction, BoardState.MaskContext masks)
     {
-        // The masks first: they need no tags, and a fork's InSupply reads them, which the passes below ask.
+        // Masks first: they need no tags, and InSupply asks them on a fork. A fork reads only the masks
+        // (BoardState.HasBoardTag); the tags are for the live board, its scenes and clients. mask_check keeps both.
         board.ComputeMasks(faction, masks);
+        if (!board.IsLive && !CheckMasks) return;
 
         // Supply first — buildable/attackable both consult it.
         CalculateInSupplyForFaction(board, faction);
