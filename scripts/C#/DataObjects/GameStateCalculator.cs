@@ -33,6 +33,9 @@ public class GameStateCalculator
         // locally via CalculateStraightControlForFaction() on every peer.
     };
 
+    /// <summary><c>mask_check=true</c>: after every tag pass, throw where the board masks and the tags disagree.</summary>
+    private static readonly bool CheckMasks = CliArgs.GetBool("mask_check");
+
     public static bool Enabled {
         get { return field; }
         set {
@@ -610,8 +613,9 @@ public class GameStateCalculator
         if (scope.HasFlag(RecalcScope.Board))
         {
             // Board factions, minor ones included: a French Army needs supply and build tags too.
+            BoardState.MaskContext masks = board.BeginMasks();
             System.Threading.Tasks.Parallel.ForEach(StaticGameData.BoardFactions,
-                faction => CalculateBoardTagsForFaction(board, faction));
+                faction => CalculateBoardTagsForFaction(board, faction, masks));
 
             // Straight control writes global (non-faction-scoped) tags — run once after parallel
             // work, and before the conditions below, which may read them.
@@ -722,7 +726,7 @@ public class GameStateCalculator
     /// every draw, discard and play — about a quarter of all ChangeEvents — to re-derive supply and
     /// buildability for six factions to answer a question about which cards are on the table.
     /// </summary>
-    private static void CalculateBoardTagsForFaction(BoardState board, Faction faction)
+    private static void CalculateBoardTagsForFaction(BoardState board, Faction faction, BoardState.MaskContext masks)
     {
         // Supply first — buildable/attackable both consult it.
         CalculateInSupplyForFaction(board, faction);
@@ -730,6 +734,10 @@ public class GameStateCalculator
         CalculateBuildableCountriesForFaction(board, faction);
         CalculateRecruitableCountriesForFaction(board, faction);
         ApplyCountryTagModifiersForFaction(board, faction);
+
+        // The same answers as sets, which forks are to read in place of the tags; mask_check proves them equal.
+        board.ComputeMasks(faction, masks);
+        if (CheckMasks) board.CheckMasks(faction);
     }
 
     /// <summary>

@@ -7,4 +7,10 @@ public interface ICountryTagModifier : IModifier
 {
     Faction Faction { get; }
     void ApplyTagModifiers(BoardState board, Faction faction);
+
+    /// <summary>The spaces this card adds to the faction's Buildable set: what ApplyTagModifiers tags, for the board masks.</summary>
+    CountrySet ExtraBuildable(BoardState board, Faction faction) => CountrySet.Empty;
+
+    /// <summary>The spaces this card adds to the faction's Recruitable set, likewise.</summary>
+    CountrySet ExtraRecruitable(BoardState board, Faction faction) => CountrySet.Empty;
 }

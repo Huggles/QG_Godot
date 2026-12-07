@@ -43,10 +43,10 @@ public sealed partial class BoardState
     private BoardState(Dictionary<int, CountryRecord> countries, Dictionary<int, UnitRecord> units,
                        ConcurrentDictionary<int, CardRecord> cards, Dictionary<int, StraitRecord> straits,
                        ConcurrentDictionary<int, StepRecord> steps, Dictionary<Faction, FactionRecord> factions, FlowRecord flow,
-                       List<IModifier> modifiers)
+                       List<IModifier> modifiers, BoardMasks masks)
     {
         _countries = countries; _units = units; _cards = cards; _straits = straits;
-        _steps = steps; _factions = factions; _flow = flow; _modifiers = modifiers;
+        _steps = steps; _factions = factions; _flow = flow; _modifiers = modifiers; _masks = masks;
         _statusIgnoreCount = modifiers.OfType<IStatusIgnoreModifier>().Count();
     }
 
@@ -150,7 +150,7 @@ public sealed partial class BoardState
                 Copy(_steps, _steps.Count, kv => kv.Key, kv => kv.Value.Clone()),
                 _factions.ToDictionary(kv => kv.Key, kv => kv.Value.Clone()),
                 _flow.Clone(),
-                new List<IModifier>(_modifiers));
+                new List<IModifier>(_modifiers), _masks?.Clone());
 
         GameFlow flow = GameFlow.Instance;
         return new BoardState(
@@ -169,7 +169,7 @@ public sealed partial class BoardState
                 TurnStep = flow?.TurnStep ?? 0,
                 CardsPlayedThisTurnStep = new Dictionary<Faction, int>(flow?.CardsPlayedThisTurnStep ?? new()),
             },
-            ModifierRegistry.Snapshot());
+            ModifierRegistry.Snapshot(), _masks?.Clone());
     }
 
     /// <summary>A concurrent copy sized up front with one lock: grown from the default it reallocated its buckets five times per fork.</summary>

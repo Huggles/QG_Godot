@@ -19,6 +19,9 @@ public partial class StatusAmericanVolunteerGroupExpands : StatusCardLogic, ICou
         board.Of(CountryState.ForEnum(Country.Szechuan)).Tags.Add(Tag.Recruitable, faction);
     }
 
+    public CountrySet ExtraRecruitable(BoardState board, Faction faction) =>
+        StaticGameData.FactionTeamForFaction(faction) == FactionTeam.ALLIES ? CountrySet.Of((int)Country.Szechuan) : CountrySet.Empty;
+
     /// <summary>Szechuan — the space this recruits into, and the space whose Allied Armies it keeps
     /// in supply. Both halves of the card point at the same place.</summary>
     public override TargetSet Targets() =>
