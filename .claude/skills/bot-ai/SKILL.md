@@ -182,7 +182,13 @@ Pieces of supporting code: `VpMath` (exact VP formula and reach), `MapDistance` 
   back (keep value below an average draw); at the searching faction's Discard step on a fork, Rosie puts back those
   still in hand. Other factions' hands are dealt, so they put back nothing.
 - A Status/Response root that our own next turn fires gets a small bonus (`bot_own_trigger`, 5% of its gain × fired share).
-- Cost: ~2–4 s per Hard card choice (planning 0.1–1 s, search 2–3 s since build/battle replies, about twice the random-card search), more late in a crowded game. `bot_perf=true` profiles.
+- Cost (16 threads, 8-round base game, 2026-12-07): a search takes ~1 s in round 1 and ~4–5 s in rounds 4–6 (27–36 s of
+  CPU), then falls as the game end shortens it. The growth is reaction forecasts: as Status/Response cards fill the tables,
+  each projected play opens reactions (Blitzkrieg, Bias for Action...) with their own greedy target picks; from round 2 to 5
+  valuations went 83k → 293k and empty-space battles 0.6k → 53k. `bot_perf=true` profiles.
+- **Never time searches with `verbose=true`**: ReactionForecast prints a FORECAST line per reaction from every search
+  thread, 13–20k lines a search by round 4, and the threads queue on the log. The same game's searches took 15–66 s
+  with verbose and at most 5.2 s without. GUI seats never set verbose.
 
 ## 8. Known gaps (as of 2026-12-03)
 
@@ -191,8 +197,8 @@ Pieces of supporting code: `VpMath` (exact VP formula and reach), `MapDistance` 
 - **Rosie the Riveter on forks** puts back only the live hand's cards worth less than an average draw (§7); cards drawn
   on a fork are never put back, so its later-turn value is still underestimated. Measuring the put-backs costs ~0.6 s for
   the US while Rosie is in hand or on the table.
-- A test position started at round 2 with full decks (Germany + Superior Planning) slows to 20–60 s per search by round 6,
-  with or without the free-use fix; the base game stays ~1–2 s. Not investigated.
+- A test position started at round 2 with full decks (Germany + Superior Planning) slowed to 20–60 s per search by round 6.
+  Measured with `verbose=true`, which inflated a base game's late searches about 10× (§7); not remeasured without it.
 - Reallocate can still look good when the search draws lucky cards (max over fresh draws is clairvoyant).
 - Reactions are not tree nodes; follow-up target prompts do not remember the searched plan.
 
