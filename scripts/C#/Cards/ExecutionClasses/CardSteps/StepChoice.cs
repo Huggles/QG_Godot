@@ -67,25 +67,11 @@ public abstract class StepChoice
 
     protected abstract ChangeEvent Outcome(TargetRef target, StepContext context);
 
-    /// <summary>False for a choice whose lone option is still a decision worth a click (a card).</summary>
-    protected virtual bool CanAutoPick => true;
-
-    /// <summary>
-    /// The real path: prompt, record the choice, build its event. A skip throws StepSkippedException, as before.
-    /// With <paramref name="autoPickSingle"/>, a lone option is taken without asking; a tutorial still asks, as it teaches on the prompt.
-    /// </summary>
-    internal virtual async Task<StepOption> Run(Faction faction, StepContext context, bool autoPickSingle = false)
+    /// <summary>The real path: prompt, record the choice, build its event. A skip throws StepSkippedException, as before.</summary>
+    internal virtual async Task<StepOption> Run(Faction faction, StepContext context)
     {
         if (_beforePrompt != null) await _beforePrompt();
-        Faction answerer = _answeredBy != Faction.NONE ? _answeredBy : faction;
-        List<TargetRef> options = Options(context);
-        TargetRef chosen;
-        if (autoPickSingle && CanAutoPick && options.Count == 1 && TutorialRuntime.Current == null)
-        {
-            chosen = options[0];
-            DebugUtilities.PrintPeer($"Auto-picked the only option {chosen.Kind} {chosen.Id} for {answerer}");
-        }
-        else chosen = await Prompt(answerer, options);
+        TargetRef chosen = await Prompt(_answeredBy != Faction.NONE ? _answeredBy : faction, Options(context));
         _onChosen?.Invoke(chosen);
         // Built against the situation AFTER the prompt: answering may have moved the round on.
         return new StepOption(chosen, Outcome(chosen, context with { Situation = context.Situation.Board.IsLive ? GameSituation.Live : context.Situation }));
@@ -252,9 +238,6 @@ public static class Choose
         public override List<TargetRef> Options(StepContext context)
             => ids(context).Select(id => new TargetRef(TargetKind.Card, id)).ToList();
 
-        // An empty answer declines the step, so even a lone card is the player's call.
-        protected override bool CanAutoPick => false;
-
         protected override async Task<TargetRef> Prompt(Faction faction, List<TargetRef> options)
         {
             InputRequest response = await new InputRequest.SelectCardRequestHandler(faction, options.Select(o => o.Id).ToList(), title).BroadCast();
@@ -275,7 +258,7 @@ public static class Choose
 
         protected override ChangeEvent Outcome(TargetRef target, StepContext context) => outcome(target, context);
 
-        internal override async Task<StepOption> Run(Faction faction, StepContext context, bool autoPickSingle = false)
+        internal override async Task<StepOption> Run(Faction faction, StepContext context)
         {
             await WaitBeforePrompt();
             ChangeEvent made = await live(faction, context);
@@ -293,7 +276,7 @@ public static class Choose
 
         protected override ChangeEvent Outcome(TargetRef target, StepContext context) => outcome(context);
 
-        internal override async Task<StepOption> Run(Faction faction, StepContext context, bool autoPickSingle = false)
+        internal override async Task<StepOption> Run(Faction faction, StepContext context)
         {
             await WaitBeforePrompt();
             NotifyChosen(null);

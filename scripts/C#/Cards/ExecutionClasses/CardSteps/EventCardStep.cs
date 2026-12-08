@@ -26,8 +26,7 @@ public abstract partial class EventCardStep : CardStep
         _choice = choice;
         _produce = async () =>
         {
-            // A payoff with one legal target needs no click; a cost (Requirement) always asks.
-            StepOption chosen = await choice.Run(TriggeringFaction, StepContext.Live(PreviousOutcome), Kind == StepKind.Result);
+            StepOption chosen = await choice.Run(TriggeringFaction, StepContext.Live(PreviousOutcome));
             LastOutcome = chosen;
             return chosen.Event;
         };
