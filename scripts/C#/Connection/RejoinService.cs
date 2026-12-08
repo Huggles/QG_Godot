@@ -35,6 +35,10 @@ public partial class RejoinService : Node
     private readonly HashSet<int> _rejoining = new();                    // transports mid-catch-up
     private readonly Dictionary<int, List<string>> _joinerExpansions = new(); // transport id → what it can play
     private List<string> _lobbyExpansions = new();                       // what the hosted lobby is played with
+    private HashSet<string> _lobbyAllowedTokens;                         // ranked restore: only these may join; null = anyone
+
+    /// <summary>Host: a lobby joiner's token has arrived, so a ranked restore can seat them.</summary>
+    public static event System.Action LobbyTokensChanged;
 
     // ── Client state ─────────────────────────────────────────────────────────
     private TaskCompletionSource<(HelloResult, string)> _hello;
@@ -70,6 +74,7 @@ public partial class RejoinService : Node
         _rejoining.Clear();
         _joinerExpansions.Clear();
         _lobbyExpansions = new List<string>();
+        _lobbyAllowedTokens = null;
         _buffered.Clear();
         _logged.Clear();
         IsCatchingUp = false;
@@ -104,6 +109,20 @@ public partial class RejoinService : Node
 
     /// <summary>Host, on opening its lobby: the expansions every joining peer must be able to play.</summary>
     public void SetLobbyExpansions(IEnumerable<string> ids) => _lobbyExpansions = ExpansionIds.Normalize(ids);
+
+    /// <summary>Host, opening a ranked restore's lobby: only these players may join. Null lets anyone in.</summary>
+    public void SetLobbyAllowedTokens(IEnumerable<string> tokens)
+        => _lobbyAllowedTokens = tokens == null ? null : new HashSet<string>(tokens);
+
+    /// <summary>Host: the token a lobby connection said Hello with; the host's own for itself.</summary>
+    public static string LobbyTokenOf(int transportId)
+        => transportId == PlayerFactionRegistry.HostPeerId ? GameSettings.Instance?.PlayerToken
+           : Instance?._lobbyTokens.GetValueOrDefault(transportId);
+
+    /// <summary>Host: the token of whoever took a seat at game start; the host's own for its seat.</summary>
+    public static string SeatTokenOf(int seatId)
+        => seatId == PlayerFactionRegistry.HostPeerId ? GameSettings.Instance?.PlayerToken
+           : Instance?._seatTokens.GetValueOrDefault(seatId);
 
     /// <summary>Host, at game start: remember whose token each seat is.</summary>
     public void RecordSeatTokens(IEnumerable<int> seatIds)
@@ -177,8 +196,14 @@ public partial class RejoinService : Node
 
         if (MultiplayerSession.Instance == null)
         {
+            if (_lobbyAllowedTokens != null && !_lobbyAllowedTokens.Contains(token))
+            {
+                Refuse(sender, "This is a ranked game loaded from a save: only its original players can join.");
+                return;
+            }
             _lobbyTokens[sender] = token;
             RpcId(sender, MethodName.HelloReply, (int)HelloResult.Lobby, "");
+            LobbyTokensChanged?.Invoke();
             return;
         }
 

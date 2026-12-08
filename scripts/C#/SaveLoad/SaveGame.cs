@@ -140,7 +140,7 @@ public class SaveGame
     /// <summary>MultiplayerGameState.ComputeHash() at save time, compared after replay.</summary>
     public string StateHash { get; set; }
 
-    /// <summary>Who held which factions, for lobby pre-fill only. Never enforced.</summary>
+    /// <summary>Who held which factions: a lobby pre-fill, enforced only when restoring a ranked game.</summary>
     public List<SavedSeat> Seats { get; set; } = new();
 
     /// <summary>
@@ -275,6 +275,12 @@ public class SavedSeat
     public string DisplayName { get; set; }
 
     public List<Faction> Factions { get; set; } = new();
+
+    /// <summary>
+    /// The seat player's <see cref="GameSettings.PlayerToken"/>: a ranked restore seats only that player.
+    /// Null for a bot, and in older saves (which then match on name).
+    /// </summary>
+    public string PlayerToken { get; set; }
 
     /// <summary>
     /// Whether a bot held this seat. A skirmish restore rebuilds its AI seats from this; the lobby

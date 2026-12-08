@@ -142,9 +142,14 @@ public partial class MultiplayerSession : Node
                 // game with its bots silently absent. A no-op unless this session has AI seats.
                 AiSeatRuntime.InstallIfRequested();
 
-                // A restored game keeps its id, and can stay ranked but never become ranked.
+                // A restored game keeps its id, and can stay ranked but never become ranked. Ranked only
+                // when the host ticked it in the lobby, and the session still qualifies.
+                bool wantRanked = GameManager.PendingRanked;
+                GameManager.PendingRanked = false;
                 GameFlow.Instance.GameId   = restore?.GameId ?? RankedRating.NewGameId();
-                GameFlow.Instance.IsRanked = (restore == null || restore.Ranked) && RankedRating.SessionQualifies(Multiplayer);
+                GameFlow.Instance.IsRanked = wantRanked && (restore == null || restore.Ranked) && RankedRating.SessionQualifies(Multiplayer);
+                if (wantRanked && !GameFlow.Instance.IsRanked)
+                    DebugUtilities.PrintPeerError("Ranked was ticked but the session does not qualify; playing unranked");
                 DebugUtilities.PrintPeer($"Game {GameFlow.Instance.GameId} is {(GameFlow.Instance.IsRanked ? "ranked" : "unranked")}");
 
                 if (restore != null)

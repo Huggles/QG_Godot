@@ -61,6 +61,9 @@ public partial class GameManager : Node
     /// </summary>
     public static bool PendingFactionIntro { get; set; } = false;
 
+    /// <summary>The lobby's "ranked" box for the next game. Host-only, consumed by StartSession like the intro.</summary>
+    public static bool PendingRanked { get; set; } = false;
+
     /// <summary>
     /// The expansions the menus chose for the next game, or null to use whatever the scenario asks for
     /// (<see cref="ScenarioExpansions"/>). Read by the host only (MultiplayerSession.StartNew), which sends

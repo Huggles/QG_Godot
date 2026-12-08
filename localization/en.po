@@ -305,6 +305,15 @@ msgstr "Faction intro at start"
 msgid "GAMEOPTS_FACTION_INTRO_TOOLTIP"
 msgstr "On: after loading, the camera visits each capital and names the faction and its player."
 
+msgid "GAMEOPTS_RANKED"
+msgstr "Ranked game"
+
+msgid "GAMEOPTS_RANKED_TOOLTIP"
+msgstr "On: the result counts on the leaderboard. A player who drops out cannot be replaced by a bot; the host can only wait or save and quit. A saved ranked game can only be continued when all its original players are back."
+
+msgid "GAMEOPTS_RANKED_UNAVAILABLE_TOOLTIP"
+msgstr "Only a Steam game without expansions can be ranked."
+
 msgid "GAMEOPTS_INPUT_TIMEOUT_LABEL"
 msgstr "Input timeout"
 
@@ -1006,6 +1015,12 @@ msgstr "The game is paused. Wait for them to reconnect, save the game and quit, 
 
 msgid "HUD_CONN_LOST_MESSAGE_NO_SAVE"
 msgstr "The game is paused. Wait for them to reconnect, quit, or let a bot play their factions. The game is in the middle of an action, so it cannot be saved right now."
+
+msgid "HUD_CONN_LOST_MESSAGE_RANKED_CAN_SAVE"
+msgstr "The game is paused. This is a ranked game, so a bot cannot take over: wait for them to reconnect, or save the game and quit."
+
+msgid "HUD_CONN_LOST_MESSAGE_RANKED_NO_SAVE"
+msgstr "The game is paused. This is a ranked game, so a bot cannot take over: wait for them to reconnect, or quit. The game is in the middle of an action, so it cannot be saved right now."
 
 msgid "HUD_CONN_HOST_LOST_TITLE"
 msgstr "The host has disconnected"

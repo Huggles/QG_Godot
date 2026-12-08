@@ -6,7 +6,8 @@ using System.Threading.Tasks;
 /// The two questions a lost connection raises. The host, once a player has been unreachable for 30 s:
 /// wait for them, save and quit, or hand their factions to a bot. A client, once the host is gone:
 /// quit, its only way on — a client never saves a networked game. The host also gets the first
-/// question, worded for it, when a player lets an input request run out its window.
+/// question, worded for it, when a player lets an input request run out its window. A ranked game
+/// never offers the bot: its seats are only ever played by the people who started it.
 ///
 /// Layout lives in <c>res://scenes/userinterface/Connection/ConnectionLostDialog.tscn</c>, an inherited
 /// scene of <see cref="MenuModal"/>'s shell.
@@ -35,12 +36,16 @@ public partial class ConnectionLostDialog : MenuModal
     /// The host's choice. Escape (or the dialog going away) means Wait: doing nothing is never the
     /// destructive answer. <paramref name="dialog"/> lets the caller dismiss it if the player returns.
     /// </summary>
-    public static Task<Choice> PromptHostAsync(Node parent, string names, bool canSave, out ConnectionLostDialog dialog)
+    public static Task<Choice> PromptHostAsync(Node parent, string names, bool canSave, bool offerBot, out ConnectionLostDialog dialog)
     {
         dialog = Scene.Instantiate<ConnectionLostDialog>();
         dialog._title = string.Format(TranslationServer.Translate("HUD_CONN_LOST_TITLE"), names);
-        dialog._message = TranslationServer.Translate(canSave ? "HUD_CONN_LOST_MESSAGE_CAN_SAVE" : "HUD_CONN_LOST_MESSAGE_NO_SAVE");
+        string key = offerBot
+            ? (canSave ? "HUD_CONN_LOST_MESSAGE_CAN_SAVE" : "HUD_CONN_LOST_MESSAGE_NO_SAVE")
+            : (canSave ? "HUD_CONN_LOST_MESSAGE_RANKED_CAN_SAVE" : "HUD_CONN_LOST_MESSAGE_RANKED_NO_SAVE");
+        dialog._message = TranslationServer.Translate(key);
         dialog._canSave = canSave;
+        dialog._offerBot = offerBot;
         parent.AddChild(dialog);
         return dialog._result.Task;
     }

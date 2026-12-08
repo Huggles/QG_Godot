@@ -397,6 +397,16 @@ msgstr "Factie-intro bij start"
 msgid "GAMEOPTS_FACTION_INTRO_TOOLTIP"
 msgstr "Aan: na het laden bezoekt de camera elke hoofdstad en noemt de factie en zijn speler."
 
+#. en: Ranked game
+msgid "GAMEOPTS_RANKED"
+msgstr "Ranked spel"
+
+msgid "GAMEOPTS_RANKED_TOOLTIP"
+msgstr "Aan: de uitslag telt mee voor het klassement. Een speler die wegvalt kan niet door een bot worden vervangen; de host kan alleen wachten of opslaan en afsluiten. Een opgeslagen ranked spel kan alleen worden voortgezet als alle oorspronkelijke spelers terug zijn."
+
+msgid "GAMEOPTS_RANKED_UNAVAILABLE_TOOLTIP"
+msgstr "Alleen een Steam-spel zonder uitbreidingen kan ranked zijn."
+
 #. en: Input timeout
 msgid "GAMEOPTS_INPUT_TIMEOUT_LABEL"
 msgstr "Bedenktijd"
@@ -1320,6 +1330,12 @@ msgstr "Het spel is gepauzeerd. Wacht tot ze opnieuw verbinden, sla het spel op 
 #. en: The game is paused. Wait for them to reconnect, quit, or let a bot play their factions. The game is in the middle of an action, so it cannot be saved right now.
 msgid "HUD_CONN_LOST_MESSAGE_NO_SAVE"
 msgstr "Het spel is gepauzeerd. Wacht tot ze opnieuw verbinden, sluit af, of laat een bot hun facties spelen. Er loopt nog een actie, dus het spel kan nu niet worden opgeslagen."
+
+msgid "HUD_CONN_LOST_MESSAGE_RANKED_CAN_SAVE"
+msgstr "Het spel is gepauzeerd. Dit is een ranked spel, dus een bot kan niet overnemen: wacht tot ze opnieuw verbinden, of sla het spel op en sluit af."
+
+msgid "HUD_CONN_LOST_MESSAGE_RANKED_NO_SAVE"
+msgstr "Het spel is gepauzeerd. Dit is een ranked spel, dus een bot kan niet overnemen: wacht tot ze opnieuw verbinden, of sluit af. Er loopt nog een actie, dus het spel kan nu niet worden opgeslagen."
 
 #. en: The host has disconnected
 msgid "HUD_CONN_HOST_LOST_TITLE"

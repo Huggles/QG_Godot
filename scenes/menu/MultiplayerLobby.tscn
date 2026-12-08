@@ -185,6 +185,12 @@ custom_minimum_size = Vector2(0, 4)
 layout_mode = 2
 mouse_filter = 2
 
+[node name="RankedCheckBox" type="CheckBox" parent="MultiplayerLobby/CanvasLayer/MarginContainer/VBoxContainer/Body/SideColumn/ScenarioPanel/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "GAMEOPTS_RANKED_TOOLTIP"
+text = "GAMEOPTS_RANKED"
+
 [node name="OpeningDiscardCheckBox" type="CheckBox" parent="MultiplayerLobby/CanvasLayer/MarginContainer/VBoxContainer/Body/SideColumn/ScenarioPanel/VBoxContainer" unique_id=344424219]
 unique_name_in_owner = true
 layout_mode = 2

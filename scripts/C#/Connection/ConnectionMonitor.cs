@@ -320,7 +320,7 @@ public partial class ConnectionMonitor : Node
         bool canSave = GameFlow.Instance?.CanSave == true;
 
         Task<ConnectionLostDialog.Choice> prompt =
-            ConnectionLostDialog.PromptHostAsync(GetTree().CurrentScene, names, canSave, out _dialog);
+            ConnectionLostDialog.PromptHostAsync(GetTree().CurrentScene, names, canSave, !IsRanked, out _dialog);
         ConnectionLostDialog.Choice choice = await prompt;
         _dialog = null;
         if (!_armed) return;
@@ -350,8 +350,12 @@ public partial class ConnectionMonitor : Node
         Guard.FireAndForget(AskHostAsync, "ConnectionMonitor.ReopenDecision");
     }
 
+    /// <summary>A ranked game's seats are never handed to a bot; save and quit is the way out instead.</summary>
+    private static bool IsRanked => GameFlow.Instance?.IsRanked == true;
+
     private void TakeOverWithBot(Seat seat)
     {
+        if (IsRanked) return;
         Rpc(MethodName.SetSeatAi, seat.Id, true);
         AiSeatRuntime.TakeOverSeat(PlayerFactionRegistry.GetPlayerSceneForSeat(seat.Id));
         seat.State = SeatState.Bot;
@@ -414,7 +418,7 @@ public partial class ConnectionMonitor : Node
         if (ask.Done.Task.IsCompleted) return;
 
         bool canSave = GameFlow.Instance?.CanSave == true;
-        bool offerBot = ask.Seats.Any(IsRemoteHumanSeat);
+        bool offerBot = !IsRanked && ask.Seats.Any(IsRemoteHumanSeat);
         List<(string, string)> rows = ask.Seats.Select(seatId =>
         {
             List<Faction> factions = ask.Factions[seatId];
@@ -464,6 +468,7 @@ public partial class ConnectionMonitor : Node
     /// </summary>
     private void RemoveWithBot(Seat seat)
     {
+        if (IsRanked) return;
         int transport = RejoinService.ToTransport(seat.Id);
         if (Multiplayer.GetPeers().Contains(transport)) RpcId(transport, MethodName.RemovedByHost);
         TakeOverWithBot(seat);

@@ -29,9 +29,19 @@ public partial class MultiplayerLobby : Control
 	private CheckBox      _openingDiscardCheckBox;
 	private CheckBox      _factionIntroCheckBox;
 	private OptionButton  _inputTimeoutOption;
+	private CheckBox      _rankedCheckBox;
 
 	/// <summary>The input-timeout choices, in minutes; the last is the default.</summary>
 	private static readonly int[] InputTimeoutChoices = { 2, 5, 10, 15 };
+
+	/// <summary>The host's last ranked choice, for the next new lobby in this run.</summary>
+	private static bool _lastRankedChoice = true;
+
+	/// <summary>
+	/// Every peer: restoring a ranked save, so each saved seat goes only to the player who held it and
+	/// nobody can change the faction grid. See <see cref="ClaimRankedSeats"/>.
+	/// </summary>
+	private bool _seatsFixed;
 
 	// ── Runtime state ─────────────────────────────────────────────────────────
 	private bool _isHost        = false;
@@ -157,6 +167,7 @@ public partial class MultiplayerLobby : Control
 		_openingDiscardCheckBox = GetNode<CheckBox>("%OpeningDiscardCheckBox");
 		_factionIntroCheckBox   = GetNode<CheckBox>("%FactionIntroCheckBox");
 		_inputTimeoutOption     = GetNode<OptionButton>("%InputTimeoutOption");
+		_rankedCheckBox         = GetNode<CheckBox>("%RankedCheckBox");
 		_restoreLabel        = GetNode<Label>("%RestoreLabel");
 
 		// Only the host's roster names senders; until the game installs its own, it reads the lobby rows.
@@ -228,6 +239,12 @@ public partial class MultiplayerLobby : Control
 		SetInputTimeout(NetworkApi.InputResponseTimeoutMinutes);
 		_inputTimeoutOption.Disabled = true;
 		_inputTimeoutOption.ItemSelected += OnInputTimeoutSelected;
+
+		// Host-only, set for real in EnterHostUiState once the host knows whether ranked is possible here.
+		_rankedCheckBox.ButtonPressed = false;
+		_rankedCheckBox.Disabled = true;
+		_rankedCheckBox.Toggled += OnRankedToggled;
+		RejoinService.LobbyTokensChanged += ReseatForRestore;
 
 		// Expansions are never editable here. Read before ClearLobbyIntent below drops the dialog's choice.
 		_sessionExpansions = ExpansionIds.Normalize(_restoreSave?.Expansions
@@ -481,6 +498,7 @@ public partial class MultiplayerLobby : Control
 		Multiplayer.ConnectedToServer  -= OnConnectedToServer;
 		Multiplayer.ConnectionFailed   -= OnConnectionFailed;
 		Multiplayer.ServerDisconnected -= OnServerDisconnected;
+		RejoinService.LobbyTokensChanged -= ReseatForRestore;
 		if (ChatService.Roster is LobbyChatRoster) ChatService.Roster = _gameChatRoster;
 	}
 
@@ -560,8 +578,21 @@ public partial class MultiplayerLobby : Control
 		_factionIntroCheckBox.Disabled = restoring;
 		_inputTimeoutOption.Disabled = false;
 
+		// A new game starts on the last choice where ranked is possible. A restore keeps the save's: a
+		// ranked save stays ranked on Steam, and on any other transport carries on unranked.
+		bool rankedPossible = RankedPossible(out _);
+		_rankedCheckBox.SetPressedNoSignal(rankedPossible && (restoring ? _restoreSave.Ranked : _lastRankedChoice));
+		_rankedCheckBox.Disabled = restoring || !rankedPossible;
+		_rankedCheckBox.TooltipText = rankedPossible ? "GAMEOPTS_RANKED_TOOLTIP" : "GAMEOPTS_RANKED_UNAVAILABLE_TOOLTIP";
+		_seatsFixed = restoring && _rankedCheckBox.ButtonPressed;
+
 		// From here on a peer that cannot play these is turned away at its Hello.
 		RejoinService.Instance?.SetLobbyExpansions(_sessionExpansions);
+
+		// And for a ranked restore, anyone who was not in the saved game. A save from before tokens can
+		// only match on name, so it lets everyone in and the Start gate does the checking.
+		bool tokensKnown = _seatsFixed && _restoreSave.Seats.All(seat => seat.PlayerToken != null);
+		RejoinService.Instance?.SetLobbyAllowedTokens(tokensKnown ? _restoreSave.Seats.Select(seat => seat.PlayerToken) : null);
 
 		if (!restoring)
 		{
@@ -570,11 +601,39 @@ public partial class MultiplayerLobby : Control
 			return;
 		}
 
+		ClaimSavedSeats();
 		ShowRestoreBanner(RestoreBannerText());
 		Rpc(nameof(SyncRestoreBanner), RestoreBannerText());
-		ClaimSavedSeats();
 		BroadcastFactionState();
 	}
+
+	/// <summary>Whether this lobby can host a ranked game at all: a Steam lobby of the base game.</summary>
+	private bool RankedPossible(out string problem)
+	{
+		problem = !_isSteamSession || !SteamworksApi.IsAvailable ? "A ranked game needs a Steam lobby"
+			: _sessionExpansions.Count > 0 ? "A ranked game is played without expansions"
+			: null;
+		return problem == null;
+	}
+
+	/// <summary>Host-side start gate for a ranked game: possible here, two players, and for a restore everyone back.</summary>
+	private bool RankedReady(out string problem)
+	{
+		problem = null;
+		if (!_rankedCheckBox.ButtonPressed) return true;
+		if (!RankedPossible(out problem)) return false;
+		if (_assignments.Values.Concat(_randomClaims).Distinct().Count() < 2)
+			problem = "A ranked game needs at least 2 players with factions";
+		else if (_seatsFixed && MissingRankedPlayers() is { Count: > 0 } missing)
+			problem = $"Waiting for {string.Join(", ", missing)}";
+		else if (_seatsFixed && _playerLabels.Keys.Any(peerId => !_seatOwners.ContainsValue(peerId)))
+			problem = "Only the saved game's players can take part";
+		return problem == null;
+	}
+
+	/// <summary>Everything Start waits for, in the order its tooltip should name it.</summary>
+	private bool CanStart(out string problem)
+		=> RankedReady(out problem) && CanCoverAllFactions(out problem) && EveryoneHasExpansions(out problem);
 
 
 	// ══════════════════════════════════════════════════════════════════════════
@@ -582,7 +641,13 @@ public partial class MultiplayerLobby : Control
 	// ══════════════════════════════════════════════════════════════════════════
 
 	private string RestoreBannerText()
-		=> $"Restoring \"{_restoreSave.DisplayName}\" — assign factions, then Start.";
+	{
+		if (!_seatsFixed) return $"Restoring \"{_restoreSave.DisplayName}\" — assign factions, then Start.";
+		List<string> missing = MissingRankedPlayers();
+		return missing.Count > 0
+			? $"Ranked game \"{_restoreSave.DisplayName}\" — only its players can continue it. Waiting for {string.Join(", ", missing)}."
+			: $"Ranked game \"{_restoreSave.DisplayName}\" — everyone is back. Start to continue.";
+	}
 
 	private void ShowRestoreBanner(string text)
 	{
@@ -615,6 +680,11 @@ public partial class MultiplayerLobby : Control
 	private void ClaimSavedSeats()
 	{
 		if (_restoreSave == null || !Multiplayer.IsServer() || _gameStarting || _factionsLocked) return;
+		if (_seatsFixed)
+		{
+			ClaimRankedSeats();
+			return;
+		}
 
 		List<int> peers = _playerLabels.Keys.OrderBy(peerId => peerId).ToList();
 		List<SavedSeat> seats = _restoreSave.Seats;
@@ -706,8 +776,47 @@ public partial class MultiplayerLobby : Control
 	{
 		if (_restoreSave == null || !Multiplayer.IsServer() || _gameStarting || _factionsLocked) return;
 		ClaimSavedSeats();
+		if (_seatsFixed)
+		{
+			ShowRestoreBanner(RestoreBannerText());
+			Rpc(nameof(SyncRestoreBanner), RestoreBannerText());
+		}
 		BroadcastFactionState();
 	}
+
+	/// <summary>
+	/// Ranked restore: each saved seat goes to the player who held it — matched on player token, or on
+	/// name for a save from before tokens — and to nobody else. An empty seat leaves its factions
+	/// unassigned, so Start stays locked until everyone is back.
+	/// </summary>
+	private void ClaimRankedSeats()
+	{
+		_seatOwners.Clear();
+		_assignments.Clear();
+		_randomClaims.Clear();
+
+		List<SavedSeat> seats = _restoreSave.Seats;
+		for (int i = 0; i < seats.Count; i++)
+		{
+			int match = _playerLabels.Keys.OrderBy(peerId => peerId)
+				.FirstOrDefault(peerId => !_seatOwners.ContainsValue(peerId) && HeldSeat(peerId, seats[i]), -1);
+			if (match == -1) continue;
+			_seatOwners[i] = match;
+			foreach (Faction faction in seats[i].Factions) _assignments[faction] = match;
+		}
+		DebugUtilities.PrintPeer($"Ranked restore: {_seatOwners.Count} of {seats.Count} saved seat(s) back");
+	}
+
+	private bool HeldSeat(int peerId, SavedSeat seat)
+		=> seat.PlayerToken != null
+			? seat.PlayerToken == RejoinService.LobbyTokenOf(peerId)
+			: NamesMatch(PlayerNameFor(peerId), seat.DisplayName);
+
+	/// <summary>The saved players not yet back in a ranked restore's lobby.</summary>
+	private List<string> MissingRankedPlayers()
+		=> _restoreSave.Seats.Where((seat, i) => !_seatOwners.ContainsKey(i))
+			.Select(seat => seat.DisplayName ?? "?").ToList();
+
 	private void OnInviteFriendsPressed() => InviteFriendsDialog.Show(this);
 
 	/// <summary>
@@ -748,7 +857,7 @@ public partial class MultiplayerLobby : Control
 			StopCountdown("Start cancelled");
 			return;
 		}
-		if (!CanCoverAllFactions(out string problem) || !EveryoneHasExpansions(out problem))
+		if (!CanStart(out string problem))
 		{
 			DebugUtilities.PrintPeerError($"Cannot start: {problem}");
 			return;
@@ -770,7 +879,7 @@ public partial class MultiplayerLobby : Control
 		}
 
 		// Factions could change during the count, so check again before going.
-		if (!CanCoverAllFactions(out string problem) || !EveryoneHasExpansions(out problem))
+		if (!CanStart(out string problem))
 		{
 			StopCountdown($"Start cancelled: {problem}");
 			return;
@@ -811,7 +920,7 @@ public partial class MultiplayerLobby : Control
 			DebugUtilities.PrintPeerError("Only the host can start the game");
 			return;
 		}
-		if (!CanCoverAllFactions(out string problem) || !EveryoneHasExpansions(out problem))
+		if (!CanStart(out string problem))
 		{
 			DebugUtilities.PrintPeerError($"Cannot start: {problem}");
 			return;
@@ -849,6 +958,9 @@ public partial class MultiplayerLobby : Control
 
 		// Read by the host's NetworkApi for the whole game; clients never time anyone out.
 		NetworkApi.InputResponseTimeoutMinutes = SelectedInputTimeout();
+
+		// Host-only like the intro; MultiplayerSession still checks the session qualifies.
+		GameManager.PendingRanked = _rankedCheckBox.ButtonPressed;
 
 		Rpc(nameof(StartGame));
 	}
@@ -900,7 +1012,7 @@ public partial class MultiplayerLobby : Control
 	[Rpc(MultiplayerApi.RpcMode.AnyPeer)]
 	private void RequestFactionToggle(int targetPeerId, int factionInt)
 	{
-		if (!Multiplayer.IsServer() || _gameStarting || _factionsLocked) return;
+		if (!Multiplayer.IsServer() || _gameStarting || _factionsLocked || _seatsFixed) return;
 
 		int requester = (int)Multiplayer.GetRemoteSenderId();
 		if (requester == 0) requester = 1; // direct (local) call by host
@@ -948,7 +1060,7 @@ public partial class MultiplayerLobby : Control
 	[Rpc(MultiplayerApi.RpcMode.AnyPeer)]
 	private void RequestRandomToggle(int targetPeerId)
 	{
-		if (!Multiplayer.IsServer() || _gameStarting || _factionsLocked) return;
+		if (!Multiplayer.IsServer() || _gameStarting || _factionsLocked || _seatsFixed) return;
 
 		int requester = (int)Multiplayer.GetRemoteSenderId();
 		if (requester == 0) requester = 1; // direct (local) call by host
@@ -1009,7 +1121,7 @@ public partial class MultiplayerLobby : Control
 			RefreshRandomButton(peerId, btn);
 
 		// Colours stay as they are, so everyone can still read who has what; nothing is clickable.
-		if (!_factionsLocked) return;
+		if (!_factionsLocked && !_seatsFixed) return;
 		foreach (var btn in _factionButtons.Values.SelectMany(b => b.Values).Concat(_randomButtons.Values))
 			btn.Disabled = true;
 	}
@@ -1131,7 +1243,7 @@ public partial class MultiplayerLobby : Control
 	private void UpdateStartGameButton()
 	{
 		if (!_isHost) return;
-		bool canStart = CanCoverAllFactions(out string problem) && EveryoneHasExpansions(out problem);
+		bool canStart = CanStart(out string problem);
 		// Never disabled mid-countdown: the button is how the host cancels it.
 		_startGameButton.Disabled    = !canStart && _countdown < 0;
 		_startGameButton.TooltipText = canStart
@@ -1339,6 +1451,7 @@ public partial class MultiplayerLobby : Control
 			RpcId((int)peerId, nameof(SyncOpeningDiscard), _openingDiscardCheckBox.ButtonPressed);
 			RpcId((int)peerId, nameof(SyncFactionIntro), _factionIntroCheckBox.ButtonPressed);
 			RpcId((int)peerId, nameof(SyncInputTimeout), SelectedInputTimeout());
+			RpcId((int)peerId, nameof(SyncRanked), _rankedCheckBox.ButtonPressed, _seatsFixed);
 			RpcId((int)peerId, nameof(SyncExpansions), ExpansionIds.ToWire(_sessionExpansions));
 			RpcId((int)peerId, nameof(SetFactionsLocked), _factionsLocked);
 
@@ -1683,6 +1796,7 @@ public partial class MultiplayerLobby : Control
 		RpcId(requester, nameof(SyncOpeningDiscard), _openingDiscardCheckBox.ButtonPressed);
 		RpcId(requester, nameof(SyncFactionIntro), _factionIntroCheckBox.ButtonPressed);
 		RpcId(requester, nameof(SyncInputTimeout), SelectedInputTimeout());
+		RpcId(requester, nameof(SyncRanked), _rankedCheckBox.ButtonPressed, _seatsFixed);
 		RpcId(requester, nameof(SyncExpansions), ExpansionIds.ToWire(_sessionExpansions));
 		RpcId(requester, nameof(SetFactionsLocked), _factionsLocked);
 	}
@@ -1776,6 +1890,23 @@ public partial class MultiplayerLobby : Control
 	}
 
 	private int SelectedInputTimeout() => _inputTimeoutOption.GetSelectedId();
+
+	/// <summary>Host ticked or unticked Ranked; remembered for the next lobby, shown to the clients.</summary>
+	private void OnRankedToggled(bool pressed)
+	{
+		if (!_isHost) return;
+		_lastRankedChoice = pressed;
+		Rpc(nameof(SyncRanked), pressed, _seatsFixed);
+		UpdateStartGameButton();
+	}
+
+	[Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = false)]
+	private void SyncRanked(bool ranked, bool seatsFixed)
+	{
+		_rankedCheckBox.SetPressedNoSignal(ranked);
+		_seatsFixed = seatsFixed;
+		RefreshAllButtons();
+	}
 
 	// ══════════════════════════════════════════════════════════════════════════
 	// Expansions

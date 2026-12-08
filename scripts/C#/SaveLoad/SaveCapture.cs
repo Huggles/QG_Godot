@@ -142,8 +142,8 @@ public static class SaveCapture
     }
 
     /// <summary>
-    /// Who held which factions, for the lobby to pre-fill on load. Never enforced — players re-claim
-    /// factions before the board is restored, and may reshuffle freely.
+    /// Who held which factions, for the lobby to pre-fill on load. Players re-claim factions before the
+    /// board is restored and may reshuffle freely — except in a ranked game, which seats them by token.
     /// </summary>
     private static List<SavedSeat> BuildSeats()
     {
@@ -158,7 +158,8 @@ public static class SaveCapture
             {
                 DisplayName = NameForSeat(group),
                 Factions    = group.ToList(),
-                IsAi        = PlayerFactionRegistry.IsAiSeatId(group.Key)
+                IsAi        = PlayerFactionRegistry.IsAiSeatId(group.Key),
+                PlayerToken = PlayerFactionRegistry.IsAiSeatId(group.Key) ? null : RejoinService.SeatTokenOf(group.Key)
             })
             .ToList();
     }
