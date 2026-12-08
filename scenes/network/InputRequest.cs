@@ -202,6 +202,27 @@ public abstract partial class InputRequest
     public bool WasSkipped { get; set; } = false;
 
     /// <summary>
+    /// The asking step's card names its one space (StepChoice.InNamedSpace). The answering player's own
+    /// GameSettings.AutoPlaceNamedSpace decides whether a lone option is taken without showing the prompt.
+    /// </summary>
+    public bool NamedSpace { get; set; } = false;
+
+    /// <summary>
+    /// True when this player's GUI answers the prompt unseen: a <see cref="NamedSpace"/> step with one option
+    /// and the setting on. A tutorial still asks, as it teaches on these prompts. Read on the answering peer.
+    /// </summary>
+    [JsonIgnore]
+    public bool WillAutoPlace => NamedSpace && GameSettings.IsAutoPlaceNamedSpace && TutorialRuntime.Current == null
+                                 && (TargetCountryIds?.Count ?? 0) + (TargetUnitIds?.Count ?? 0) == 1;
+
+    /// <summary>Answer with the lone country or unit, where a country or unit selection puts its answer.</summary>
+    public void TakeLoneTarget()
+    {
+        if (TargetCountryIds is { Count: 1 }) ResponseCountryIds.Add(TargetCountryIds[0]);
+        else ResponseUnitIds.Add(TargetUnitIds[0]);
+    }
+
+    /// <summary>
     /// True when this card prompt is a reaction window — an after-reaction or a block — rather than
     /// the faction's own reaction-depth-0 play. Set by the host; decides whether the client offers
     /// the scoped skip buttons alongside the plain Skip.
@@ -370,7 +391,7 @@ public abstract partial class InputRequest
             // conditionals, and the same flag guards the matching teardown in the finally — two of
             // those are concurrency fixes rather than cosmetics, see there.
             // Nor when this peer passes the prompt unseen (an armed skip): the chime is for input that is actually needed.
-            bool asked = !IsForLocalBot && !WillAutoSkip;
+            bool asked = !IsForLocalBot && !WillAutoSkip && !WillAutoPlace;
 
             // Inside the IsForCurrentPeer branch on purpose: only the player actually being asked
             // hears it. Every request subclass funnels through here, so this covers card, country,

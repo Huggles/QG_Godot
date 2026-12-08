@@ -5,7 +5,7 @@ using Godot;
 /// display-only modals dismiss themselves, how big card modals draw their cards, how big the faction
 /// banners are drawn, whether the hand-play
 /// fan shows the active table cards, and whether empty reaction windows are answered for you (the
-/// default of each faction's reaction toggle).
+/// default of each faction's reaction toggle), and whether a card that names its one space places there without asking.
 ///
 /// These three used to be loose <c>PanelContainer</c>s pinned to the top-left of
 /// <c>user_interface.tscn</c> — permanent HUD clutter for settings that get changed once and then
@@ -23,6 +23,7 @@ public partial class GameplaySettingsPanel : VBoxContainer
     private CheckButton  _autoDismiss;
     private CheckButton  _activeCards;
     private CheckButton  _reactionPrompts;
+    private CheckButton  _namedSpace;
     private CheckButton  _pennantsOpen;
     private OptionButton _chatHide;
     private OptionButton _modalCardSize;
@@ -37,6 +38,7 @@ public partial class GameplaySettingsPanel : VBoxContainer
         _autoDismiss = GetNode<CheckButton>("%AutoDismissToggle");
         _activeCards = GetNode<CheckButton>("%ActiveCardsToggle");
         _reactionPrompts = GetNode<CheckButton>("%ReactionPromptsToggle");
+        _namedSpace  = GetNode<CheckButton>("%NamedSpaceToggle");
         _pennantsOpen = GetNode<CheckButton>("%PennantsOpenToggle");
         _chatHide    = GetNode<OptionButton>("%ChatHideOption");
         _modalCardSize = GetNode<OptionButton>("%ModalCardSizeOption");
@@ -55,6 +57,7 @@ public partial class GameplaySettingsPanel : VBoxContainer
         _autoDismiss.ButtonPressed = settings.AutoDismissModal;
         _activeCards.ButtonPressed = settings.ShowActiveCardsInFan;
         _reactionPrompts.ButtonPressed = settings.AskOnlyWhenICanReact;
+        _namedSpace.ButtonPressed = settings.AutoPlaceNamedSpace;
         _pennantsOpen.ButtonPressed = settings.FactionPennantsOpen;
         // Ids are the seconds themselves (0, 5, 10), so this one is looked up by id, not by row.
         _chatHide.Selected         = _chatHide.GetItemIndex(settings.ChatHideSeconds);
@@ -83,6 +86,8 @@ public partial class GameplaySettingsPanel : VBoxContainer
         // The starting point of every faction's reaction toggle; a choice already made in a game stands.
         _reactionPrompts.Toggled += value =>
             GameSettings.Instance.SetAskOnlyWhenICanReact(value);
+        _namedSpace.Toggled += value =>
+            GameSettings.Instance.SetAutoPlaceNamedSpace(value);
         // Changed mid-game, it opens or closes every banner at once; a click still flips any one.
         _pennantsOpen.Toggled += value =>
         {

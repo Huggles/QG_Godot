@@ -70,8 +70,9 @@ public abstract class StepChoice
     private bool _namedSpace;
 
     /// <summary>
-    /// The card text names the one space ("Recruit an Army in Russia", "Battle in China"): when only one target
-    /// is offered, take it without a prompt. Never for an open choice that merely has one option left today.
+    /// The card text names the one space ("Recruit an Army in Russia", "Battle in China"). The prompt is still
+    /// sent, flagged, so the answering player's own setting decides whether a lone target is taken unasked
+    /// (see InputSinks.GodotInputProvider). Never for an open choice that merely has one option left today.
     /// </summary>
     public StepChoice InNamedSpace()
     {
@@ -79,20 +80,18 @@ public abstract class StepChoice
         return this;
     }
 
+    /// <summary>Send <paramref name="request"/>, flagged when this step names its space.</summary>
+    protected Task<InputRequest> Ask(InputRequest request)
+    {
+        request.NamedSpace = _namedSpace;
+        return request.BroadCast();
+    }
+
     /// <summary>The real path: prompt, record the choice, build its event. A skip throws StepSkippedException, as before.</summary>
     internal virtual async Task<StepOption> Run(Faction faction, StepContext context)
     {
         if (_beforePrompt != null) await _beforePrompt();
-        Faction answerer = _answeredBy != Faction.NONE ? _answeredBy : faction;
-        List<TargetRef> options = Options(context);
-        // A tutorial still asks: its scripts teach on, and answer, these prompts.
-        TargetRef chosen;
-        if (_namedSpace && options.Count == 1 && TutorialRuntime.Current == null)
-        {
-            chosen = options[0];
-            DebugUtilities.PrintPeer($"Named space: took the only option {chosen.Kind} {chosen.Id} for {answerer} without a prompt");
-        }
-        else chosen = await Prompt(answerer, options);
+        TargetRef chosen = await Prompt(_answeredBy != Faction.NONE ? _answeredBy : faction, Options(context));
         _onChosen?.Invoke(chosen);
         // Built against the situation AFTER the prompt: answering may have moved the round on.
         return new StepOption(chosen, Outcome(chosen, context with { Situation = context.Situation.Board.IsLive ? GameSituation.Live : context.Situation }));
@@ -194,7 +193,7 @@ public static class Choose
 
         protected override async Task<TargetRef> Prompt(Faction faction, List<TargetRef> options)
         {
-            InputRequest response = await new InputRequest.SelectCountryRequestHandler(faction, options.Select(o => o.Id).ToList()).BroadCast();
+            InputRequest response = await Ask(new InputRequest.SelectCountryRequestHandler(faction, options.Select(o => o.Id).ToList()));
             return new TargetRef(TargetKind.Country, response.ResponseCountryIds[0]);
         }
 
@@ -208,7 +207,7 @@ public static class Choose
 
         protected override async Task<TargetRef> Prompt(Faction faction, List<TargetRef> options)
         {
-            InputRequest response = await new InputRequest.SelectUnitRequestHandler(faction, options.Select(o => o.Id).ToList(), allowSkip).BroadCast();
+            InputRequest response = await Ask(new InputRequest.SelectUnitRequestHandler(faction, options.Select(o => o.Id).ToList(), allowSkip));
             return new TargetRef(TargetKind.Unit, response.ResponseUnitIds[0]);
         }
 
@@ -223,7 +222,7 @@ public static class Choose
         // SelectFactionRequestHandler answers in ResponseCardIds — see its Handle().
         protected override async Task<TargetRef> Prompt(Faction faction, List<TargetRef> options)
         {
-            InputRequest response = await new InputRequest.SelectFactionRequestHandler(faction, options.Select(o => (Faction)o.Id).ToList()).BroadCast();
+            InputRequest response = await Ask(new InputRequest.SelectFactionRequestHandler(faction, options.Select(o => (Faction)o.Id).ToList()));
             return new TargetRef(TargetKind.Faction, response.ResponseCardIds[0]);
         }
 
@@ -239,7 +238,7 @@ public static class Choose
 
         protected override async Task<TargetRef> Prompt(Faction faction, List<TargetRef> options)
         {
-            InputRequest response = await new InputRequest.SelectBattleTargetRequestHandler(faction, options.Select(ToBattleTarget).ToList()).BroadCast();
+            InputRequest response = await Ask(new InputRequest.SelectBattleTargetRequestHandler(faction, options.Select(ToBattleTarget).ToList()));
             return response.ResponseCountryIds.Count > 0
                 ? new TargetRef(TargetKind.Country, response.ResponseCountryIds[0])
                 : new TargetRef(TargetKind.Unit, response.ResponseUnitIds[0]);
@@ -261,7 +260,7 @@ public static class Choose
 
         protected override async Task<TargetRef> Prompt(Faction faction, List<TargetRef> options)
         {
-            InputRequest response = await new InputRequest.SelectCardRequestHandler(faction, options.Select(o => o.Id).ToList(), title).BroadCast();
+            InputRequest response = await Ask(new InputRequest.SelectCardRequestHandler(faction, options.Select(o => o.Id).ToList(), title));
             if (response.ResponseCardIds.Count == 0) throw new StepSkippedException();
             return new TargetRef(TargetKind.Card, response.ResponseCardIds[0]);
         }

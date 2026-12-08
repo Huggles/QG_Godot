@@ -215,6 +215,14 @@ msgstr "Alleen vragen als ik kan reageren"
 msgid "SETTINGS_GAMEPLAY_REACTION_PROMPTS_HINT"
 msgstr "Een reactievenster waarin je niets kunt spelen, wordt voor je beantwoord, zodat het spel er nooit op stilvalt. De schakelaar in de inforegel van elke factie wijzigt dit nog steeds voor één spel."
 
+#. en: Place Named Spaces Automatically
+msgid "SETTINGS_GAMEPLAY_NAMED_SPACE_LABEL"
+msgstr "Genoemde gebieden automatisch plaatsen"
+
+#. en: When a card names the one space it acts in, such as \"Recruit an Army in Russia\", and there is only one target there, it is taken without asking you to click it.
+msgid "SETTINGS_GAMEPLAY_NAMED_SPACE_HINT"
+msgstr "Als een kaart het ene gebied noemt waarin hij werkt, zoals \"Rekruteer een leger in Rusland\", en daar maar één doel is, wordt dat gekozen zonder dat je erop hoeft te klikken."
+
 #. en: CARDS
 msgid "SETTINGS_GAMEPLAY_CARDS_SECTION"
 msgstr "KAARTEN"

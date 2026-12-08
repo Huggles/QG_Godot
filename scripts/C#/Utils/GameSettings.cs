@@ -50,6 +50,9 @@ public partial class GameSettings : SingletonNode<GameSettings>
     /// </summary>
     public bool AskOnlyWhenICanReact { get; private set; } = true;
 
+    /// <summary>Whether a card step that names its one space, with one target there, is answered for this player without a prompt.</summary>
+    public bool AutoPlaceNamedSpace { get; private set; } = true;
+
     /// <summary>Whether the faction pennants start slid open, showing their hand, score and pieces. Each still opens and closes on a click.</summary>
     public bool FactionPennantsOpen { get; private set; } = false;
 
@@ -138,6 +141,7 @@ public partial class GameSettings : SingletonNode<GameSettings>
     public static bool IsAutoDismissModal => Instance.AutoDismissModal;
     public static bool IsShowActiveCardsInFan => Instance.ShowActiveCardsInFan;
     public static bool IsAskOnlyWhenICanReact => Instance.AskOnlyWhenICanReact;
+    public static bool IsAutoPlaceNamedSpace => Instance.AutoPlaceNamedSpace;
     public static float ModalCardScale => Instance.ModalCardPercent / 100f;
     public static float BannerScale => Instance.BannerPercent / 100f;
     public static bool IsDebugTeamsSwapped => OS.GetCmdlineUserArgs().Contains("swapped_teams=true");
@@ -203,6 +207,7 @@ public partial class GameSettings : SingletonNode<GameSettings>
     public void SetAutoDismissModal(bool value)        { AutoDismissModal  = value; Save(); }
     public void SetShowActiveCardsInFan(bool value)    { ShowActiveCardsInFan = value; Save(); }
     public void SetAskOnlyWhenICanReact(bool value)    { AskOnlyWhenICanReact = value; Save(); }
+    public void SetAutoPlaceNamedSpace(bool value)     { AutoPlaceNamedSpace = value; Save(); }
     public void SetFactionPennantsOpen(bool value)     { FactionPennantsOpen = value; Save(); }
     public void SetChatHideSeconds(int seconds)        { ChatHideSeconds = ValidChatHide(seconds); Save(); }
 
@@ -323,6 +328,7 @@ public partial class GameSettings : SingletonNode<GameSettings>
             AutoDismissModal  = config.GetValue(Section, "auto_dismiss_modal", true).As<bool>();
             ShowActiveCardsInFan = config.GetValue(Section, "show_active_cards_in_fan", true).As<bool>();
             AskOnlyWhenICanReact = config.GetValue(Section, "ask_only_when_i_can_react", true).As<bool>();
+            AutoPlaceNamedSpace  = config.GetValue(Section, "auto_place_named_space", true).As<bool>();
             FactionPennantsOpen  = config.GetValue(Section, "faction_pennants_open", false).As<bool>();
             ChatHideSeconds   = ValidChatHide(config.GetValue(Section, "chat_hide_seconds", 5).As<int>());
             ModalCardPercent  = ValidModalCardPercent(config.GetValue(Section, "modal_card_percent", 100).As<int>());
@@ -403,6 +409,7 @@ public partial class GameSettings : SingletonNode<GameSettings>
         config.SetValue(Section, "auto_dismiss_modal",    AutoDismissModal);
         config.SetValue(Section, "show_active_cards_in_fan", ShowActiveCardsInFan);
         config.SetValue(Section, "ask_only_when_i_can_react", AskOnlyWhenICanReact);
+        config.SetValue(Section, "auto_place_named_space", AutoPlaceNamedSpace);
         config.SetValue(Section, "faction_pennants_open", FactionPennantsOpen);
         config.SetValue(Section, "chat_hide_seconds",     ChatHideSeconds);
         config.SetValue(Section, "modal_card_percent",    ModalCardPercent);

@@ -167,6 +167,12 @@ msgstr "Only Ask When I Can React"
 msgid "SETTINGS_GAMEPLAY_REACTION_PROMPTS_HINT"
 msgstr "A reaction window with nothing you can play is answered for you, so it never stops the game. The toggle in each faction's info row still changes it for one game."
 
+msgid "SETTINGS_GAMEPLAY_NAMED_SPACE_LABEL"
+msgstr "Place Named Spaces Automatically"
+
+msgid "SETTINGS_GAMEPLAY_NAMED_SPACE_HINT"
+msgstr "When a card names the one space it acts in, such as \"Recruit an Army in Russia\", and there is only one target there, it is taken without asking you to click it."
+
 msgid "SETTINGS_GAMEPLAY_CARDS_SECTION"
 msgstr "CARDS"
 
