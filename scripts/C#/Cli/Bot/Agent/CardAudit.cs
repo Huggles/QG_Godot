@@ -33,6 +33,7 @@ public static class CardAudit
             foreach (string name in AiSeatRuntime.SeatSwitches) BotSides.Force(name, faction, true);
         }
         ProjectionValuer.ForgetCaches();
+        BotBattleFacts.Prepare();
 
         StringBuilder tsv = new(), why = new();
         tsv.AppendLine("faction\tcard\ttype\tfrom\tnow\theld\town\tenemy\tquality\tdelayed\tkeep\taverage\tengine\tthreat\ttext");

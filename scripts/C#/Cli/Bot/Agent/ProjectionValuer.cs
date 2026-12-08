@@ -102,13 +102,16 @@ public static class ProjectionValuer
     /// <summary>
     /// The <paramref name="count"/> cards of <paramref name="faction"/>'s hand on a fork it would give up first, the
     /// cheapest by the last prices measured (a card with none at the average); null when its hand was never priced.
+    /// The searching faction's live hand cards go by their keep value instead (<see cref="PimcSearch.KeepsFor"/>), as its live discard does.
     /// Reads the cache only: safe on the threads a search runs on.
     /// </summary>
     public static List<int> CheapestHandCards(BoardState board, Faction faction, int count)
     {
         if (!Worth.TryGetValue(faction, out var known)) return null;
+        IReadOnlyDictionary<int, double> keeps = PimcSearch.KeepsFor(faction);
         return board.ForFaction(faction).Hand
-            .OrderBy(id => known.Prices.TryGetValue(id, out double price) ? price : known.Worth)
+            .OrderBy(id => keeps != null && keeps.TryGetValue(id, out double keep) ? keep
+                : known.Prices.TryGetValue(id, out double price) ? price : known.Worth)
             .Take(count).ToList();
     }
 
@@ -152,6 +155,27 @@ public static class ProjectionValuer
         long start = SearchProfile.EnterValue();
         try { return ValueCore(board, faction, horizon, prices); }
         finally { SearchProfile.ExitValue(start); }
+    }
+
+    /// <summary>
+    /// A search leaf: a finished game is only won or lost (<see cref="Outcome"/>), else the board's value. As a board, an
+    /// ending win scored below playing on (US Patton Advances, 2026-12-07). <c>bot_win_vp=0</c> restores the board value.
+    /// </summary>
+    internal static double Leaf(BoardState board, Faction faction, bool over, int horizon, IReadOnlyDictionary<int, double> prices) =>
+        over && WinVp > 0 ? Outcome(board, faction) : Value(board, faction, horizon, prices);
+
+    /// <summary>What a won game is worth to the search, and minus it a lost one (<c>bot_win_vp</c>, 100).</summary>
+    public static double WinVp => CliArgs.GetDouble("bot_win_vp", 100);
+
+    /// <summary>
+    /// ±(<see cref="WinVp"/> + rounds left): won or lost by <paramref name="faction"/>'s team (Axis wins ties). The rounds left
+    /// rank a sooner win above a later one; with all wins tied, a plan that waited a turn to win was as good as winning now.
+    /// </summary>
+    internal static double Outcome(BoardState board, Faction faction)
+    {
+        FactionTeam winner = StepRules.TeamScore(board, FactionTeam.ALLIES) > StepRules.TeamScore(board, FactionTeam.AXIS)
+            ? FactionTeam.ALLIES : FactionTeam.AXIS;
+        return (winner == StaticGameData.FactionTeamForFaction(faction) ? 1 : -1) * (WinVp + IsmctsSearch.Horizon(board, false));
     }
 
     private static double ValueCore(BoardState board, Faction faction, int horizon, IReadOnlyDictionary<int, double> prices)
@@ -615,8 +639,11 @@ public static class ProjectionValuer
             GameSituation best = null;
             StepOption bestOutcome = default;
             double bestValue = double.NegativeInfinity;
+            StepOption? emptyBattle = null;
             foreach (StepOption outcome in outcomes)
             {
+                // An empty-space battle changes nothing: tried only where it sets off one of the battler's table cards.
+                if (IsIdleEmptyBattle(outcome.Event, situation.Board)) { emptyBattle ??= outcome; continue; }
                 GameSituation tried = situation.WithBoard(situation.Board.Fork());
                 BoardState board = ApplyFunded(outcome.Event, tried, situation.Board, faction, depth, built);
                 if (board == null) continue;
@@ -624,12 +651,24 @@ public static class ProjectionValuer
                 if (value > bestValue) { bestValue = value; best = tried.WithBoard(board).After(outcome.Event); bestOutcome = outcome; }
             }
 
+            // Nothing else to hit: the card is spent on one empty space, as the live floor does past avoid_empty_battle's veto.
+            if (best == null && emptyBattle is { } only)
+            {
+                GameSituation tried = situation.WithBoard(situation.Board.Fork());
+                BoardState board = ApplyFunded(only.Event, tried, situation.Board, faction, depth, built);
+                if (board != null) { best = tried.WithBoard(board).After(only.Event); bestOutcome = only; }
+            }
             if (best == null) return null;
             situation = best;
             previous = bestOutcome;
         }
         return situation;
     }
+
+    /// <summary>A battle on an empty space that sets off none of the battling faction's table cards (<see cref="BotBattleFacts"/>).</summary>
+    private static bool IsIdleEmptyBattle(ChangeEvent outcome, BoardState board) =>
+        outcome?.GetType() == typeof(BattleCountryChangeEvent)
+        && !BotBattleFacts.EmptyBattleTriggers(board, outcome.TriggeringFaction, ((BattleCountryChangeEvent)outcome).CountryId);
 
     /// <summary>
     /// <paramref name="step"/>'s prices applied in order on a fork, each by its one outcome. Null when one is

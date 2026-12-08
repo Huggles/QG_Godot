@@ -41,7 +41,7 @@ Rules (`Rules/`), with the prompt kinds they answer:
 | Rule | Does |
 |---|---|
 | `no_hollow` | vetoes a card whose every effect is hollow now |
-| `avoid_empty_battle`, `avoid_dead_battle_card` | no battle on an empty space / no battle card without a target |
+| `avoid_empty_battle`, `avoid_dead_battle_card` | no battle on an empty space / no battle card without a target, unless the empty-space battle sets off one of the faction's own table cards (`BotBattleFacts`: a per-card map of the spaces whose empty battle matches a trigger, built once a game) |
 | `prefer_vacant_deploy`, `prefer_supply_star_deploy`, `prefer_agenda_target` | deploy-target nudges (small, `BotNudge`) |
 | `prefer_valuable_card` | **the card play** (HandCardPlay, ActivateCard). See §3 |
 | `prefer_valuable_target` | any target prompt: projects each option's own event and scores it in VP (§4); an action choice whose request lists `OptionTargets` (Guns and Butter) scores each action by its best target, and the danger veto applies to it |
@@ -106,6 +106,15 @@ Everything is in **victory points, relative to the live board, for our team minu
 
 `Horizon` = max(MaxRound − Round, 1). Caches (`CardWorth`, prices) are per board state; `ForgetCaches` drops them.
 
+**A finished game** (a search leaf where `PimcSearch.FinishTurn` reported `over`: a 30-point lead or the round limit)
+is not valued as a board: `ProjectionValuer.Leaf` gives ±(`bot_win_vp` (100) + rounds left), won or lost (Axis wins
+ties), from `Outcome`. Used by every ISMCTS/OwnPlans/PIMC leaf. Before (2026-12-07) a finished board counted no more
+income and scored below playing on, and a later win with a wider margin beat an earlier one: the US held Patton
+Advances (−12 vs pass) although every Patton lane won by a 30-point lead the next turn; now it plays it (+135).
+The rounds-left term breaks ties between wins (sooner is better) and losses (later is better). Margin no longer counts
+once the game ends, so a side that loses in every sampled lane sees no difference between its cards. `bot_win_vp=0`
+restores the board value.
+
 Pieces of supporting code: `VpMath` (exact VP formula and reach), `MapDistance` (steps between spaces),
 `BoardAssessment` / `BotAgenda` / `Goal` / `Proposers/` (a board read; **nothing decides on it yet**).
 
@@ -154,10 +163,15 @@ Pieces of supporting code: `VpMath` (exact VP formula and reach), `MapDistance` 
   never changes a pick. Each lane still grows its own enemy tree, so an enemy choice can flip between lanes on one deal (the UK battling Western Europe on the last ply, past Germany's answer); the trimmed paired gain keeps such a flip from deciding.
 - **Tree**: `bot_ismcts_trees` (2) × `bot_ismcts_iterations` (24) passes. Enemy choices minimise our value, teammates
   maximise it (UCB, `bot_ismcts_c` 0.7, widening 1+√n). Past the tree, every other faction plays its best build or battle a turn (`bot_ismcts_build_battle_replies`, all: one copy each of Build Army, Build Navy, Land Battle, Sea Battle on a fork, the worst board for us kept for an enemy, the best for a teammate; a random card if it holds none). A random card let the Soviets leave Moscow and the Ukraine open, so Italy's march there looked worth 25 VP (2026-12-03).
+- **Empty-space battles in the search**: a projection tries an empty space only where it sets off one of the battler's table cards (one empty space if nothing else is left), and `Legal` leaves out a battle card with nothing to hit or trigger. 90% of the battle targets tried were empty spaces, all worth exactly 0; dropping them cut applies 17% and the search 21% on the same positions (2026-12-07).
 - **Our own later turns**: with plans, the lane plays its plan's card on our turns 2 and 3 (the best card on a fork when
   the planned one is no longer legal). Without plans, `bot_ismcts_own_all`: try every legal card, keep the best board.
 - **Depth**: `bot_ismcts_depth` (7) turns; with plans, raised to reach our 3rd turn (6 factions × 2 + 1 = 13).
-- **A pass** pays the live penalty: discard the cheapest card, or −1 VP with an empty hand.
+- **A pass** pays the live penalty: discard the cheapest card, or −1 VP with an empty hand. For the searching faction's
+  own live hand cards, "cheapest" is the live discard's order (`GiveUpWorstCardsRule.Keeps`, noted in
+  `PimcSearch.NotePutBacks`, `bot_keep_discards`, all; logged `KEEPS`); other cards go by play-now price. By price alone a
+  dead Theater Shift tied with Patton Advances (worth ~0 now, a lot after a Land Battle), the pass threw Patton away, and
+  replaying every US piece in place looked 17 VP better than passing (2026-12-07). Costs the held values, ~1.5–2 s a choice.
 - **A turn's automatic steps** (supply, VP, discard, draw, end) run on the fork through `TurnSimulator.RunStep`, the same
   `StepRules` the live game uses (`turn_check=true` proves it against a live game). Forkable step mutators run
   (`IForkableStepMutator`, e.g. Rosie). Reaction windows inside steps and the Total War Air step are not simulated.
@@ -168,7 +182,13 @@ Pieces of supporting code: `VpMath` (exact VP formula and reach), `MapDistance` 
   back (keep value below an average draw); at the searching faction's Discard step on a fork, Rosie puts back those
   still in hand. Other factions' hands are dealt, so they put back nothing.
 - A Status/Response root that our own next turn fires gets a small bonus (`bot_own_trigger`, 5% of its gain × fired share).
-- Cost: ~2–4 s per Hard card choice (planning 0.1–1 s, search 2–3 s since build/battle replies, about twice the random-card search), more late in a crowded game. `bot_perf=true` profiles.
+- Cost (16 threads, 8-round base game, 2026-12-07): a search takes ~1 s in round 1 and ~4–5 s in rounds 4–6 (27–36 s of
+  CPU), then falls as the game end shortens it. The growth is reaction forecasts: as Status/Response cards fill the tables,
+  each projected play opens reactions (Blitzkrieg, Bias for Action...) with their own greedy target picks; from round 2 to 5
+  valuations went 83k → 293k and empty-space battles 0.6k → 53k. `bot_perf=true` profiles.
+- **Never time searches with `verbose=true`**: ReactionForecast prints a FORECAST line per reaction from every search
+  thread, 13–20k lines a search by round 4, and the threads queue on the log. The same game's searches took 15–66 s
+  with verbose and at most 5.2 s without. GUI seats never set verbose.
 
 ## 8. Known gaps (as of 2026-12-03)
 
@@ -177,8 +197,8 @@ Pieces of supporting code: `VpMath` (exact VP formula and reach), `MapDistance` 
 - **Rosie the Riveter on forks** puts back only the live hand's cards worth less than an average draw (§7); cards drawn
   on a fork are never put back, so its later-turn value is still underestimated. Measuring the put-backs costs ~0.6 s for
   the US while Rosie is in hand or on the table.
-- A test position started at round 2 with full decks (Germany + Superior Planning) slows to 20–60 s per search by round 6,
-  with or without the free-use fix; the base game stays ~1–2 s. Not investigated.
+- A test position started at round 2 with full decks (Germany + Superior Planning) slowed to 20–60 s per search by round 6.
+  Measured with `verbose=true`, which inflated a base game's late searches about 10× (§7); not remeasured without it.
 - Reallocate can still look good when the search draws lucky cards (max over fresh draws is clairvoyant).
 - Reactions are not tree nodes; follow-up target prompts do not remember the searched plan.
 

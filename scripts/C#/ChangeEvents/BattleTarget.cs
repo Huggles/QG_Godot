@@ -36,10 +36,10 @@ public class BattleTarget
             .SelectMany(countryState =>
             {
                 List<BattleTarget> targets = new();
-                if (board.Of(countryState).Tags.Has(Tag.Attackable, faction))
+                if (board.HasBoardTag(countryState, Tag.Attackable, faction))
                     targets.Add(new BattleTarget(countryState.Id, TargetType.COUNTRY));
                 targets.AddRange(board.UnitsIn(countryState).Values
-                    .Where(unitId => board.Of(UnitState.ForId(unitId)).Tags.Has(Tag.Attackable, faction))
+                    .Where(unitId => board.HasBoardTag(UnitState.ForId(unitId), Tag.Attackable, faction))
                     .Select(unitId => new BattleTarget(unitId, TargetType.UNIT)));
                 return targets;
             })

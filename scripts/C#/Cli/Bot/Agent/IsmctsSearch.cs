@@ -274,7 +274,7 @@ public static class IsmctsSearch
             if (!PimcSearch.FinishTurn(board, actor, lane.Built, out over)) break;
         }
 
-        double value = ProjectionValuer.Value(board, faction, Horizon(board, over), ProjectionValuer.WithoutPlayed(prices, ownPlayed));
+        double value = ProjectionValuer.Leaf(board, faction, over, Horizon(board, over), ProjectionValuer.WithoutPlayed(prices, ownPlayed));
         if (moves != null) lane.Trace.Add($"#{i} v={value:0.0} | {string.Join(" ", moves)} | {Units(board)}");
         lane.Values.Add(value);
         lane.Low = Math.Min(lane.Low, value);
@@ -306,7 +306,7 @@ public static class IsmctsSearch
             BoardState trial = board.Fork();
             trial = Act(trial, situation.WithBoard(trial), actor, action, built);
             bool finished = PimcSearch.FinishTurn(trial, actor, built, out bool over);
-            double value = ProjectionValuer.Value(trial, faction, Horizon(trial, over), priced) * (enemy ? -1 : 1);
+            double value = ProjectionValuer.Leaf(trial, faction, over, Horizon(trial, over), priced) * (enemy ? -1 : 1);
             if (value > bestValue) { bestValue = value; best = (trial, over, finished, action); }
         }
         return best;
@@ -329,7 +329,7 @@ public static class IsmctsSearch
             trial = Act(trial, situation.WithBoard(trial), faction, action, built);
             bool finished = PimcSearch.FinishTurn(trial, faction, built, out bool over);
             HashSet<int> played = fromHand ? new HashSet<int>(ownPlayed) { action } : ownPlayed;
-            double value = ProjectionValuer.Value(trial, faction, Horizon(trial, over), ProjectionValuer.WithoutPlayed(prices, played));
+            double value = ProjectionValuer.Leaf(trial, faction, over, Horizon(trial, over), ProjectionValuer.WithoutPlayed(prices, played));
             if (value > bestValue) { bestValue = value; best = (trial, over, finished, action); bestPlayed = fromHand ? action : Pass; }
         }
         if (bestPlayed != Pass) ownPlayed.Add(bestPlayed);
@@ -398,13 +398,17 @@ public static class IsmctsSearch
         return board;
     }
 
-    /// <summary>Pass first, then the cards <paramref name="actor"/> could play or activate in <paramref name="situation"/>; a free start-of-turn Status is no play.</summary>
+    /// <summary>
+    /// Pass first, then the cards <paramref name="actor"/> could play or activate in <paramref name="situation"/>; a free
+    /// start-of-turn Status is no play, nor a battle card with nothing to hit or trigger (avoid_dead_battle_card's veto).
+    /// </summary>
     internal static List<int> Legal(GameSituation situation, Faction actor)
     {
         FactionRecord piles = situation.Board.ForFaction(actor);
         List<int> legal = new() { Pass };
         foreach (CardState card in CardState.ForIds(piles.Hand.Concat(piles.Status).Concat(piles.Response).ToList()))
-            if (card.CardLogic != null && !(card.CardLogic.IsFreePlayStepActivation && piles.Status.Contains(card.Id)) && card.CardLogic.CanBeActivated(situation)) legal.Add(card.Id);
+            if (card.CardLogic != null && !(card.CardLogic.IsFreePlayStepActivation && piles.Status.Contains(card.Id)) && card.CardLogic.CanBeActivated(situation)
+                && !BotBattleFacts.IsDead(situation.Board, card.CardData.CardType, actor)) legal.Add(card.Id);
         return legal;
     }
 

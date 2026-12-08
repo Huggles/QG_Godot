@@ -83,9 +83,9 @@ public sealed partial class BoardState
     {
         Dictionary<Faction, int> units = UnitsIn(CountryState.ForId(countryId));
         bool rebuildInPlace = units.ContainsKey(faction);
-        TagContainer tags = Of(CountryState.ForId(countryId)).Tags;
+        CountryState target = CountryState.ForId(countryId);
         bool deployable = TrustsRecordedOutcome
-                          || (deployType == DeployType.BUILD ? tags.Has(Tag.Buildable, faction) : tags.Has(Tag.Recruitable, faction));
+                          || HasBoardTag(target, deployType == DeployType.BUILD ? Tag.Buildable : Tag.Recruitable, faction);
 
         // Fullness cannot block a rebuild in place: the slot being filled is the faction's own. The two
         // reasons stay distinct — a full country and a target that stopped being legal have different
@@ -125,7 +125,7 @@ public sealed partial class BoardState
                     $"Cannot remove {unitState.Faction} {unitState.Type} in {countryState.Label} for BATTLE: the unit is immune this turn.");
 
             // Tag.Attackable means removingFaction has a supplied unit that can reach this target.
-            case UnitRemovalReason.BATTLE when !TrustsRecordedOutcome && !Of(unitState).Tags.Has(Tag.Attackable, removingFaction):
+            case UnitRemovalReason.BATTLE when !TrustsRecordedOutcome && !HasBoardTag(unitState, Tag.Attackable, removingFaction):
                 throw new GameAPI.GameAPIException(
                     $"Cannot remove {unitState.Faction} {unitState.Type} in {countryState.Label} for BATTLE: {removingFaction} has no supplied unit able to attack it.");
         }

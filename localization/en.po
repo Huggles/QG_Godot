@@ -167,6 +167,12 @@ msgstr "Only Ask When I Can React"
 msgid "SETTINGS_GAMEPLAY_REACTION_PROMPTS_HINT"
 msgstr "A reaction window with nothing you can play is answered for you, so it never stops the game. The toggle in each faction's info row still changes it for one game."
 
+msgid "SETTINGS_GAMEPLAY_NAMED_SPACE_LABEL"
+msgstr "Place Named Spaces Automatically"
+
+msgid "SETTINGS_GAMEPLAY_NAMED_SPACE_HINT"
+msgstr "When a card names the one space it acts in, such as \"Recruit an Army in Russia\", and there is only one target there, it is taken without asking you to click it."
+
 msgid "SETTINGS_GAMEPLAY_CARDS_SECTION"
 msgstr "CARDS"
 
@@ -977,8 +983,8 @@ msgstr "Wait"
 msgid "HUD_CONN_BTN_SAVE_QUIT"
 msgstr "Save & Quit"
 
-msgid "HUD_CONN_BTN_BOT"
-msgstr "Bot takes over"
+msgid "HUD_CONN_BTN_REMOVE"
+msgstr "Remove player(s)"
 
 msgid "HUD_CONN_BTN_QUIT"
 msgstr "Quit"
@@ -997,6 +1003,33 @@ msgstr "The host has disconnected"
 
 msgid "HUD_CONN_HOST_LOST_MESSAGE"
 msgstr "The game cannot continue without the host."
+
+msgid "HUD_INPUT_TIMEOUT_TITLE"
+msgstr "Player(s) not responding"
+
+msgid "HUD_INPUT_TIMEOUT_COL_PLAYER"
+msgstr "Player"
+
+msgid "HUD_INPUT_TIMEOUT_COL_FACTION"
+msgstr "Faction"
+
+msgid "HUD_INPUT_TIMEOUT_BTN_WAIT"
+msgstr "Wait {0} min"
+
+msgid "HUD_INPUT_TIMEOUT_MESSAGE_BOT"
+msgstr "The game is waiting for their answer. Wait longer, save the game and quit, or remove them and let a bot play their factions."
+
+msgid "HUD_INPUT_TIMEOUT_MESSAGE_NO_BOT"
+msgstr "The game is waiting for this answer. Wait longer, or save the game and quit."
+
+msgid "HUD_INPUT_TIMEOUT_NO_SAVE"
+msgstr "The game is in the middle of an action, so it cannot be saved right now."
+
+msgid "HUD_CONN_KICKED_TITLE"
+msgstr "Removed from the game"
+
+msgid "HUD_CONN_KICKED_MESSAGE"
+msgstr "You did not answer for a while, so the host disconnected you. A bot is playing your factions."
 
 # ---- Connection banner ----
 
@@ -1041,9 +1074,6 @@ msgstr "Quit to menu"
 msgid "HUD_ERROR_BTN_CONTINUE"
 msgstr "Continue"
 
-msgid "HUD_ERROR_BTN_RETRY"
-msgstr "Retry"
-
 msgid "HUD_ERROR_HISTORY_COUNT"
 msgstr "Error history ({0})"
 
@@ -1055,18 +1085,6 @@ msgstr "An unrecoverable error occurred"
 
 msgid "HUD_ERROR_RECOVERED_NOTE"
 msgstr "RECOVERED · no popup was shown"
-
-msgid "HUD_ERROR_BTN_SKIP_INPUT"
-msgstr "Skip input"
-
-msgid "HUD_ERROR_TOOLTIP_SKIP_INPUT"
-msgstr "Gives up on the input and continues the step as if the player had passed. A required choice (e.g. discarding down to the hand limit) will not happen at all."
-
-msgid "HUD_ERROR_THE_PLAYER"
-msgstr "the player"
-
-msgid "HUD_ERROR_TOOLTIP_RETRY"
-msgstr "Asks {0} for the same input again, with a fresh timer. Nothing has been skipped yet."
 
 msgid "HUD_ERROR_TOOLTIP_CLOSE"
 msgstr "Closes this window. Nothing is waiting — the game is not paused."

@@ -157,6 +157,7 @@ public partial class ConnectionMonitor : Node
     public void Reset()
     {
         _armed = false;
+        WithdrawUnanswered();
         _seats.Clear();
         _rows = new List<PlayerConnectionRow>();
         GamePause.Reset();
@@ -276,6 +277,12 @@ public partial class ConnectionMonitor : Node
             _dialog.Dismiss();
             _dialog = null;
         }
+
+        // A player who timed out has since dropped: that is the lost-connection question now. Wait
+        // re-sends, which parks on the pause until the host decides it there.
+        foreach (UnansweredAsk ask in _asks.ToList())
+            if (IsInstanceValid(ask.Dialog) && ask.Seats.Any(IsSeatAbsent))
+                ask.Dialog.Dismiss();
         return changed;
     }
 
@@ -349,6 +356,134 @@ public partial class ConnectionMonitor : Node
         AiSeatRuntime.TakeOverSeat(PlayerFactionRegistry.GetPlayerSceneForSeat(seat.Id));
         seat.State = SeatState.Bot;
         NetworkApi.Instance?.RerunInputsForPeer(seat.Id);
+    }
+
+    // ── Unanswered input ─────────────────────────────────────────────────────
+
+    /// <summary>One dialog's worth of timed-out prompts: requests that expire together share it.</summary>
+    private sealed class UnansweredAsk
+    {
+        public readonly List<int> Seats = new();
+        /// <summary>The factions each seat was asked for, in the order they timed out.</summary>
+        public readonly Dictionary<int, List<Faction>> Factions = new();
+        public readonly TaskCompletionSource<ConnectionLostDialog.Choice> Done =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public ConnectionLostDialog Dialog;
+    }
+
+    private readonly List<UnansweredAsk> _asks = new();
+    private UnansweredAsk _gathering;
+    private Task _askChain = Task.CompletedTask;
+
+    /// <summary>
+    /// Host: <paramref name="seatId"/> let an input request run out its window, or the host cut it short.
+    /// The same Wait / Save &amp; Quit / Bot question as a lost connection, but Bot also sends the player to
+    /// the menu. True re-sends the request to whoever answers the seat now; false skips it (withdrawn, or
+    /// nobody to ask).
+    /// </summary>
+    public async Task<bool> AskAboutUnansweredAsync(int seatId, IEnumerable<Faction> factions)
+    {
+        if (GameContext.IsHeadless || ErrorReporter.IsShuttingDown || !IsInsideTree()) return false;
+
+        if (_gathering == null)
+        {
+            UnansweredAsk fresh = _gathering = new UnansweredAsk();
+            _asks.Add(fresh);
+            Task previous = _askChain;
+            _askChain = fresh.Done.Task;
+            Guard.FireAndForget(() => ShowAskAsync(fresh, previous), "ConnectionMonitor.AskUnanswered");
+        }
+
+        UnansweredAsk ask = _gathering;
+        if (!ask.Seats.Contains(seatId))
+        {
+            ask.Seats.Add(seatId);
+            ask.Factions[seatId] = new List<Faction>();
+        }
+        foreach (Faction faction in factions)
+            if (!ask.Factions[seatId].Contains(faction)) ask.Factions[seatId].Add(faction);
+        return await ask.Done.Task != ConnectionLostDialog.Choice.Withdrawn;
+    }
+
+    /// <summary>One frame of gathering first, so the opening discard's prompts expiring together ask once.</summary>
+    private async Task ShowAskAsync(UnansweredAsk ask, Task previous)
+    {
+        await previous;
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        if (_gathering == ask) _gathering = null;
+        if (ask.Done.Task.IsCompleted) return;
+
+        bool canSave = GameFlow.Instance?.CanSave == true;
+        bool offerBot = ask.Seats.Any(IsRemoteHumanSeat);
+        List<(string, string)> rows = ask.Seats.Select(seatId =>
+        {
+            List<Faction> factions = ask.Factions[seatId];
+            string name = seatId > 0
+                ? PlayerFactionRegistry.GetDisplayNameForPeer(seatId)
+                : factions.Select(PlayerFactionRegistry.GetDisplayNameForFaction).FirstOrDefault(n => n != null) ?? "?";
+            return (name, string.Join(", ", factions.Select(f => f.Label())));
+        }).ToList();
+        Task<ConnectionLostDialog.Choice> prompt = ConnectionLostDialog.PromptUnansweredAsync(GetTree().CurrentScene,
+            rows, NetworkApi.InputResponseTimeoutMinutes, canSave, offerBot, out ask.Dialog);
+        ConnectionLostDialog.Choice choice = await prompt;
+        _asks.Remove(ask);
+
+        switch (choice)
+        {
+            case ConnectionLostDialog.Choice.SaveAndQuit:
+                if (canSave && GameFlow.Instance?.CanSave == true) SaveCapture.Capture(AutoSaveName());
+                SceneFlow.ChangeScene(GetTree().CurrentScene, "res://scenes/menu/Menu.tscn", leaveSession: true);
+                break;
+            case ConnectionLostDialog.Choice.Bot:
+                foreach (int seatId in ask.Seats.Where(IsRemoteHumanSeat).ToList()) RemoveWithBot(_seats[seatId]);
+                HostTick();
+                break;
+        }
+        ask.Done.TrySetResult(choice);
+    }
+
+    private bool IsRemoteHumanSeat(int seatId)
+        => _armed && _seats.TryGetValue(seatId, out Seat seat) && seat.State != SeatState.Bot;
+
+    /// <summary>Recovery sweep: the steps asking are being torn down, so every open question is dropped.</summary>
+    public void WithdrawUnanswered()
+    {
+        foreach (UnansweredAsk ask in _asks.ToList())
+        {
+            ask.Done.TrySetResult(ConnectionLostDialog.Choice.Withdrawn);
+            if (IsInstanceValid(ask.Dialog)) ask.Dialog.Withdraw();
+        }
+        _asks.Clear();
+        _gathering = null;
+        _askChain = Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Disconnect a player who is still connected and hand their seat to a bot. They are told to leave
+    /// first; a client that never acts on it (frozen, say) is cut off a few seconds later anyway.
+    /// </summary>
+    private void RemoveWithBot(Seat seat)
+    {
+        int transport = RejoinService.ToTransport(seat.Id);
+        if (Multiplayer.GetPeers().Contains(transport)) RpcId(transport, MethodName.RemovedByHost);
+        TakeOverWithBot(seat);
+        GetTree().CreateTimer(5.0).Timeout += () =>
+        {
+            if (_armed && Multiplayer?.MultiplayerPeer != null && Multiplayer.GetPeers().Contains(transport))
+                Multiplayer.MultiplayerPeer.DisconnectPeer(transport);
+        };
+    }
+
+    /// <summary>Client: the host replaced this player with a bot. Back to the main menu, with a notice.</summary>
+    [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = false, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    public void RemovedByHost()
+    {
+        _hostLost = true;   // the connection closing next is our own leaving, not the host vanishing
+        Banner?.Hide();
+        MainMenu.SetPendingNotice(Tr("HUD_CONN_KICKED_TITLE"), Tr("HUD_CONN_KICKED_MESSAGE"));
+        // Deferred: closing the peer from inside its own RPC dispatch is not safe.
+        Callable.From(() => SceneFlow.ChangeScene(GetTree().CurrentScene, "res://scenes/menu/Menu.tscn", leaveSession: true))
+            .CallDeferred();
     }
 
     /// <summary>Every peer flips the seat in its own registry, so labels and "Waiting on" agree.</summary>

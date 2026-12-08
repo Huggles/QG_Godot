@@ -22,13 +22,13 @@ public partial class EventVasilevskyTakesCommandInTheFarEast : EventCardLogic
         return new List<CardStep> {
             // Step 1: Recruit an Army in Vladivostok
             new ResultStep(this, Choose.CountryFrom(_ => recruitCountryIds,
-                (countryId, _) => new DeployUnitChangeEvent(Faction, countryId, DeployType.RECRUIT)))
+                (countryId, _) => new DeployUnitChangeEvent(Faction, countryId, DeployType.RECRUIT)).InNamedSpace())
             .WithCondition(() => Condition.Build(new Condition.CountryIsRecruitable(recruitCountryIds, Faction), this))
             .WithGuidance("Recruit an Army in Vladivostok"),
 
             // Step 2: Battle in China
             new ResultStep(this, Choose.BattleTargetFrom(c => ChinaBattleTargets(c.Board),
-                (target, c) => target.ToAttackChangeEvent(Faction, c.Board)))
+                (target, c) => target.ToAttackChangeEvent(Faction, c.Board)).InNamedSpace())
             .WithCondition(() => Condition.Build(new Condition.CountryIsAttackable(battleCountryIds, Faction), this))
             .WithGuidance("Battle in China")
         };

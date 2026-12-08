@@ -132,14 +132,18 @@ public partial class GameAPI : Node
     /**
     * Faction/ Deck API
     */
-    public static async Task PresentDraw(Faction faction, int numberOfCards, List<int> drawnCardIds, bool showDrawnCards = true)
+    public static async Task PresentDraw(Faction faction, List<int> drawnCardIds, bool showDrawnCards = true)
     {
+        // The cards that actually came off the deck: an empty deck draws fewer than were asked for.
+        int numberOfCards = drawnCardIds.Count;
         if(showDrawnCards)
         {
             // On every peer, owner included: named, so it reads right whoever is looking.
-            PresentationServices.Notification.ShowActionText($"{faction.WithPlayer()} draws {numberOfCards} card(s)", faction);
+            PresentationServices.Notification.ShowActionText(numberOfCards == 0
+                ? $"{faction.WithPlayer()} has no cards left to draw"
+                : $"{faction.WithPlayer()} draws {numberOfCards} card(s)", faction);
 
-            if(PresentationServices.Notification.LocalPlayerControls(faction))
+            if(numberOfCards > 0 && PresentationServices.Notification.LocalPlayerControls(faction))
             {
                 // Optionally show the cards that were drawn
                 List<PresentationItem> presentationItems = PresentationItemCard.FromCardIds(drawnCardIds, false);

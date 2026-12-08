@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=37 format=3]
+[gd_resource type="Theme" load_steps=42 format=3]
 
 [ext_resource type="FontVariation" path="res://scenes/menu/theme/MenuFontBody.tres" id="1_body"]
 [ext_resource type="FontVariation" path="res://scenes/menu/theme/MenuFontDisplay.tres" id="2_display"]
@@ -477,6 +477,86 @@ content_margin_right = 4.0
 content_margin_bottom = 4.0
 bg_color = Color(1, 1, 1, 0)
 
+[sub_resource type="StyleBoxFlat" id="Destructive_normal"]
+content_margin_left = 18.0
+content_margin_top = 8.0
+content_margin_right = 18.0
+content_margin_bottom = 8.0
+bg_color = Color(0.55, 0.1, 0.08, 0.55)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.9, 0.35, 0.28, 0.6)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="Destructive_hover"]
+content_margin_left = 18.0
+content_margin_top = 8.0
+content_margin_right = 18.0
+content_margin_bottom = 8.0
+bg_color = Color(0.7, 0.14, 0.1, 0.8)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.45, 0.36, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="Destructive_pressed"]
+content_margin_left = 18.0
+content_margin_top = 9.0
+content_margin_right = 18.0
+content_margin_bottom = 7.0
+bg_color = Color(0.8, 0.18, 0.12, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.5, 0.4, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="Destructive_disabled"]
+content_margin_left = 18.0
+content_margin_top = 8.0
+content_margin_right = 18.0
+content_margin_bottom = 8.0
+bg_color = Color(0.3, 0.1, 0.08, 0.25)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 0.06)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="Destructive_focus"]
+draw_center = false
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.45, 0.36, 0.6)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+expand_margin_left = 2.0
+expand_margin_top = 2.0
+expand_margin_right = 2.0
+expand_margin_bottom = 2.0
+
 [resource]
 default_font = ExtResource("1_body")
 default_font_size = 22
@@ -540,6 +620,19 @@ LineEdit/colors/selection_color = Color(0.851, 0.678, 0.361, 0.35)
 LineEdit/styles/focus = SubResource("Edit_focus")
 LineEdit/styles/normal = SubResource("Edit_normal")
 LineEdit/styles/read_only = SubResource("Edit_readonly")
+MenuDestructiveButton/base_type = &"Button"
+MenuDestructiveButton/colors/font_color = Color(1, 0.88, 0.84, 1)
+MenuDestructiveButton/colors/font_disabled_color = Color(1, 0.88, 0.84, 0.35)
+MenuDestructiveButton/colors/font_focus_color = Color(1, 0.88, 0.84, 1)
+MenuDestructiveButton/colors/font_hover_color = Color(1, 0.95, 0.92, 1)
+MenuDestructiveButton/colors/font_hover_pressed_color = Color(1, 0.95, 0.92, 1)
+MenuDestructiveButton/colors/font_pressed_color = Color(1, 0.95, 0.92, 1)
+MenuDestructiveButton/styles/disabled = SubResource("Destructive_disabled")
+MenuDestructiveButton/styles/focus = SubResource("Destructive_focus")
+MenuDestructiveButton/styles/hover = SubResource("Destructive_hover")
+MenuDestructiveButton/styles/hover_pressed = SubResource("Destructive_pressed")
+MenuDestructiveButton/styles/normal = SubResource("Destructive_normal")
+MenuDestructiveButton/styles/pressed = SubResource("Destructive_pressed")
 MenuInset/base_type = &"PanelContainer"
 MenuInset/styles/panel = SubResource("Panel_inset")
 MenuKicker/base_type = &"Label"

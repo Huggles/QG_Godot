@@ -244,24 +244,25 @@ public partial class NetworkApi : Node
     /// long, because a real player is allowed to deliberate. A peer that drops is unblocked
     /// immediately by <see cref="OnPeerDisconnectedDuringInput"/> instead of waiting this out.
     ///
-    /// Expiring does NOT decide anything by itself: it releases the client's prompt and hands the host a
-    /// Retry / Skip choice, while this method keeps holding the step's await. It used to mark the request
-    /// skipped and return, which silently advanced the turn step out from under a player who was still
-    /// being asked — including past a MANDATORY discard, leaving the hand over the limit.
+    /// Expiring does NOT decide anything by itself: it releases the client's prompt and asks the host
+    /// (ConnectionMonitor.AskAboutUnansweredAsync) to wait, save and quit, or replace the player with a
+    /// bot, while this method keeps holding the step's await.
     ///
     /// Replicated to the client as <c>InputRequest.TimeoutSeconds</c> so it can show the countdown; a
     /// deadline the player cannot see is a deadline they cannot act on.
     /// </summary>
-    ///
-    /// Effectively disabled in CLI mode. The backstop assumes a human who will eventually click, and
-    /// ErrorReporter.ReportInputTimeoutAndAwaitDecision returns "skip" immediately when headless (no
-    /// popup to ask with) — so a developer thinking at a terminal for 15 minutes would silently lose
-    /// the turn step, with no way to tell that from the game having moved on.
-    private static int InputResponseTimeoutMs
-        => GameContext.IsCli ? int.MaxValue : 15 * 60 * 1000;
+    private const int InputResponseTimeoutMs = 15 * 60 * 1000;
 
-    /// <summary>The same window in minutes, for the message on the timeout popup.</summary>
-    public static int InputResponseTimeoutMinutes => InputResponseTimeoutMs / 60000;
+    /// <summary>The same window in minutes, for the Wait button on the host's question.</summary>
+    public const int InputResponseTimeoutMinutes = InputResponseTimeoutMs / 60000;
+
+    /// <summary>
+    /// No backstop in CLI mode (a developer thinking at a terminal must not lose the step) or with no
+    /// other person at the table — a skirmish, a tutorial, or a game whose other players are all bots now.
+    /// </summary>
+    private static bool HasInputBackstop
+        => !GameContext.IsCli
+           && PlayerFactionRegistry.GetHumanSeatIds().Any(id => id != PlayerFactionRegistry.HostPeerId);
 
     /// <summary>
     /// One in-flight input request the host is parked on.
@@ -276,8 +277,8 @@ public partial class NetworkApi : Node
         /// "time out now" button on <see cref="InputTimerDisplay"/>. A TCS raced in the same
         /// <c>Task.WhenAny</c> as the backstop delay rather than a shortcut around it, so a forced
         /// timeout and a real one take byte-for-byte the same path: release the prompt, then
-        /// Retry / Skip. Replaced per attempt alongside <see cref="Tcs"/>, so pressing the button
-        /// during attempt 2 cannot resolve a stale signal left over from attempt 1.
+        /// the host's Wait / Save / Bot question. Replaced per attempt alongside <see cref="Tcs"/>, so
+        /// pressing the button during attempt 2 cannot resolve a stale signal left over from attempt 1.
         /// </summary>
         public TaskCompletionSource<bool> ForceTimeout;
 
@@ -456,7 +457,8 @@ public partial class NetworkApi : Node
             // as skipped and reply; that reply carries the OLD Id, so ReceiveInputResponse's staleness
             // check drops it instead of instantly resolving the retry we are about to open.
             inputRequest.Id = Guid.NewGuid().ToString();
-            inputRequest.TimeoutSeconds = InputResponseTimeoutMs / 1000;
+            int timeoutMs = HasInputBackstop ? InputResponseTimeoutMs : Timeout.Infinite;
+            inputRequest.TimeoutSeconds = Math.Max(0, timeoutMs / 1000);   // 0 hides the countdown
 
             string payload = inputRequest.ToJson();
             DebugUtilities.PrintPeerFinest($"{payload}");
@@ -491,7 +493,7 @@ public partial class NetworkApi : Node
 
             Task completed = await Task.WhenAny(
                 tcs.Task, forceTimeout.Task, withdrawn.Task, pending.Rerun.Task,
-                Task.Delay(InputResponseTimeoutMs, timeoutCts.Token));
+                Task.Delay(timeoutMs, timeoutCts.Token));
             timeoutCts.Cancel();
 
             // Quitting resolves this as skipped so nothing dangles, but the caller belongs to a freed game:
@@ -541,7 +543,7 @@ public partial class NetworkApi : Node
             bool wasForced = completed == forceTimeout.Task;
 
             // The backstop is for a player who is connected but not answering. One the ConnectionMonitor
-            // already knows is gone is the host's Wait / Save / Bot decision, not a Retry / Skip one.
+            // already knows is gone gets the lost-connection question instead, through the pause gate.
             if (!wasForced && ConnectionMonitor.Instance?.IsSeatAbsent(pending.Peer) == true)
             {
                 ClearPendingInput(pendingId, pending);
@@ -549,11 +551,11 @@ public partial class NetworkApi : Node
                 continue;
             }
 
-            DebugUtilities.PrintPeerErrorRaw(wasForced
+            DebugUtilities.PrintPeer(wasForced
                 ? $"Host timed out {inputRequest.GetType().Name} (Id {inputRequest.Id}) by hand — " +
-                  "holding the turn loop for a Retry / Skip decision."
+                  "holding the turn loop for the host's decision."
                 : $"No input response for {inputRequest.GetType().Name} (Id {inputRequest.Id}) after " +
-                  $"{InputResponseTimeoutMinutes} minutes — holding the turn loop for a Retry / Skip decision.");
+                  $"{InputResponseTimeoutMinutes} minutes — holding the turn loop for the host's decision.");
 
             // Order matters: drop the awaiter FIRST, then abort. AbortRemoteInput makes the client reply
             // straight away, and with the awaiter already cleared that reply is ignored ("no request
@@ -568,11 +570,14 @@ public partial class NetworkApi : Node
             AnnounceInputClosed(inputRequest);
             GameFlow.Instance?.ClearCurrentInputRequest();
 
-            if (await ErrorReporter.ReportInputTimeoutAndAwaitDecision(inputRequest, wasForced)) continue;
+            // Wait, Bot and Save & Quit all re-send (Save & Quit then unwinds at the abandon check atop the loop).
+            ConnectionMonitor monitor = ConnectionMonitor.Instance;
+            if (monitor != null
+                && await monitor.AskAboutUnansweredAsync(pending.Peer, inputRequest.Answering))
+                continue;
 
-            // Skip: unchanged from the old behaviour, but now a deliberate choice rather than a silent
-            // one. BroadCast turns this into StepSkippedException, which the step handlers already treat
-            // as the player passing.
+            // Withdrawn by the recovery sweep, or headless with nobody to ask. BroadCast turns this into
+            // StepSkippedException, which the step handlers already treat as the player passing.
             inputRequest.WasSkipped = true;
             return inputRequest;
         }

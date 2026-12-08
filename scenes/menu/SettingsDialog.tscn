@@ -325,6 +325,32 @@ theme_override_font_sizes/font_size = 17
 text = "SETTINGS_GAMEPLAY_REACTION_PROMPTS_HINT"
 autowrap_mode = 3
 
+[node name="NamedSpaceSetting" type="VBoxContainer" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/Gameplay/GameplayMargin/GameplaySettings"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="NamedSpaceRow" type="HBoxContainer" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/Gameplay/GameplayMargin/GameplaySettings/NamedSpaceSetting"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="NamedSpaceLabel" type="Label" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/Gameplay/GameplayMargin/GameplaySettings/NamedSpaceSetting/NamedSpaceRow" unique_id=1904471050]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "SETTINGS_GAMEPLAY_NAMED_SPACE_LABEL"
+
+[node name="NamedSpaceToggle" type="CheckButton" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/Gameplay/GameplayMargin/GameplaySettings/NamedSpaceSetting/NamedSpaceRow" unique_id=1904471051]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(380, 0)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="NamedSpaceHint" type="Label" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/Gameplay/GameplayMargin/GameplaySettings/NamedSpaceSetting" unique_id=1904471052]
+layout_mode = 2
+theme_type_variation = &"MenuMuted"
+theme_override_font_sizes/font_size = 17
+text = "SETTINGS_GAMEPLAY_NAMED_SPACE_HINT"
+autowrap_mode = 3
+
 [node name="CardsGap" type="Control" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/Gameplay/GameplayMargin/GameplaySettings"]
 custom_minimum_size = Vector2(0, 10)
 layout_mode = 2

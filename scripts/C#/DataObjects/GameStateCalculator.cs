@@ -33,6 +33,9 @@ public class GameStateCalculator
         // locally via CalculateStraightControlForFaction() on every peer.
     };
 
+    /// <summary><c>mask_check=true</c>: after every tag pass, throw where the board masks and the tags disagree.</summary>
+    private static readonly bool CheckMasks = CliArgs.GetBool("mask_check");
+
     public static bool Enabled {
         get { return field; }
         set {
@@ -85,12 +88,39 @@ public class GameStateCalculator
         if (live) ClearTagsForFaction(board, faction, Tag.Buildable);
 
         CountryState home = board.HomeSpaceOf(faction);
+        HashSet<int> supplied = SuppliedSpaceIds(board, faction);
         foreach (var countryState in CountryState.AllCountryStates)
         {
-            bool can = board.CanBuild(faction, countryState, home);
+            bool can = CanBuild(board, faction, countryState, home, supplied);
             if (live) { if (can) board.Of(countryState).Tags.Add(Tag.Buildable, faction); }
             else Set(board.Of(countryState).Tags, Tag.Buildable, faction, can);
         }
+    }
+
+    /// <summary>The spaces holding one of the faction's supplied Armies or Navies: what CanBuild looks for next door.</summary>
+    private static HashSet<int> SuppliedSpaceIds(BoardState board, Faction faction)
+    {
+        HashSet<int> spaces = new();
+        foreach (int unitId in board.ActiveUnitIds(faction))
+            if (UnitState.ForId(unitId) is { } unit && board.InSupply(unit)) spaces.Add(board.CountryOf(unit));
+        return spaces;
+    }
+
+    /// <summary>
+    /// <see cref="BoardState.CanBuild(Faction, CountryState, CountryState)"/> for a sweep over every country: the
+    /// neighbour test asks the faction's supplied spaces, gathered once, not each neighbour's units and their tags.
+    /// </summary>
+    private static bool CanBuild(BoardState board, Faction faction, CountryState country, CountryState home, HashSet<int> supplied)
+    {
+        if (!board.CanRecruit(faction, country)) return false;
+        if (home.Id != country.Id)
+        {
+            IReadOnlyList<int> adjacent = board.AdjacentIdsToRead(faction, country);
+            bool next = false;
+            for (int i = 0; i < adjacent.Count && !next; i++) next = supplied.Contains(adjacent[i]);
+            if (!next) return false;
+        }
+        return !country.IsSea || board.HasHarbor(faction, country);
     }
 
     private static void CalculateRecruitableCountriesForFaction(BoardState board, Faction faction)
@@ -583,8 +613,9 @@ public class GameStateCalculator
         if (scope.HasFlag(RecalcScope.Board))
         {
             // Board factions, minor ones included: a French Army needs supply and build tags too.
+            BoardState.MaskContext masks = board.BeginMasks();
             System.Threading.Tasks.Parallel.ForEach(StaticGameData.BoardFactions,
-                faction => CalculateBoardTagsForFaction(board, faction));
+                faction => CalculateBoardTagsForFaction(board, faction, masks));
 
             // Straight control writes global (non-faction-scoped) tags — run once after parallel
             // work, and before the conditions below, which may read them.
@@ -695,14 +726,20 @@ public class GameStateCalculator
     /// every draw, discard and play — about a quarter of all ChangeEvents — to re-derive supply and
     /// buildability for six factions to answer a question about which cards are on the table.
     /// </summary>
-    private static void CalculateBoardTagsForFaction(BoardState board, Faction faction)
+    private static void CalculateBoardTagsForFaction(BoardState board, Faction faction, BoardState.MaskContext masks)
     {
+        // Masks first: they need no tags, and InSupply asks them on a fork. A fork reads only the masks
+        // (BoardState.HasBoardTag); the tags are for the live board, its scenes and clients. mask_check keeps both.
+        board.ComputeMasks(faction, masks);
+        if (!board.IsLive && !CheckMasks) return;
+
         // Supply first — buildable/attackable both consult it.
         CalculateInSupplyForFaction(board, faction);
         CalculateAttackableForFaction(board, faction);
         CalculateBuildableCountriesForFaction(board, faction);
         CalculateRecruitableCountriesForFaction(board, faction);
         ApplyCountryTagModifiersForFaction(board, faction);
+        if (CheckMasks) board.CheckMasks(faction);
     }
 
     /// <summary>

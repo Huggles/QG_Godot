@@ -13,8 +13,8 @@ using System.Collections.Generic;
 /// Same two cases as its sibling, from the same predicate, so the two rules cannot disagree about the
 /// board:
 ///
-///   nothing on the table  → VETO. The card can achieve literally nothing.
-///   something on the table → SCORE it down. The battle would still fire this faction's triggers, so
+///   no table card an empty-space battle sets off → VETO. The card can achieve literally nothing.
+///   such a card on the table                     → SCORE it down. The battle would still fire this faction's triggers, so
 ///                            it is a weak play rather than a wasted one — worth making only when
 ///                            nothing better is in hand.
 ///
@@ -85,7 +85,7 @@ public sealed class AvoidDeadBattleCardRule : IBotRule
             // The two facts are per card rather than hoisted for the same reason.
             if (BotBattleFacts.HasRealTarget(type, card.Faction)) continue;
 
-            bool couldFireATrigger = BotBattleFacts.HasTriggerableTableCards(card.Faction);
+            bool couldFireATrigger = BotBattleFacts.EmptyBattleTriggers(BoardState.Live, type, card.Faction);
 
             if (couldFireATrigger) sink.Score(i, BotNudge.Of(FallbackPenalty, decision.Faction));
             else                   sink.Veto(i, "no unit to attack, nothing to trigger");

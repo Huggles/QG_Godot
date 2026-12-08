@@ -215,6 +215,14 @@ msgstr "Alleen vragen als ik kan reageren"
 msgid "SETTINGS_GAMEPLAY_REACTION_PROMPTS_HINT"
 msgstr "Een reactievenster waarin je niets kunt spelen, wordt voor je beantwoord, zodat het spel er nooit op stilvalt. De schakelaar in de inforegel van elke factie wijzigt dit nog steeds voor één spel."
 
+#. en: Place Named Spaces Automatically
+msgid "SETTINGS_GAMEPLAY_NAMED_SPACE_LABEL"
+msgstr "Genoemde gebieden automatisch plaatsen"
+
+#. en: When a card names the one space it acts in, such as \"Recruit an Army in Russia\", and there is only one target there, it is taken without asking you to click it.
+msgid "SETTINGS_GAMEPLAY_NAMED_SPACE_HINT"
+msgstr "Als een kaart het ene gebied noemt waarin hij werkt, zoals \"Rekruteer een leger in Rusland\", en daar maar één doel is, wordt dat gekozen zonder dat je erop hoeft te klikken."
+
 #. en: CARDS
 msgid "SETTINGS_GAMEPLAY_CARDS_SECTION"
 msgstr "KAARTEN"
@@ -1281,9 +1289,9 @@ msgstr "Wachten"
 msgid "HUD_CONN_BTN_SAVE_QUIT"
 msgstr "Opslaan en afsluiten"
 
-#. en: Bot takes over
-msgid "HUD_CONN_BTN_BOT"
-msgstr "Bot neemt over"
+#. en: Remove player(s)
+msgid "HUD_CONN_BTN_REMOVE"
+msgstr "Speler(s) verwijderen"
 
 #. en: Quit
 msgid "HUD_CONN_BTN_QUIT"
@@ -1308,6 +1316,42 @@ msgstr "De host heeft de verbinding verbroken"
 #. en: The game cannot continue without the host.
 msgid "HUD_CONN_HOST_LOST_MESSAGE"
 msgstr "Het spel kan niet verder zonder de host."
+
+#. en: Player(s) not responding
+msgid "HUD_INPUT_TIMEOUT_TITLE"
+msgstr "Speler(s) reageren niet"
+
+#. en: Player
+msgid "HUD_INPUT_TIMEOUT_COL_PLAYER"
+msgstr "Speler"
+
+#. en: Faction
+msgid "HUD_INPUT_TIMEOUT_COL_FACTION"
+msgstr "Factie"
+
+#. en: Wait {0} min
+msgid "HUD_INPUT_TIMEOUT_BTN_WAIT"
+msgstr "{0} min wachten"
+
+#. en: The game is waiting for their answer. Wait longer, save the game and quit, or remove them and let a bot play their factions.
+msgid "HUD_INPUT_TIMEOUT_MESSAGE_BOT"
+msgstr "Het spel wacht op hun antwoord. Wacht langer, sla het spel op en sluit af, of verwijder ze en laat een bot hun facties spelen."
+
+#. en: The game is waiting for this answer. Wait longer, or save the game and quit.
+msgid "HUD_INPUT_TIMEOUT_MESSAGE_NO_BOT"
+msgstr "Het spel wacht op dit antwoord. Wacht langer, of sla het spel op en sluit af."
+
+#. en: The game is in the middle of an action, so it cannot be saved right now.
+msgid "HUD_INPUT_TIMEOUT_NO_SAVE"
+msgstr "Er loopt nog een actie, dus het spel kan nu niet worden opgeslagen."
+
+#. en: Removed from the game
+msgid "HUD_CONN_KICKED_TITLE"
+msgstr "Uit het spel verwijderd"
+
+#. en: You did not answer for a while, so the host disconnected you. A bot is playing your factions.
+msgid "HUD_CONN_KICKED_MESSAGE"
+msgstr "Je hebt een tijd niet gereageerd, dus de host heeft je verbinding verbroken. Een bot speelt nu jouw facties."
 
 # ---- Connection banner ----
 
@@ -1365,10 +1409,6 @@ msgstr "Naar hoofdmenu"
 msgid "HUD_ERROR_BTN_CONTINUE"
 msgstr "Doorgaan"
 
-#. en: Retry
-msgid "HUD_ERROR_BTN_RETRY"
-msgstr "Opnieuw"
-
 #. en: Error history ({0})
 msgid "HUD_ERROR_HISTORY_COUNT"
 msgstr "Foutgeschiedenis ({0})"
@@ -1384,22 +1424,6 @@ msgstr "Er is een onherstelbare fout opgetreden"
 #. en: RECOVERED · no popup was shown
 msgid "HUD_ERROR_RECOVERED_NOTE"
 msgstr "HERSTELD · er is geen pop-up getoond"
-
-#. en: Skip input
-msgid "HUD_ERROR_BTN_SKIP_INPUT"
-msgstr "Invoer overslaan"
-
-#. en: Gives up on the input and continues the step as if the player had passed. A required choice (e.g. discarding down to the hand limit) will not happen at all.
-msgid "HUD_ERROR_TOOLTIP_SKIP_INPUT"
-msgstr "Geeft de invoer op en zet de stap voort alsof de speler heeft gepast. Een verplichte keuze (bijv. afleggen tot de handlimiet) gebeurt dan helemaal niet."
-
-#. en: the player
-msgid "HUD_ERROR_THE_PLAYER"
-msgstr "de speler"
-
-#. en: Asks {0} for the same input again, with a fresh timer. Nothing has been skipped yet.
-msgid "HUD_ERROR_TOOLTIP_RETRY"
-msgstr "Vraagt {0} opnieuw om dezelfde invoer, met een nieuwe timer. Er is nog niets overgeslagen."
 
 #. en: Closes this window. Nothing is waiting — the game is not paused.
 msgid "HUD_ERROR_TOOLTIP_CLOSE"

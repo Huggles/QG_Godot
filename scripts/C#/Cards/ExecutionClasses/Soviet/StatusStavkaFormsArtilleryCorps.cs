@@ -16,10 +16,10 @@ public partial class StatusStavkaFormsArtilleryCorps : StatusCardLogic
         var board = situation.Board;
         var cs = battle.CountryState;
         var targets = new List<BattleTarget>();
-        if (board.Of(cs).Tags.Has(Tag.Attackable, Faction))
+        if (board.HasBoardTag(cs, Tag.Attackable, Faction))
             targets.Add(new BattleTarget(cs.Id, TargetType.COUNTRY));
         targets.AddRange(board.UnitsIn(cs).Values
-            .Where(uId => board.Of(UnitState.ForId(uId)).Tags.Has(Tag.Attackable, Faction))
+            .Where(uId => board.HasBoardTag(UnitState.ForId(uId), Tag.Attackable, Faction))
             .Select(uId => new BattleTarget(uId, TargetType.UNIT)));
         return targets;
     }

@@ -22,7 +22,7 @@ public partial class EventFreeFrenchAllies : EventCardLogic
 
         return new List<CardStep> {
             new ResultStep(this, Choose.CountryFrom(c => RecruitTargets(c.Board).ToCountryIds(),
-                (countryId, _) => new DeployUnitChangeEvent(targetFaction, countryId, DeployType.RECRUIT)))
+                (countryId, _) => new DeployUnitChangeEvent(targetFaction, countryId, DeployType.RECRUIT)).AnsweredBy(targetFaction))
             .WithCondition(()=> Condition.Build(new Condition.CustomCondition(s => {
                 return RecruitTargets(s.Board).Count > 0;
             }), this))

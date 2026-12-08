@@ -16,4 +16,10 @@ public partial class StatusLordLinlithgowDeclaresIndiatoBeatWar : StatusCardLogi
         if (board.CanRecruit(faction, india))
             board.Of(india).Tags.Add(Tag.Buildable, faction);
     }
+
+    public CountrySet ExtraBuildable(BoardState board, Faction faction)
+    {
+        CountryState india = CountryState.ForEnum(unlockedCountries[0]);
+        return board.CanRecruit(faction, india) ? CountrySet.Of(india.Id) : CountrySet.Empty;
+    }
 }

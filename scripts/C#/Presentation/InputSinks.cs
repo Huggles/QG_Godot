@@ -25,10 +25,21 @@ public interface IInputProvider
     Task Resolve(InputRequest request);
 }
 
-/// <summary>The GUI path: run the request's own <c>Handle()</c>, exactly as before.</summary>
+/// <summary>
+/// The GUI path: run the request's own <c>Handle()</c>. Except a step whose card names its space with one
+/// target there, taken unasked when this player's setting says so. A tutorial still asks: it teaches on these prompts.
+/// </summary>
 public sealed class GodotInputProvider : IInputProvider
 {
-    public Task Resolve(InputRequest request) => request.Handle();
+    public Task Resolve(InputRequest request)
+    {
+        if (!request.WillAutoPlace) return request.Handle();
+
+        request.TakeLoneTarget();
+        DebugUtilities.PrintPeer($"Named space: took the only target for {request.TargetFaction} without a prompt " +
+                                 $"(countries [{string.Join(",", request.ResponseCountryIds)}], units [{string.Join(",", request.ResponseUnitIds)}])");
+        return Task.CompletedTask;
+    }
 }
 
 /// <summary>

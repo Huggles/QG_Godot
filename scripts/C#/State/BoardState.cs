@@ -43,10 +43,10 @@ public sealed partial class BoardState
     private BoardState(Dictionary<int, CountryRecord> countries, Dictionary<int, UnitRecord> units,
                        ConcurrentDictionary<int, CardRecord> cards, Dictionary<int, StraitRecord> straits,
                        ConcurrentDictionary<int, StepRecord> steps, Dictionary<Faction, FactionRecord> factions, FlowRecord flow,
-                       List<IModifier> modifiers)
+                       List<IModifier> modifiers, BoardMasks masks)
     {
         _countries = countries; _units = units; _cards = cards; _straits = straits;
-        _steps = steps; _factions = factions; _flow = flow; _modifiers = modifiers;
+        _steps = steps; _factions = factions; _flow = flow; _modifiers = modifiers; _masks = masks;
         _statusIgnoreCount = modifiers.OfType<IStatusIgnoreModifier>().Count();
     }
 
@@ -150,7 +150,7 @@ public sealed partial class BoardState
                 Copy(_steps, _steps.Count, kv => kv.Key, kv => kv.Value.Clone()),
                 _factions.ToDictionary(kv => kv.Key, kv => kv.Value.Clone()),
                 _flow.Clone(),
-                new List<IModifier>(_modifiers));
+                new List<IModifier>(_modifiers), _masks?.Clone());
 
         GameFlow flow = GameFlow.Instance;
         return new BoardState(
@@ -169,7 +169,7 @@ public sealed partial class BoardState
                 TurnStep = flow?.TurnStep ?? 0,
                 CardsPlayedThisTurnStep = new Dictionary<Faction, int>(flow?.CardsPlayedThisTurnStep ?? new()),
             },
-            ModifierRegistry.Snapshot());
+            ModifierRegistry.Snapshot(), _masks?.Clone());
     }
 
     /// <summary>A concurrent copy sized up front with one lock: grown from the default it reallocated its buckets five times per fork.</summary>
@@ -221,15 +221,18 @@ public sealed partial class BoardState
     // Raised and cleared by local input and preview code, never by a ChangeEvent or the calculator.
     private static readonly HashSet<Tag> LocalTags = new() { Tag.Clickable, Tag.RebuildTarget, Tag.PreviewTarget, Tag.FocusTarget, Tag.EmptyBattleTarget, Tag.HoldsUnitTarget };
 
+    // A fork keeps these as masks only (BoardMasks): the digest compares the masks instead.
+    private static readonly HashSet<Tag> MaskedTags = new() { Tag.Buildable, Tag.Recruitable, Tag.Attackable, Tag.InSupply, Tag.OutOfSupply };
+
     /// <summary>
     /// Everything this board holds, one line per object, for checking that a fork changed exactly as
     /// the live board did. Unlike <see cref="Hash"/> it covers card runtime, step tags, deck order,
-    /// flow and modifiers — and every derived tag, so it also checks the fork's tag pass.
+    /// flow and modifiers — and every derived tag (supply, build, recruit, attack as masks), so it also checks the fork's tag pass.
     /// </summary>
     public List<string> Digest()
     {
         MultiplayerGameState live = _source ?? GameSession.Current.GameState;
-        string Tags(BoardRecord record) => record.Tags.Digest(tag => !LocalTags.Contains(tag));
+        string Tags(BoardRecord record) => record.Tags.Digest(tag => !LocalTags.Contains(tag) && !MaskedTags.Contains(tag));
         string Ids(IEnumerable<int> ids) => string.Join("-", ids);
         List<string> lines = new();
 
@@ -252,6 +255,10 @@ public sealed partial class BoardState
             lines.Add($"F{(int)fs.Faction} {r.Score} d{Ids(r.Deck)} h{Ids(r.Hand)} x{Ids(r.Discarded)} r{Ids(r.Response)} s{Ids(r.Status)} [{Tags(r)}]");
         }
         lines.Add($"flow {GameTurn} {TurnStep} {string.Join(",", CardsPlayedThisTurnStep.OrderBy(kv => (int)kv.Key).Select(kv => $"{kv.Key}={kv.Value}"))}");
+        if (_masks != null)
+            foreach (Faction faction in StaticGameData.BoardFactions)
+                lines.Add($"M{(int)faction} s{_masks.Supplied[(int)faction]} b{_masks.Buildable[(int)faction]} r{_masks.Recruitable[(int)faction]} " +
+                          $"a{_masks.AttackableCountries[(int)faction]} u{_masks.AttackableUnitSpaces[(int)faction]}");
         lines.Add($"mods {string.Join(",", Modifiers<IModifier>().Select(m => m is CardLogic c ? $"card{c.CardState.Id}" : m.GetType().Name))}");
         return lines;
     }

@@ -2,7 +2,7 @@ using Godot;
 
 /// <summary>
 /// The countdown on the host's input backstop: how long is left before an unanswered request releases
-/// the prompt and asks the host whether to retry or skip it.
+/// the prompt and asks the host to wait, save and quit, or replace the player with a bot.
 ///
 /// Exists because that deadline used to be invisible. A player deliberating past it simply lost the
 /// prompt, and the turn advanced with nothing on screen having warned them.
@@ -30,7 +30,7 @@ public partial class InputTimerDisplay : Control, LoadableUI
 
 	/// <summary>
 	/// Expires the countdown now instead of waiting it out. Host-only, and hidden on every other peer:
-	/// the backstop wait lives in the host's <c>NetworkApi.SendInputRequest</c>, and the Retry / Skip
+	/// the backstop wait lives in the host's <c>NetworkApi.SendInputRequest</c>, and the Wait / Save / Bot
 	/// decision that follows is the host's to make, so the button would do nothing on a client.
 	/// </summary>
 	private Button ForceTimeoutButton => GetNodeOrNull<Button>("%InputTimerForceTimeout");
@@ -71,7 +71,7 @@ public partial class InputTimerDisplay : Control, LoadableUI
 
 	/// <summary>
 	/// Cut the wait short: this drives the host down the same path its 15-minute backstop takes —
-	/// release the client's prompt and raise the host's Retry / Skip decision — rather than deciding
+	/// release the client's prompt and ask the host to wait, save or bring in a bot — rather than deciding
 	/// the request itself. Nothing is hidden here; the countdown clears when
 	/// <c>NetworkApi.AbortInputRequest</c> arrives, exactly as on a real expiry.
 	/// </summary>

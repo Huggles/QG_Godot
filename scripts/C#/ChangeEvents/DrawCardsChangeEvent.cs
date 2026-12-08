@@ -25,10 +25,18 @@ public partial class DrawCardsChangeEvent : ChangeEvent
     /// <summary>Filled by Mutate; read by the draw presentation and the history popup.</summary>
     public IReadOnlyList<int> DrawnCardIds => _drawnCardIds;
     private List<int> _drawnCardIds = new();
+    private bool _mutated;
 
-    public override void Mutate(BoardState board) => _drawnCardIds = board.DrawCards(TargetFaction, NumberOfCards);
+    /// <summary>What actually reached the hand: fewer than NumberOfCards when the deck ran short. The request until Mutate has run.</summary>
+    public int DrawnCount => _mutated ? _drawnCardIds.Count : NumberOfCards;
 
-    protected override Task OnLiveMutatedAsync() => GameAPI.PresentDraw(TargetFaction, NumberOfCards, _drawnCardIds, ShowDrawnCards);
+    public override void Mutate(BoardState board)
+    {
+        _drawnCardIds = board.DrawCards(TargetFaction, NumberOfCards);
+        _mutated = true;
+    }
+
+    protected override Task OnLiveMutatedAsync() => GameAPI.PresentDraw(TargetFaction, _drawnCardIds, ShowDrawnCards);
 
     /// <summary>
     /// Cards move from the draw pile to the hand (and, on a reshuffle, from the discard back to the
@@ -38,6 +46,8 @@ public partial class DrawCardsChangeEvent : ChangeEvent
 
     public override string SummaryText()
     {
-        return $"{TargetFaction.WithPlayer()} drew {NumberOfCards} card(s) from the deck";
+        return DrawnCount == 0
+            ? $"{TargetFaction.WithPlayer()} had no cards left to draw"
+            : $"{TargetFaction.WithPlayer()} drew {DrawnCount} card(s) from the deck";
     }
 }

@@ -16,4 +16,10 @@ public partial class StatusAustraliaFormstheDirectorateofManpower : StatusCardLo
         if (board.CanRecruit(faction, australia))
             board.Of(australia).Tags.Add(Tag.Buildable, faction);
     }
+
+    public CountrySet ExtraBuildable(BoardState board, Faction faction)
+    {
+        CountryState australia = CountryState.ForEnum(unlockedCountries[0]);
+        return board.CanRecruit(faction, australia) ? CountrySet.Of(australia.Id) : CountrySet.Empty;
+    }
 }

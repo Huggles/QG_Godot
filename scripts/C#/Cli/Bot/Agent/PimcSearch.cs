@@ -168,7 +168,7 @@ public static class PimcSearch
         }
         // Counted back in hand: every play spends one, and the valuer would charge it as a hand card lost.
         if (spends) board.ForFaction(faction).Hand.Add(cardId);
-        return ProjectionValuer.Value(board, faction, RoundsAfter, prices);
+        return ProjectionValuer.Leaf(board, faction, over, RoundsAfter, prices);
     }
 
     /// <summary>
@@ -256,10 +256,29 @@ public static class PimcSearch
     {
         FactionRecord piles = BoardState.Live.ForFaction(faction);
         bool rosie = piles.Hand.Concat(piles.Status).Any(id => CardState.ForId(id)?.CardLogic is StatusRosietheRiveter);
+        bool keepOrder = BotSides.Includes("bot_keep_discards", "all", faction);
         List<int> hand = piles.Hand.ToList();
         double draw = ProjectionValuer.CardWorth(faction);
-        double[] keeps = rosie ? GiveUpWorstCardsRule.Keeps(hand, faction) : [];
+        double[] keeps = rosie || keepOrder ? GiveUpWorstCardsRule.Keeps(hand, faction) : [];
         _putBacks = (faction, Enumerable.Range(0, keeps.Length).Where(i => keeps[i] < draw).OrderBy(i => keeps[i]).Select(i => hand[i]).ToList());
+        _keeps = keepOrder ? (faction, BoardState.Live.GameTurn, hand.Select((id, i) => (id, keeps[i])).GroupBy(p => p.id).ToDictionary(g => g.Key, g => g.First().Item2)) : default;
+        if (keepOrder && CliArgs.Verbose)
+            DebugUtilities.PrintAi($"KEEPS {faction}: " + string.Join(", ", hand.Select((id, i) => $"{CardState.ForId(id).CardName}={keeps[i]:0.##} (price {ProjectionValuer.HandPrices(faction)?.GetValueOrDefault(id):0.##})")));
+    }
+
+    // The searching faction's live hand cards by what keeping each is worth (GiveUpWorstCardsRule), for the discards on its forks.
+    private static (Faction Faction, int Turn, Dictionary<int, double> Keeps) _keeps;
+
+    /// <summary>
+    /// What keeping each of <paramref name="faction"/>'s live hand cards is worth, when its search noted them this turn
+    /// (<c>bot_keep_discards</c>, all); null otherwise. A pass on a fork then gives up the card the live discard would: by
+    /// play-now price alone a dead Theater Shift tied with Patton Advances, which pays after a Land Battle, and the pass
+    /// threw Patton away, so playing Theater Shift for nothing looked 17 VP better than passing (2026-12-07).
+    /// </summary>
+    internal static IReadOnlyDictionary<int, double> KeepsFor(Faction faction)
+    {
+        var (owner, turn, keeps) = _keeps;
+        return keeps != null && owner == faction && turn == BoardState.Live.GameTurn ? keeps : null;
     }
 
     /// <summary>The cards a step mutator takes on a fork: the put-backs still in hand, for the searching faction only (others' hands are dealt).</summary>

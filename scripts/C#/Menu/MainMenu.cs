@@ -163,7 +163,19 @@ public partial class MainMenu : Control
 		}
 
 		ShowExpansionBanners();
+
+		if (_pendingNotice is { } notice)
+		{
+			_pendingNotice = null;
+			Callable.From(() => Guard.FireAndForget(() => MenuNotice.ShowMessageAsync(this, notice.Title, notice.Message),
+				"MainMenu.PendingNotice")).CallDeferred();
+		}
 	}
+
+	/// <summary>Why the player was just sent here from a game (the host removed them), shown once on arrival.</summary>
+	private static (string Title, string Message)? _pendingNotice;
+
+	public static void SetPendingNotice(string title, string message) => _pendingNotice = (title, message);
 
 	private const float BannerWidth  = 420f;
 	private const float BannerMargin = 40f;

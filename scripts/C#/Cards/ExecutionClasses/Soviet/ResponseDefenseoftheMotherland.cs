@@ -18,7 +18,7 @@ public partial class ResponseDefenseoftheMotherland : ResponseCardLogic
 
     private List<int> RecruitableNearMoscowIds(BoardState board) =>
         MoscowAndAdjacentIds
-            .Where(id => board.Of(CountryState.ForId(id)).Tags.Has(Tag.Recruitable, Faction))
+            .Where(id => board.HasBoardTag(CountryState.ForId(id), Tag.Recruitable, Faction))
             .ToList();
 
     private List<int> AxisArmiesInMoscow(BoardState board) =>
