@@ -51,7 +51,8 @@ text = "HUD_CONN_BTN_SAVE_QUIT"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(190, 44)
 layout_mode = 2
-text = "HUD_CONN_BTN_BOT"
+theme_type_variation = &"MenuDestructiveButton"
+text = "HUD_CONN_BTN_REMOVE"
 
 [node name="QuitButton" type="Button" parent="Root/Centre/Panel/ContentContainer/Box/ButtonRow" index="3"]
 unique_name_in_owner = true

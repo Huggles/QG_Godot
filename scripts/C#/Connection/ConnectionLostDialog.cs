@@ -47,8 +47,8 @@ public partial class ConnectionLostDialog : MenuModal
 
     /// <summary>
     /// The host's choice when the players in <paramref name="rows"/> left an input request unanswered.
-    /// Bot is "Remove player" here, since they are still connected; <paramref name="offerBot"/> is false
-    /// for the host's own prompt, which it cannot hand away.
+    /// Remove also disconnects them here, since they are still connected; <paramref name="offerBot"/> is
+    /// false for the host's own prompt, which it cannot hand away.
     /// </summary>
     public static Task<Choice> PromptUnansweredAsync(Node parent, IReadOnlyList<(string Player, string Factions)> rows,
         int waitMinutes, bool canSave, bool offerBot, out ConnectionLostDialog dialog)
@@ -102,8 +102,6 @@ public partial class ConnectionLostDialog : MenuModal
         if (_unanswered != null)
         {
             wait.Text = string.Format(Tr("HUD_INPUT_TIMEOUT_BTN_WAIT"), _waitMinutes);
-            bot.Text = "HUD_INPUT_TIMEOUT_BTN_REMOVE";
-            bot.ThemeTypeVariation = "MenuDestructiveButton";
             FillPlayerTable();
         }
 

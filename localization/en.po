@@ -983,8 +983,8 @@ msgstr "Wait"
 msgid "HUD_CONN_BTN_SAVE_QUIT"
 msgstr "Save & Quit"
 
-msgid "HUD_CONN_BTN_BOT"
-msgstr "Bot takes over"
+msgid "HUD_CONN_BTN_REMOVE"
+msgstr "Remove player(s)"
 
 msgid "HUD_CONN_BTN_QUIT"
 msgstr "Quit"
@@ -1015,9 +1015,6 @@ msgstr "Faction"
 
 msgid "HUD_INPUT_TIMEOUT_BTN_WAIT"
 msgstr "Wait {0} min"
-
-msgid "HUD_INPUT_TIMEOUT_BTN_REMOVE"
-msgstr "Remove player"
 
 msgid "HUD_INPUT_TIMEOUT_MESSAGE_BOT"
 msgstr "The game is waiting for their answer. Wait longer, save the game and quit, or remove them and let a bot play their factions."
