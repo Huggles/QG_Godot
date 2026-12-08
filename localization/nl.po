@@ -397,6 +397,18 @@ msgstr "Factie-intro bij start"
 msgid "GAMEOPTS_FACTION_INTRO_TOOLTIP"
 msgstr "Aan: na het laden bezoekt de camera elke hoofdstad en noemt de factie en zijn speler."
 
+#. en: Input timeout
+msgid "GAMEOPTS_INPUT_TIMEOUT_LABEL"
+msgstr "Bedenktijd"
+
+#. en: How long a player can take to answer. After that the host can wait longer, save and quit, or remove the player and let a bot take over. Not used when you are the only person in the game.
+msgid "GAMEOPTS_INPUT_TIMEOUT_TOOLTIP"
+msgstr "Hoe lang een speler mag nadenken over een antwoord. Daarna kan de host langer wachten, opslaan en afsluiten, of de speler verwijderen en een bot laten overnemen. Niet gebruikt als je de enige persoon in het spel bent."
+
+#. en: {0} min
+msgid "GAMEOPTS_MINUTES"
+msgstr "{0} min"
+
 # ---- Multiplayer lobby ----
 
 #. en: QUARTERMASTER GENERAL  ·  MULTIPLAYER

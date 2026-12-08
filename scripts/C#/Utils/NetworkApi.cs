@@ -240,9 +240,9 @@ public partial class NetworkApi : Node
     // request was for it) does not hang the host forever.
 
     /// <summary>
-    /// Backstop only, for the case where the controlling peer can never reply at all — deliberately
-    /// long, because a real player is allowed to deliberate. A peer that drops is unblocked
-    /// immediately by <see cref="OnPeerDisconnectedDuringInput"/> instead of waiting this out.
+    /// How long a player may take to answer, in minutes: a session setting the host picks in the lobby
+    /// (MultiplayerLobby.InputTimeoutChoices). Only the host's value is read. A peer that drops is
+    /// unblocked immediately by <see cref="OnPeerDisconnectedDuringInput"/> instead of waiting this out.
     ///
     /// Expiring does NOT decide anything by itself: it releases the client's prompt and asks the host
     /// (ConnectionMonitor.AskAboutUnansweredAsync) to wait, save and quit, or replace the player with a
@@ -251,10 +251,9 @@ public partial class NetworkApi : Node
     /// Replicated to the client as <c>InputRequest.TimeoutSeconds</c> so it can show the countdown; a
     /// deadline the player cannot see is a deadline they cannot act on.
     /// </summary>
-    private const int InputResponseTimeoutMs = 15 * 60 * 1000;
+    public static int InputResponseTimeoutMinutes { get; set; } = 15;
 
-    /// <summary>The same window in minutes, for the Wait button on the host's question.</summary>
-    public const int InputResponseTimeoutMinutes = InputResponseTimeoutMs / 60000;
+    private static int InputResponseTimeoutMs => InputResponseTimeoutMinutes * 60 * 1000;
 
     /// <summary>
     /// No backstop in CLI mode (a developer thinking at a terminal must not lose the step) or with no

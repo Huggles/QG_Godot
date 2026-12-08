@@ -28,6 +28,10 @@ public partial class MultiplayerLobby : Control
 	private Button        _randomizeSeedButton;
 	private CheckBox      _openingDiscardCheckBox;
 	private CheckBox      _factionIntroCheckBox;
+	private OptionButton  _inputTimeoutOption;
+
+	/// <summary>The input-timeout choices, in minutes; the last is the default.</summary>
+	private static readonly int[] InputTimeoutChoices = { 2, 5, 10, 15 };
 
 	// ── Runtime state ─────────────────────────────────────────────────────────
 	private bool _isHost        = false;
@@ -152,6 +156,7 @@ public partial class MultiplayerLobby : Control
 		_randomizeSeedButton = GetNode<Button>("%RandomizeSeedButton");
 		_openingDiscardCheckBox = GetNode<CheckBox>("%OpeningDiscardCheckBox");
 		_factionIntroCheckBox   = GetNode<CheckBox>("%FactionIntroCheckBox");
+		_inputTimeoutOption     = GetNode<OptionButton>("%InputTimeoutOption");
 		_restoreLabel        = GetNode<Label>("%RestoreLabel");
 
 		// Only the host's roster names senders; until the game installs its own, it reads the lobby rows.
@@ -215,6 +220,14 @@ public partial class MultiplayerLobby : Control
 		_factionIntroCheckBox.Visible = GameContext.IsDebugMode;
 		_factionIntroCheckBox.Disabled = true;
 		_factionIntroCheckBox.Toggled += OnFactionIntroToggled;
+
+		// Host-only too, but shown in every build and editable for a restored save: it is a table rule, not
+		// part of the game the save records. Starts on the last session's choice.
+		foreach (int minutes in InputTimeoutChoices)
+			_inputTimeoutOption.AddItem(string.Format(Tr("GAMEOPTS_MINUTES"), minutes), minutes);
+		SetInputTimeout(NetworkApi.InputResponseTimeoutMinutes);
+		_inputTimeoutOption.Disabled = true;
+		_inputTimeoutOption.ItemSelected += OnInputTimeoutSelected;
 
 		// Expansions are never editable here. Read before ClearLobbyIntent below drops the dialog's choice.
 		_sessionExpansions = ExpansionIds.Normalize(_restoreSave?.Expansions
@@ -545,6 +558,7 @@ public partial class MultiplayerLobby : Control
 		SetSeedFieldEnabled(!restoring);
 		_openingDiscardCheckBox.Disabled = restoring;
 		_factionIntroCheckBox.Disabled = restoring;
+		_inputTimeoutOption.Disabled = false;
 
 		// From here on a peer that cannot play these is turned away at its Hello.
 		RejoinService.Instance?.SetLobbyExpansions(_sessionExpansions);
@@ -832,6 +846,9 @@ public partial class MultiplayerLobby : Control
 			GameManager.PendingFactionIntro = !GameContext.IsDebugMode || _factionIntroCheckBox.ButtonPressed;
 			GameManager.PendingExpansions = _sessionExpansions;
 		}
+
+		// Read by the host's NetworkApi for the whole game; clients never time anyone out.
+		NetworkApi.InputResponseTimeoutMinutes = SelectedInputTimeout();
 
 		Rpc(nameof(StartGame));
 	}
@@ -1321,6 +1338,7 @@ public partial class MultiplayerLobby : Control
 
 			RpcId((int)peerId, nameof(SyncOpeningDiscard), _openingDiscardCheckBox.ButtonPressed);
 			RpcId((int)peerId, nameof(SyncFactionIntro), _factionIntroCheckBox.ButtonPressed);
+			RpcId((int)peerId, nameof(SyncInputTimeout), SelectedInputTimeout());
 			RpcId((int)peerId, nameof(SyncExpansions), ExpansionIds.ToWire(_sessionExpansions));
 			RpcId((int)peerId, nameof(SetFactionsLocked), _factionsLocked);
 
@@ -1664,6 +1682,7 @@ public partial class MultiplayerLobby : Control
 
 		RpcId(requester, nameof(SyncOpeningDiscard), _openingDiscardCheckBox.ButtonPressed);
 		RpcId(requester, nameof(SyncFactionIntro), _factionIntroCheckBox.ButtonPressed);
+		RpcId(requester, nameof(SyncInputTimeout), SelectedInputTimeout());
 		RpcId(requester, nameof(SyncExpansions), ExpansionIds.ToWire(_sessionExpansions));
 		RpcId(requester, nameof(SetFactionsLocked), _factionsLocked);
 	}
@@ -1739,6 +1758,24 @@ public partial class MultiplayerLobby : Control
 
 	[Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = false)]
 	private void SyncFactionIntro(bool enabled) => _factionIntroCheckBox.SetPressedNoSignal(enabled);
+
+	/// <summary>Host picked an input timeout; shown to the clients, read only from the host's picklist.</summary>
+	private void OnInputTimeoutSelected(long index)
+	{
+		if (_isHost) Rpc(nameof(SyncInputTimeout), SelectedInputTimeout());
+	}
+
+	[Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = false)]
+	private void SyncInputTimeout(int minutes) => SetInputTimeout(minutes);
+
+	/// <summary>Select <paramref name="minutes"/>, or the default for a value not on the list. Select() emits nothing.</summary>
+	private void SetInputTimeout(int minutes)
+	{
+		int index = _inputTimeoutOption.GetItemIndex(minutes);
+		_inputTimeoutOption.Select(index >= 0 ? index : _inputTimeoutOption.ItemCount - 1);
+	}
+
+	private int SelectedInputTimeout() => _inputTimeoutOption.GetSelectedId();
 
 	// ══════════════════════════════════════════════════════════════════════════
 	// Expansions

@@ -305,6 +305,15 @@ msgstr "Faction intro at start"
 msgid "GAMEOPTS_FACTION_INTRO_TOOLTIP"
 msgstr "On: after loading, the camera visits each capital and names the faction and its player."
 
+msgid "GAMEOPTS_INPUT_TIMEOUT_LABEL"
+msgstr "Input timeout"
+
+msgid "GAMEOPTS_INPUT_TIMEOUT_TOOLTIP"
+msgstr "How long a player can take to answer. After that the host can wait longer, save and quit, or remove the player and let a bot take over. Not used when you are the only person in the game."
+
+msgid "GAMEOPTS_MINUTES"
+msgstr "{0} min"
+
 # ---- Multiplayer lobby ----
 
 msgid "LOBBY_KICKER"
