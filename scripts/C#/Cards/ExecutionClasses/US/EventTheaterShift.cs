@@ -11,13 +11,17 @@ public partial class EventTheaterShift : EventCardLogic
 
     private List<int> relocatedIds = new List<int>();
 
+    // The pieces on the board when the first one was picked up, so a piece this card set down is never moved again.
+    // Null until that first pick, when nothing has been placed yet. Real path only, like relocatedIds.
+    private List<int> startingIds;
+
     /// <summary>
     /// The pieces still awaiting relocation. Read by the removal step, its condition and
     /// <see cref="Targets"/> alike, so the three cannot disagree about who is left.
     /// </summary>
     private List<int> EligibleUnitIds(BoardState board) =>
         GetUSUnitIds(board)
-            .Where(id => !relocatedIds.Contains(id) && (UnitState.ForId(id) is { } unit ? board.CountryOf(unit) : -1) >= 0)
+            .Where(id => !relocatedIds.Contains(id) && (startingIds == null || startingIds.Contains(id)) && (UnitState.ForId(id) is { } unit ? board.CountryOf(unit) : -1) >= 0)
             .ToList();
 
     /// <summary>Every piece this will pick up, and every space it could set one down in. Both types,
@@ -42,6 +46,7 @@ public partial class EventTheaterShift : EventCardLogic
                 (unitId, c) => new RemoveUnitChangeEvent(Faction, unitId, UnitRemovalReason.ELIMINATE, c.Board))
             .OnChosen(chosen =>
             {
+                startingIds ??= GetUSUnitIds(BoardState.Live);
                 relocatedIds.Add(chosen.Value.Id);
                 if (EligibleUnitIds(BoardState.Live).Count > 0) CardSteps.AddRange(MakeRelocationSteps());
             }))
