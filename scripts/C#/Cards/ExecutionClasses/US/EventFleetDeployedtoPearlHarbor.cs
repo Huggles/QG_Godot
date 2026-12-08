@@ -23,7 +23,7 @@ public partial class EventFleetDeployedtoPearlHarbor : EventCardLogic
         return new List<CardStep>
         {
             new ResultStep(this, Choose.CountryFrom(_ => anchorCountryIds,
-                (countryId, _) => new DeployUnitChangeEvent(Faction, countryId, DeployType.RECRUIT)))
+                (countryId, _) => new DeployUnitChangeEvent(Faction, countryId, DeployType.RECRUIT)).InNamedSpace())
             .WithCondition(() => Condition.Build(new Condition.CountryIsRecruitable(anchorCountryIds, Faction), this))
             .WithGuidance("Recruit an Army in Hawaii"),
             new ResultStep(this, Choose.CountryFrom(c => AdjacentNavyTargets(c.Board).ToCountryIds(),

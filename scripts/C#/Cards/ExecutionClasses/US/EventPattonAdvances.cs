@@ -20,7 +20,7 @@ public partial class EventPattonAdvances : EventCardLogic
         return new List<CardStep>
         {
             new ResultStep(this, Choose.CountryFrom(_ => buildCountryIds,
-                (countryId, _) => new DeployUnitChangeEvent(Faction, countryId, DeployType.BUILD)))
+                (countryId, _) => new DeployUnitChangeEvent(Faction, countryId, DeployType.BUILD)).InNamedSpace())
             .WithCondition(() => Condition.Build(new Condition.CountryIsBuildable(buildCountryIds, Faction), this))
             .WithGuidance("Build an Army in Western Europe"),
             new ResultStep(this, Choose.BattleTargetFrom(c => BattleTargets(c.Board),

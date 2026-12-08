@@ -23,7 +23,7 @@ public partial class EventDutchEastIndies : EventCardLogic
     {
         List<int> countryIds = [(int)country];
         return new ResultStep(this, Choose.CountryFrom(_ => countryIds,
-                (countryId, _) => new DeployUnitChangeEvent(Faction, countryId, DeployType.RECRUIT)))
+                (countryId, _) => new DeployUnitChangeEvent(Faction, countryId, DeployType.RECRUIT)).InNamedSpace())
             .WithCondition(() => Condition.Build(new Condition.CountryIsRecruitable(countryIds, Faction), this))
             .WithGuidance(guidance);
     }

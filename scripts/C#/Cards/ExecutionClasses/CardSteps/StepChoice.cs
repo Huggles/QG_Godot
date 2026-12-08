@@ -67,11 +67,32 @@ public abstract class StepChoice
 
     protected abstract ChangeEvent Outcome(TargetRef target, StepContext context);
 
+    private bool _namedSpace;
+
+    /// <summary>
+    /// The card text names the one space ("Recruit an Army in Russia", "Battle in China"): when only one target
+    /// is offered, take it without a prompt. Never for an open choice that merely has one option left today.
+    /// </summary>
+    public StepChoice InNamedSpace()
+    {
+        _namedSpace = true;
+        return this;
+    }
+
     /// <summary>The real path: prompt, record the choice, build its event. A skip throws StepSkippedException, as before.</summary>
     internal virtual async Task<StepOption> Run(Faction faction, StepContext context)
     {
         if (_beforePrompt != null) await _beforePrompt();
-        TargetRef chosen = await Prompt(_answeredBy != Faction.NONE ? _answeredBy : faction, Options(context));
+        Faction answerer = _answeredBy != Faction.NONE ? _answeredBy : faction;
+        List<TargetRef> options = Options(context);
+        // A tutorial still asks: its scripts teach on, and answer, these prompts.
+        TargetRef chosen;
+        if (_namedSpace && options.Count == 1 && TutorialRuntime.Current == null)
+        {
+            chosen = options[0];
+            DebugUtilities.PrintPeer($"Named space: took the only option {chosen.Kind} {chosen.Id} for {answerer} without a prompt");
+        }
+        else chosen = await Prompt(answerer, options);
         _onChosen?.Invoke(chosen);
         // Built against the situation AFTER the prompt: answering may have moved the round on.
         return new StepOption(chosen, Outcome(chosen, context with { Situation = context.Situation.Board.IsLive ? GameSituation.Live : context.Situation }));

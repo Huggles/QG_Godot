@@ -19,7 +19,7 @@ public partial class EventMurmanskConvoy : EventCardLogic
         return new List<CardStep>
         {
             new ResultStep(this, Choose.CountryFrom(_ => recruitCountryIds,
-                (countryId, _) => new DeployUnitChangeEvent(targetFaction, countryId, DeployType.RECRUIT)).AnsweredBy(targetFaction))
+                (countryId, _) => new DeployUnitChangeEvent(targetFaction, countryId, DeployType.RECRUIT)).AnsweredBy(targetFaction).InNamedSpace())
             .WithCondition(() => Condition.Build(new Condition.CountryIsRecruitable(recruitCountryIds, targetFaction), this))
             .WithGuidance("Recruit a Soviet Army in Russia"),
             new ResultStep(this, Choose.CountryFrom(c => c.Board.BuildableLand(targetFaction).ToCountryIds(),

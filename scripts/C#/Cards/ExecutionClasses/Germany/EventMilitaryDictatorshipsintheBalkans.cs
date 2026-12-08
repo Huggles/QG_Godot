@@ -19,12 +19,12 @@ public partial class EventMilitaryDictatorshipsInTheBalkans : EventCardLogic
         return new List<CardStep>
         {
             new ResultStep(this, Choose.CountryFrom(_ => new List<int> { (int)Country.Balkans },
-                (countryId, _) => new DeployUnitChangeEvent(Faction.ITALY, countryId, DeployType.RECRUIT)))
+                (countryId, _) => new DeployUnitChangeEvent(Faction.ITALY, countryId, DeployType.RECRUIT)).InNamedSpace())
             .WithCondition(() => Condition.Build(new Condition.CountryIsRecruitable(new List<int> { (int)Country.Balkans }, Faction.ITALY), this))
             .WithGuidance($"Recruit an Italian army in {CountryState.ForEnum(Country.Balkans).Label}"),
 
             new ResultStep(this, Choose.UnitFrom(c => AlliedArmiesInUkraine(c.Board),
-                (unitId, c) => new RemoveUnitChangeEvent(Faction, unitId, UnitRemovalReason.ELIMINATE, c.Board)))
+                (unitId, c) => new RemoveUnitChangeEvent(Faction, unitId, UnitRemovalReason.ELIMINATE, c.Board)).InNamedSpace())
             .WithCondition(() => Condition.Build(new Condition.CustomCondition(s => AlliedArmiesInUkraine(s.Board).Count > 0), this))
             .WithGuidance($"Eliminate an Allied army in {CountryState.ForEnum(Country.Ukraine).Label}"),
         };

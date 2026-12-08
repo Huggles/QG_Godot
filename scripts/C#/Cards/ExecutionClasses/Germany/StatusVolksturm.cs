@@ -32,7 +32,7 @@ public partial class StatusVolksturm : StatusCardLogic
     {
         return new List<CardStep> {
             new ResultStep(this, Choose.CountryFrom(_ => recruitCountryIds,
-                (countryId, _) => new DeployUnitChangeEvent(Faction, countryId, DeployType.RECRUIT)))
+                (countryId, _) => new DeployUnitChangeEvent(Faction, countryId, DeployType.RECRUIT)).InNamedSpace())
             // No ShowModal: ForceDiscardCardsChangeEvent.AfterAnimations already shows the discard.
             .WithPrice(StepPrice.DeckDiscard(this, 1))
             .WithGuidance("Recruit an army in Germany (in addition to its play step)")

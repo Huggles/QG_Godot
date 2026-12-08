@@ -23,11 +23,11 @@ public partial class ResponseFallOfSingapore : ResponseCardLogic
         return new List<CardStep> {
 
             new ResultStep(this, Choose.BattleTargetFrom(c => c.Board.BattleTargets(Faction, CountryState.ForEnum(Country.SouthChinaSea)),
-                (target, c) => target.ToAttackChangeEvent(Faction, c.Board)))
+                (target, c) => target.ToAttackChangeEvent(Faction, c.Board)).InNamedSpace())
             .WithGuidance("Battle in the South China Sea")
             .WithConditions( () => { return new List<Condition> { new Condition.CountryIsAttackable([CountryState.ForEnum(Country.SouthChinaSea).Id], Faction) }; } ),
             new ResultStep(this, Choose.CountryFrom(_ => new List<int>{ CountryState.ForEnum(Country.SouthEastAsia).Id },
-                (countryId, _) => new DeployUnitChangeEvent(Faction, countryId, DeployType.RECRUIT)))
+                (countryId, _) => new DeployUnitChangeEvent(Faction, countryId, DeployType.RECRUIT)).InNamedSpace())
             .WithConditions( ()=>{ return new List<Condition>{new Condition.CountryIsRecruitable([CountryState.ForEnum(Country.SouthEastAsia).Id], Faction)}; } )
             .WithGuidance("Recruit an Army in Southeast Asia")
 

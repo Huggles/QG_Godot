@@ -23,7 +23,7 @@ public partial class EventGeneralSmutsStrengthensTiestoUK : EventCardLogic
         return new List<CardStep> {
             // Recruit an Army in Africa
             new ResultStep(this, Choose.CountryFrom(_ => armyCountryIds,
-                (countryId, _) => new DeployUnitChangeEvent(Faction, countryId, DeployType.RECRUIT)))
+                (countryId, _) => new DeployUnitChangeEvent(Faction, countryId, DeployType.RECRUIT)).InNamedSpace())
             .WithCondition(()=> Condition.Build(new Condition.CountryIsRecruitable(armyCountryIds, Faction), this))
             .WithGuidance("Recruit an army in Africa"),
             

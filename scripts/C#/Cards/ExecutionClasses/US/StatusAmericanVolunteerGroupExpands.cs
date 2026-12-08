@@ -43,7 +43,7 @@ public partial class StatusAmericanVolunteerGroupExpands : StatusCardLogic, ICou
     {
         return new List<CardStep> {
             new ResultStep(this, Choose.CountryFrom(_ => [(int)Country.Szechuan],
-                (countryId, _) => new DeployUnitChangeEvent(Faction, countryId, DeployType.RECRUIT)))
+                (countryId, _) => new DeployUnitChangeEvent(Faction, countryId, DeployType.RECRUIT)).InNamedSpace())
             .WithPrice(StepPrice.SpendPlay(this))
             .WithPrice(StepPrice.DeckDiscard(this, 2))
             .WithCondition(() => Condition.Build(new Condition.CountryIsRecruitable([(int)Country.Szechuan], Faction), this))

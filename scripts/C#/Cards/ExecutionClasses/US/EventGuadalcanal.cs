@@ -24,7 +24,7 @@ public partial class EventGuadalcanal : EventCardLogic
         return new List<CardStep> {
             // Recruit an Army in New Zealand
             new ResultStep(this, Choose.CountryFrom(_ => anchorCountryIds,
-                (countryId, _) => new DeployUnitChangeEvent(Faction, countryId, DeployType.RECRUIT)))
+                (countryId, _) => new DeployUnitChangeEvent(Faction, countryId, DeployType.RECRUIT)).InNamedSpace())
             .WithCondition(()=> Condition.Build(new Condition.CountryIsRecruitable(anchorCountryIds, Faction), this))
             .WithGuidance("Recruit an army in New Zealand"),
             
