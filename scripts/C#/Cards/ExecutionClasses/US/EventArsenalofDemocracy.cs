@@ -29,7 +29,7 @@ public partial class EventArsenalofDemocracy : EventCardLogic
             // Step 1: show ALL buildable countries (both land and sea); player chooses order.
             new ResultStep(this, Choose.CountryFrom(
                     c => c.Board.BuildableLand(targetFaction).ToCountryIds().Concat(c.Board.BuildableSea(targetFaction).ToCountryIds()).ToList(),
-                    (countryId, _) => new DeployUnitChangeEvent(targetFaction, countryId, DeployType.BUILD)))
+                    (countryId, _) => new DeployUnitChangeEvent(targetFaction, countryId, DeployType.BUILD)).AnsweredBy(targetFaction))
             .WithCondition(() => Condition.Build(new Condition.CustomCondition(s =>
                 s.Board.BuildableLand(targetFaction).Any() || s.Board.BuildableSea(targetFaction).Any()), this))
             .WithGuidance("Let the United Kingdom build an Army or a Navy (choose order)"),
@@ -37,7 +37,7 @@ public partial class EventArsenalofDemocracy : EventCardLogic
             new ResultStep(this, Choose.CountryFrom(c => BuiltArmy(c.Previous)
                     ? c.Board.BuildableSea(targetFaction).ToCountryIds()
                     : c.Board.BuildableLand(targetFaction).ToCountryIds(),
-                (countryId, _) => new DeployUnitChangeEvent(targetFaction, countryId, DeployType.BUILD)))
+                (countryId, _) => new DeployUnitChangeEvent(targetFaction, countryId, DeployType.BUILD)).AnsweredBy(targetFaction))
             .WithCondition(() => Condition.Build(new Condition.CustomCondition(s => {
                 var buildable = BuiltArmy(FirstStepOutcome)
                     ? s.Board.BuildableSea(targetFaction)

@@ -37,6 +37,14 @@ public abstract class StepChoice
 {
     private Action<TargetRef?> _onChosen;
     private Func<Task> _beforePrompt;
+    private Faction _answeredBy = Faction.NONE;
+
+    /// <summary>Prompt <paramref name="faction"/> instead of the card's owner: a US card that lets the UK build asks the UK seat.</summary>
+    public StepChoice AnsweredBy(Faction faction)
+    {
+        _answeredBy = faction;
+        return this;
+    }
 
     /// <summary>Runs on the real path only, after the answer and before the event is built.</summary>
     public StepChoice OnChosen(Action<TargetRef?> onChosen)
@@ -63,7 +71,7 @@ public abstract class StepChoice
     internal virtual async Task<StepOption> Run(Faction faction, StepContext context)
     {
         if (_beforePrompt != null) await _beforePrompt();
-        TargetRef chosen = await Prompt(faction, Options(context));
+        TargetRef chosen = await Prompt(_answeredBy != Faction.NONE ? _answeredBy : faction, Options(context));
         _onChosen?.Invoke(chosen);
         // Built against the situation AFTER the prompt: answering may have moved the round on.
         return new StepOption(chosen, Outcome(chosen, context with { Situation = context.Situation.Board.IsLive ? GameSituation.Live : context.Situation }));
