@@ -253,6 +253,9 @@ public partial class NetworkApi : Node
     /// </summary>
     private const int InputResponseTimeoutMs = 15 * 60 * 1000;
 
+    /// <summary>The same window in minutes, for the Wait button on the host's question.</summary>
+    public const int InputResponseTimeoutMinutes = InputResponseTimeoutMs / 60000;
+
     /// <summary>
     /// No backstop in CLI mode (a developer thinking at a terminal must not lose the step) or with no
     /// other person at the table — a skirmish, a tutorial, or a game whose other players are all bots now.
@@ -552,7 +555,7 @@ public partial class NetworkApi : Node
                 ? $"Host timed out {inputRequest.GetType().Name} (Id {inputRequest.Id}) by hand — " +
                   "holding the turn loop for the host's decision."
                 : $"No input response for {inputRequest.GetType().Name} (Id {inputRequest.Id}) after " +
-                  $"{InputResponseTimeoutMs / 60000} minutes — holding the turn loop for the host's decision.");
+                  $"{InputResponseTimeoutMinutes} minutes — holding the turn loop for the host's decision.");
 
             // Order matters: drop the awaiter FIRST, then abort. AbortRemoteInput makes the client reply
             // straight away, and with the awaiter already cleared that reply is ignored ("no request
@@ -570,7 +573,7 @@ public partial class NetworkApi : Node
             // Wait, Bot and Save & Quit all re-send (Save & Quit then unwinds at the abandon check atop the loop).
             ConnectionMonitor monitor = ConnectionMonitor.Instance;
             if (monitor != null
-                && await monitor.AskAboutUnansweredAsync(pending.Peer, string.Join(", ", inputRequest.Answering)))
+                && await monitor.AskAboutUnansweredAsync(pending.Peer, inputRequest.Answering))
                 continue;
 
             // Withdrawn by the recovery sweep, or headless with nobody to ask. BroadCast turns this into

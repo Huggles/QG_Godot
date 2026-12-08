@@ -1,4 +1,5 @@
 using Godot;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 /// <summary>
@@ -25,7 +26,10 @@ public partial class ConnectionLostDialog : MenuModal
     private bool _hostLost;
     private bool _canSave;
     private bool _offerBot = true;
-    private string _botText = "HUD_CONN_BTN_BOT";
+
+    /// <summary>Set only for the unanswered-input question: the players not answering, and what it changes.</summary>
+    private IReadOnlyList<(string Player, string Factions)> _unanswered;
+    private int _waitMinutes;
 
     /// <summary>
     /// The host's choice. Escape (or the dialog going away) means Wait: doing nothing is never the
@@ -42,20 +46,21 @@ public partial class ConnectionLostDialog : MenuModal
     }
 
     /// <summary>
-    /// The host's choice when <paramref name="names"/> left an input request unanswered. Bot reads
-    /// "disconnect" here, since the player is still connected; <paramref name="offerBot"/> is false for
-    /// the host's own prompt, which it cannot hand away.
+    /// The host's choice when the players in <paramref name="rows"/> left an input request unanswered.
+    /// Bot is "Remove player" here, since they are still connected; <paramref name="offerBot"/> is false
+    /// for the host's own prompt, which it cannot hand away.
     /// </summary>
-    public static Task<Choice> PromptUnansweredAsync(Node parent, string names, bool canSave, bool offerBot,
-        out ConnectionLostDialog dialog)
+    public static Task<Choice> PromptUnansweredAsync(Node parent, IReadOnlyList<(string Player, string Factions)> rows,
+        int waitMinutes, bool canSave, bool offerBot, out ConnectionLostDialog dialog)
     {
         dialog = Scene.Instantiate<ConnectionLostDialog>();
-        dialog._title = string.Format(TranslationServer.Translate("HUD_INPUT_TIMEOUT_TITLE"), names);
+        dialog._title = "HUD_INPUT_TIMEOUT_TITLE";
         string message = TranslationServer.Translate(offerBot ? "HUD_INPUT_TIMEOUT_MESSAGE_BOT" : "HUD_INPUT_TIMEOUT_MESSAGE_NO_BOT");
         dialog._message = canSave ? message : $"{message} {TranslationServer.Translate("HUD_INPUT_TIMEOUT_NO_SAVE")}";
         dialog._canSave = canSave;
         dialog._offerBot = offerBot;
-        dialog._botText = "HUD_CONN_BTN_KICK_BOT";
+        dialog._unanswered = rows;
+        dialog._waitMinutes = waitMinutes;
         parent.AddChild(dialog);
         return dialog._result.Task;
     }
@@ -93,12 +98,43 @@ public partial class ConnectionLostDialog : MenuModal
         bot.Visible = !_hostLost && _offerBot;
         quit.Visible = _hostLost;
         save.Text = _canSave ? "HUD_CONN_BTN_SAVE_QUIT" : "HUD_CONN_BTN_QUIT";
-        bot.Text = _botText;
+
+        if (_unanswered != null)
+        {
+            wait.Text = string.Format(Tr("HUD_INPUT_TIMEOUT_BTN_WAIT"), _waitMinutes);
+            bot.Text = "HUD_INPUT_TIMEOUT_BTN_REMOVE";
+            bot.ThemeTypeVariation = "MenuDestructiveButton";
+            FillPlayerTable();
+        }
 
         wait.Pressed += () => Resolve(Choice.Wait);
         save.Pressed += () => Resolve(Choice.SaveAndQuit);
         bot.Pressed += () => Resolve(Choice.Bot);
         quit.Pressed += () => Resolve(Choice.Quit);
+    }
+
+    /// <summary>Two columns, Player and Faction, under a header row.</summary>
+    private void FillPlayerTable()
+    {
+        GridContainer grid = GetNode<GridContainer>("%PlayerGrid");
+        AddCell(grid, "HUD_INPUT_TIMEOUT_COL_PLAYER", "MenuSection");
+        AddCell(grid, "HUD_INPUT_TIMEOUT_COL_FACTION", "MenuSection");
+        foreach ((string player, string factions) in _unanswered)
+        {
+            AddCell(grid, player, null);
+            AddCell(grid, factions, "MenuMuted");
+        }
+        GetNode<Control>("%PlayerTable").Visible = true;
+    }
+
+    private static void AddCell(GridContainer grid, string text, string variation)
+    {
+        Label label = new() { Text = text, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        // Player names and faction labels are data, not translation keys.
+        if (variation == "MenuSection") label.Uppercase = true;
+        else label.AutoTranslateMode = AutoTranslateModeEnum.Disabled;
+        if (variation != null) label.ThemeTypeVariation = variation;
+        grid.AddChild(label);
     }
 
     /// <summary>Escape: Wait for the host, nothing for a client (it has to leave).</summary>

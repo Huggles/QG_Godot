@@ -364,7 +364,8 @@ public partial class ConnectionMonitor : Node
     private sealed class UnansweredAsk
     {
         public readonly List<int> Seats = new();
-        public readonly List<string> Names = new();
+        /// <summary>The factions each seat was asked for, in the order they timed out.</summary>
+        public readonly Dictionary<int, List<Faction>> Factions = new();
         public readonly TaskCompletionSource<ConnectionLostDialog.Choice> Done =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
         public ConnectionLostDialog Dialog;
@@ -380,7 +381,7 @@ public partial class ConnectionMonitor : Node
     /// the menu. True re-sends the request to whoever answers the seat now; false skips it (withdrawn, or
     /// nobody to ask).
     /// </summary>
-    public async Task<bool> AskAboutUnansweredAsync(int seatId, string fallbackName)
+    public async Task<bool> AskAboutUnansweredAsync(int seatId, IEnumerable<Faction> factions)
     {
         if (GameContext.IsHeadless || ErrorReporter.IsShuttingDown || !IsInsideTree()) return false;
 
@@ -397,8 +398,10 @@ public partial class ConnectionMonitor : Node
         if (!ask.Seats.Contains(seatId))
         {
             ask.Seats.Add(seatId);
-            ask.Names.Add(seatId > 0 ? PlayerFactionRegistry.GetDisplayNameForPeer(seatId) : fallbackName);
+            ask.Factions[seatId] = new List<Faction>();
         }
+        foreach (Faction faction in factions)
+            if (!ask.Factions[seatId].Contains(faction)) ask.Factions[seatId].Add(faction);
         return await ask.Done.Task != ConnectionLostDialog.Choice.Withdrawn;
     }
 
@@ -412,8 +415,16 @@ public partial class ConnectionMonitor : Node
 
         bool canSave = GameFlow.Instance?.CanSave == true;
         bool offerBot = ask.Seats.Any(IsRemoteHumanSeat);
-        Task<ConnectionLostDialog.Choice> prompt = ConnectionLostDialog.PromptUnansweredAsync(
-            GetTree().CurrentScene, string.Join(", ", ask.Names), canSave, offerBot, out ask.Dialog);
+        List<(string, string)> rows = ask.Seats.Select(seatId =>
+        {
+            List<Faction> factions = ask.Factions[seatId];
+            string name = seatId > 0
+                ? PlayerFactionRegistry.GetDisplayNameForPeer(seatId)
+                : factions.Select(PlayerFactionRegistry.GetDisplayNameForFaction).FirstOrDefault(n => n != null) ?? "?";
+            return (name, string.Join(", ", factions.Select(f => f.Label())));
+        }).ToList();
+        Task<ConnectionLostDialog.Choice> prompt = ConnectionLostDialog.PromptUnansweredAsync(GetTree().CurrentScene,
+            rows, NetworkApi.InputResponseTimeoutMinutes, canSave, offerBot, out ask.Dialog);
         ConnectionLostDialog.Choice choice = await prompt;
         _asks.Remove(ask);
 

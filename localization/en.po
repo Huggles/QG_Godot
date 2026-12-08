@@ -1004,14 +1004,23 @@ msgstr "The host has disconnected"
 msgid "HUD_CONN_HOST_LOST_MESSAGE"
 msgstr "The game cannot continue without the host."
 
-msgid "HUD_CONN_BTN_KICK_BOT"
-msgstr "Disconnect, bot takes over"
-
 msgid "HUD_INPUT_TIMEOUT_TITLE"
-msgstr "{0} is not answering"
+msgstr "Player(s) not responding"
+
+msgid "HUD_INPUT_TIMEOUT_COL_PLAYER"
+msgstr "Player"
+
+msgid "HUD_INPUT_TIMEOUT_COL_FACTION"
+msgstr "Faction"
+
+msgid "HUD_INPUT_TIMEOUT_BTN_WAIT"
+msgstr "Wait {0} min"
+
+msgid "HUD_INPUT_TIMEOUT_BTN_REMOVE"
+msgstr "Remove player"
 
 msgid "HUD_INPUT_TIMEOUT_MESSAGE_BOT"
-msgstr "The game is waiting for their answer. Wait longer, save the game and quit, or disconnect them and let a bot play their factions."
+msgstr "The game is waiting for their answer. Wait longer, save the game and quit, or remove them and let a bot play their factions."
 
 msgid "HUD_INPUT_TIMEOUT_MESSAGE_NO_BOT"
 msgstr "The game is waiting for this answer. Wait longer, or save the game and quit."

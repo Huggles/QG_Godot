@@ -1317,17 +1317,29 @@ msgstr "De host heeft de verbinding verbroken"
 msgid "HUD_CONN_HOST_LOST_MESSAGE"
 msgstr "Het spel kan niet verder zonder de host."
 
-#. en: Disconnect, bot takes over
-msgid "HUD_CONN_BTN_KICK_BOT"
-msgstr "Verbreken, bot neemt over"
-
-#. en: {0} is not answering
+#. en: Player(s) not responding
 msgid "HUD_INPUT_TIMEOUT_TITLE"
-msgstr "{0} reageert niet"
+msgstr "Speler(s) reageren niet"
 
-#. en: The game is waiting for their answer. Wait longer, save the game and quit, or disconnect them and let a bot play their factions.
+#. en: Player
+msgid "HUD_INPUT_TIMEOUT_COL_PLAYER"
+msgstr "Speler"
+
+#. en: Faction
+msgid "HUD_INPUT_TIMEOUT_COL_FACTION"
+msgstr "Factie"
+
+#. en: Wait {0} min
+msgid "HUD_INPUT_TIMEOUT_BTN_WAIT"
+msgstr "{0} min wachten"
+
+#. en: Remove player
+msgid "HUD_INPUT_TIMEOUT_BTN_REMOVE"
+msgstr "Speler verwijderen"
+
+#. en: The game is waiting for their answer. Wait longer, save the game and quit, or remove them and let a bot play their factions.
 msgid "HUD_INPUT_TIMEOUT_MESSAGE_BOT"
-msgstr "Het spel wacht op hun antwoord. Wacht langer, sla het spel op en sluit af, of verbreek hun verbinding en laat een bot hun facties spelen."
+msgstr "Het spel wacht op hun antwoord. Wacht langer, sla het spel op en sluit af, of verwijder ze en laat een bot hun facties spelen."
 
 #. en: The game is waiting for this answer. Wait longer, or save the game and quit.
 msgid "HUD_INPUT_TIMEOUT_MESSAGE_NO_BOT"
