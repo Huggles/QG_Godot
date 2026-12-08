@@ -187,9 +187,9 @@ public abstract partial class InputRequest
 
     /// <summary>
     /// How long the host will wait for this attempt before releasing the prompt and asking for a
-    /// Retry / Skip decision. Stamped by <c>NetworkApi.SendInputRequest</c> per attempt, so a retry
+    /// Wait / Save / Bot decision. Stamped by <c>NetworkApi.SendInputRequest</c> per attempt, so a Wait
     /// restarts the countdown; drives <see cref="InputTimerDisplay"/> on every peer. Zero means
-    /// "no deadline to show" — the display stays hidden.
+    /// "no deadline" (a skirmish, or the CLI) — the display stays hidden.
     /// </summary>
     public int TimeoutSeconds { get; set; }
 
@@ -996,7 +996,7 @@ public abstract partial class InputRequest
         /// has to travel. Still a single parameterized constructor, so System.Text.Json binds it
         /// without a [JsonConstructor].
         ///
-        /// A skip can STILL arrive: the host's input-timeout Retry/Skip decision and
+        /// A skip can STILL arrive: a withdrawn input-timeout question and
         /// ErrorReporter.CancelPendingAwaiters both resolve a request as skipped, and BroadCast turns
         /// that into StepSkippedException. Callers must tolerate it.
         /// </summary>

@@ -42,7 +42,6 @@ public partial class ErrorPopup : CanvasLayer
     private Button _nextButton;
     private Button _continueButton;
     private Button _quitButton;
-    private Button _retryButton;
 
     private bool _inputWasEnabled;
 
@@ -196,13 +195,6 @@ public partial class ErrorPopup : CanvasLayer
         _continueButton = new Button { Text = "HUD_ERROR_BTN_CONTINUE" };
         _continueButton.Pressed += OnContinuePressed;
         buttonRow.AddChild(_continueButton);
-
-        // Last, so it sits rightmost where the primary action goes. Only ever visible for a timed-out
-        // input request, where the request itself is still holding the turn loop and can therefore be
-        // asked again — an ordinary failure has already unwound its step, leaving nothing to re-send.
-        _retryButton = new Button { Text = "HUD_ERROR_BTN_RETRY" };
-        _retryButton.Pressed += OnRetryPressed;
-        buttonRow.AddChild(_retryButton);
     }
 
     // ── Presentation ─────────────────────────────────────────────────────────
@@ -283,10 +275,6 @@ public partial class ErrorPopup : CanvasLayer
         bool stalled = ErrorReporter.Instance?.HasPendingStall ?? false;
         bool canResume = ErrorReporter.Instance?.PendingSeverity != ErrorSeverity.Unrecoverable;
 
-        // Not gated on _historyMode, matching how `stalled` is not: opening the history by hotkey while a
-        // decision is genuinely outstanding must still let you make it.
-        bool awaitingInput = (ErrorReporter.Instance?.HasPendingInputDecision ?? false) && isHost;
-
         _titleLabel.Text = _historyMode
             ? string.Format(Tr("HUD_ERROR_HISTORY_COUNT"), total)
             : _current.Severity switch
@@ -316,23 +304,9 @@ public partial class ErrorPopup : CanvasLayer
         _prevButton.Disabled = _index <= 0;
         _nextButton.Disabled = _index >= total - 1;
 
-        _quitButton.Visible = stalled || awaitingInput;
-        _retryButton.Visible = awaitingInput;
+        _quitButton.Visible = stalled;
 
-        if (awaitingInput)
-        {
-            // Checked before `stalled` on purpose. The loop is being held by a live await inside
-            // SendInputRequest, so the actionable choice is about that request; Continue must resolve it
-            // rather than call RequestResume, which would advance the very step still being held.
-            _continueButton.Text = "HUD_ERROR_BTN_SKIP_INPUT";
-            _continueButton.Disabled = false;
-            _continueButton.TooltipText = "HUD_ERROR_TOOLTIP_SKIP_INPUT";
-            string who = _current?.TargetFaction.HasValue == true
-                ? _current.TargetFaction.Value.ToString()
-                : Tr("HUD_ERROR_THE_PLAYER");
-            _retryButton.TooltipText = string.Format(Tr("HUD_ERROR_TOOLTIP_RETRY"), who);
-        }
-        else if (!stalled)
+        if (!stalled)
         {
             // Nothing is waiting on the player — this is a browse, not a decision. Offering Continue
             // here would advance the turn loop past a step that never failed.
@@ -362,10 +336,7 @@ public partial class ErrorPopup : CanvasLayer
             _continueButton.TooltipText = "HUD_ERROR_TOOLTIP_CONTINUE";
         }
 
-        // Retry is the default for a timed-out input: it is the only choice that loses nothing, and Enter
-        // must not be the key that silently skips a mandatory discard.
-        if (awaitingInput) _retryButton.GrabFocus();
-        else _continueButton.GrabFocus();
+        _continueButton.GrabFocus();
     }
 
     /// <summary>
@@ -386,7 +357,6 @@ public partial class ErrorPopup : CanvasLayer
         _prevButton.Visible = false;
         _nextButton.Visible = false;
         _quitButton.Visible = false;
-        _retryButton.Visible = false;
 
         _continueButton.Text = "COMMON_BTN_CLOSE";
         _continueButton.Disabled = false;
@@ -423,33 +393,14 @@ public partial class ErrorPopup : CanvasLayer
         DisplayServer.ClipboardSet(_current.ToPlainText());
     }
 
-    /// <summary>
-    /// Re-send the timed-out input request. The awaiting step never unwound, so this resumes exactly
-    /// where it was rather than replaying anything.
-    /// </summary>
-    private void OnRetryPressed()
-    {
-        Dismiss();
-        ErrorReporter.ResolveInputDecision(retry: true);
-    }
-
     private void OnContinuePressed()
     {
-        // Read both states BEFORE dismissing — Dismiss acknowledges, which clears the stall.
+        // Read BEFORE dismissing — Dismiss acknowledges, which clears the stall.
         bool wasStalled = ErrorReporter.Instance?.HasPendingStall ?? false;
-        bool awaitingInput = ErrorReporter.Instance?.HasPendingInputDecision ?? false;
 
         Dismiss();
 
         if (!IsHost()) return;
-
-        // "Skip input": the step is still live inside SendInputRequest, so resolving its decision is the
-        // whole job. Calling RequestResume as well would advance that same step a second time.
-        if (awaitingInput)
-        {
-            ErrorReporter.ResolveInputDecision(retry: false);
-            return;
-        }
 
         if (wasStalled)
             ErrorReporter.RequestResume();

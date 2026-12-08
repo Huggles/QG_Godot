@@ -1004,6 +1004,27 @@ msgstr "The host has disconnected"
 msgid "HUD_CONN_HOST_LOST_MESSAGE"
 msgstr "The game cannot continue without the host."
 
+msgid "HUD_CONN_BTN_KICK_BOT"
+msgstr "Disconnect, bot takes over"
+
+msgid "HUD_INPUT_TIMEOUT_TITLE"
+msgstr "{0} is not answering"
+
+msgid "HUD_INPUT_TIMEOUT_MESSAGE_BOT"
+msgstr "The game is waiting for their answer. Wait longer, save the game and quit, or disconnect them and let a bot play their factions."
+
+msgid "HUD_INPUT_TIMEOUT_MESSAGE_NO_BOT"
+msgstr "The game is waiting for this answer. Wait longer, or save the game and quit."
+
+msgid "HUD_INPUT_TIMEOUT_NO_SAVE"
+msgstr "The game is in the middle of an action, so it cannot be saved right now."
+
+msgid "HUD_CONN_KICKED_TITLE"
+msgstr "Removed from the game"
+
+msgid "HUD_CONN_KICKED_MESSAGE"
+msgstr "You did not answer for a while, so the host disconnected you. A bot is playing your factions."
+
 # ---- Connection banner ----
 
 msgid "HUD_CONN_REJOINING"
@@ -1047,9 +1068,6 @@ msgstr "Quit to menu"
 msgid "HUD_ERROR_BTN_CONTINUE"
 msgstr "Continue"
 
-msgid "HUD_ERROR_BTN_RETRY"
-msgstr "Retry"
-
 msgid "HUD_ERROR_HISTORY_COUNT"
 msgstr "Error history ({0})"
 
@@ -1061,18 +1079,6 @@ msgstr "An unrecoverable error occurred"
 
 msgid "HUD_ERROR_RECOVERED_NOTE"
 msgstr "RECOVERED · no popup was shown"
-
-msgid "HUD_ERROR_BTN_SKIP_INPUT"
-msgstr "Skip input"
-
-msgid "HUD_ERROR_TOOLTIP_SKIP_INPUT"
-msgstr "Gives up on the input and continues the step as if the player had passed. A required choice (e.g. discarding down to the hand limit) will not happen at all."
-
-msgid "HUD_ERROR_THE_PLAYER"
-msgstr "the player"
-
-msgid "HUD_ERROR_TOOLTIP_RETRY"
-msgstr "Asks {0} for the same input again, with a fresh timer. Nothing has been skipped yet."
 
 msgid "HUD_ERROR_TOOLTIP_CLOSE"
 msgstr "Closes this window. Nothing is waiting — the game is not paused."
