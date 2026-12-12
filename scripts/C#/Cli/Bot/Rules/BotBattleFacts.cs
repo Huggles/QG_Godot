@@ -84,9 +84,21 @@ public static class BotBattleFacts
             throw new System.InvalidOperationException("BotBattleFacts.Prepare() was not called for this game.");
         FactionRecord table = board.ForFaction(faction);
         CountrySet set = CountrySet.Empty;
-        foreach (int id in table.Status) set |= triggers.Spaces.GetValueOrDefault(id);
-        foreach (int id in table.Response) set |= triggers.Spaces.GetValueOrDefault(id);
+        foreach (int id in table.Status) if (CanFireAgain(board, id)) set |= triggers.Spaces.GetValueOrDefault(id);
+        foreach (int id in table.Response) if (CanFireAgain(board, id)) set |= triggers.Spaces.GetValueOrDefault(id);
         return set;
+    }
+
+    /// <summary>
+    /// Whether a table card could still be set off this turn: a once-per-turn card already used this turn cannot. Without
+    /// this, Frontal Assault's own second battle counted as setting off Frontal Assault, so the empty spaces it offered
+    /// were never vetoed and the Soviets paid two cards to battle an empty space (2026-12-12).
+    /// </summary>
+    private static bool CanFireAgain(BoardState board, int cardId)
+    {
+        CardState card = CardState.ForId(cardId);
+        if (card?.CardData == null || card.CardData.MultipleActivationsPerTurn) return true;
+        return !board.Of(card).ActivatedInTurns.Contains(board.GameTurn);
     }
 
     /// <summary>Whether <paramref name="faction"/>'s battle on the empty space <paramref name="countryId"/> would set off one of its table cards.</summary>
