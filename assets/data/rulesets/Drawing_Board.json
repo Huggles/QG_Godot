@@ -1,0 +1,7 @@
+{
+  "title": "Back to the Drawing Board",
+  "description": "At the opening discard, each faction may once take a mulligan: discard its whole starting hand and draw a new one.",
+  "rules": {
+    "OpeningMulligans": 1
+  }
+}
