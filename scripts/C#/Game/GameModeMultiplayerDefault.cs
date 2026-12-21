@@ -62,6 +62,8 @@ public partial class GameModeMultiplayerDefault : IGameMode
         string cardDataString = cardDataFile.GetAsText();
         List<CardData> cardDataArray            = JsonSerializer.Deserialize<List<CardData>>(cardDataString);
         ExpansionContent.AddCards(cardDataArray);
+        // After the expansions', so every card they define keeps the place it has without a ruleset.
+        if (GameOptions.Ruleset != null) cardDataArray.AddRange(GameOptions.Ruleset.Cards);
         StaticGameData.CardDataList = cardDataArray;
 
         using var deckDataFile = FileAccess.Open(DECKS_DATA_PATH, FileAccess.ModeFlags.Read);
@@ -97,6 +99,8 @@ public partial class GameModeMultiplayerDefault : IGameMode
 
         int cardCounter = 0;
         List<ExpansionContent.DeckAddition> deckChanges = ExpansionContent.DeckAdditions();
+        // The ruleset's after the expansions', so it may also take out a card an expansion put in.
+        if (GameOptions.Ruleset != null) deckChanges.AddRange(GameOptions.Ruleset.Decks);
         Dictionary<(Faction, string), int> removals = new();
         foreach (ExpansionContent.DeckAddition change in deckChanges)
             foreach (DeckCardData removed in change.Remove)
@@ -128,7 +132,7 @@ public partial class GameModeMultiplayerDefault : IGameMode
 
         foreach (((Faction faction, string cardName), int left) in removals)
             if (left > 0)
-                throw new Exception($"An expansion removes {left} more {cardName} from {faction}'s deck than it holds");
+                throw new Exception($"The expansions and ruleset remove {left} more {cardName} from {faction}'s deck than it holds");
 
         // After every base card, so the base cards keep the ids they have without expansions.
         foreach (ExpansionContent.DeckAddition addition in deckChanges)
@@ -230,7 +234,11 @@ public partial class GameModeMultiplayerDefault : IGameMode
         }
 
         GameManager.SetActiveScenarioJson(scenarioText);
-        return JsonSerializer.Deserialize<InitialGameStateData>(scenarioText);
+        InitialGameStateData scenario = JsonSerializer.Deserialize<InitialGameStateData>(scenarioText);
+
+        // After the text is recorded: a save embeds the scenario as written, and a restore re-adds these from its ruleset.
+        if (GameOptions.Ruleset != null) scenario.Mutators.AddRange(GameOptions.Ruleset.Mutators);
+        return scenario;
     }
 
     /// <summary>

@@ -44,6 +44,7 @@ public partial class SkirmishScreen : Control
 	private CheckBox _openingDiscardCheckBox;
 	private CheckBox _factionIntroCheckBox;
 	private ExpansionToggles _expansionToggles;
+	private RulesetPicker _rulesetPicker;
 
 	/// <summary>
 	/// The factions the human will play. Everything not in here is a bot, so this one set is the whole
@@ -109,6 +110,10 @@ public partial class SkirmishScreen : Control
 		_seedInput           = GetNode<LineEdit>("%SeedInput");
 		_randomizeSeedButton = GetNode<Button>("%RandomizeSeedButton");
 		MenuSeedField.Bind(_seedInput, _randomizeSeedButton);
+
+		// Independent of the scenario, and starts on the last game's choice.
+		_rulesetPicker = new RulesetPicker(_seedInput.GetParent<Control>());
+		_rulesetPicker.Select(GameManager.PendingRuleset);
 
 		_startGameButton.ButtonText = "SKIRMISH_BTN_START";
 		_backButton.ButtonText = "SKIRMISH_BTN_BACK";
@@ -373,6 +378,10 @@ public partial class SkirmishScreen : Control
 		GameManager.PendingFactionIntro = !GameContext.IsDebugMode || _factionIntroCheckBox.ButtonPressed;
 		// A definite list for the same reason: never let a lobby's choice leak into a skirmish.
 		GameManager.PendingExpansions = _expansionToggles.Checked;
+		// A tutorial's script is written against the standard rules, so it never runs under another.
+		GameManager.PendingRuleset = GetNode<GameManager>("/root/GameManager").SelectedScenario?.IsTutorial == true
+			? null
+			: _rulesetPicker.SelectedId;
 		GameManager.PendingAiDifficulty = AiDifficulty.Hard; // every AI plays Hard
 		BotPersonas.Chosen = _seats.Keys.Where(faction => !EffectiveHuman(faction) && PersonaFor(faction) != null)
 			.ToDictionary(faction => faction, faction => PersonaFor(faction).Id);

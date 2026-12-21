@@ -110,6 +110,9 @@ public partial class MultiplayerLobby : Control
 	/// <summary>The expansion checkboxes, built beside the opening-discard box. Display only, for everyone.</summary>
 	private ExpansionToggles _expansionToggles;
 
+	/// <summary>Host-editable, unlike the expansions: rulesets ship with the base game, so they never decide who may join.</summary>
+	private RulesetPicker _rulesetPicker;
+
 	/// <summary>
 	/// What the game is played with, fixed before the lobby opens: by the host dialog, a restore's save, or
 	/// (auto-hosts) the command line or scenario. A client learns it from <see cref="SyncExpansions"/>.
@@ -239,6 +242,15 @@ public partial class MultiplayerLobby : Control
 		SetInputTimeout(NetworkApi.InputResponseTimeoutMinutes);
 		_inputTimeoutOption.Disabled = true;
 		_inputTimeoutOption.ItemSelected += OnInputTimeoutSelected;
+
+		// Host-only like the timeout; a restore shows its save's ruleset, locked.
+		_rulesetPicker = new RulesetPicker(_inputTimeoutOption.GetParent<Control>());
+		if (_restoreSave != null)
+			_rulesetPicker.ShowFixed(_restoreSave.RulesetTitle);
+		else
+			_rulesetPicker.Select(CliArgs.Has("ruleset") ? CliArgs.Get("ruleset") : GameManager.PendingRuleset);
+		_rulesetPicker.SetEditable(false);
+		_rulesetPicker.Changed += OnRulesetSelected;
 
 		// Host-only, set for real in EnterHostUiState once the host knows whether ranked is possible here.
 		_rankedCheckBox.ButtonPressed = false;
@@ -577,6 +589,7 @@ public partial class MultiplayerLobby : Control
 		_openingDiscardCheckBox.Disabled = restoring;
 		_factionIntroCheckBox.Disabled = restoring;
 		_inputTimeoutOption.Disabled = false;
+		_rulesetPicker.SetEditable(!restoring);
 
 		// A new game starts on the last choice where ranked is possible. A restore keeps the save's: a
 		// ranked save stays ranked on Steam, and on any other transport carries on unranked.
@@ -597,7 +610,7 @@ public partial class MultiplayerLobby : Control
 		if (!restoring)
 		{
 			// Logged because the lobby no longer shows it.
-			DebugUtilities.PrintPeer($"Lobby: new game on {GetNode<GameManager>("/root/GameManager").SelectedScenario?.Name}, expansions: {ExpansionIds.Describe(_sessionExpansions)}");
+			DebugUtilities.PrintPeer($"Lobby: new game on {GetNode<GameManager>("/root/GameManager").SelectedScenario?.Name}, expansions: {ExpansionIds.Describe(_sessionExpansions)}, ruleset: {_rulesetPicker.SelectedId ?? "standard"}");
 			return;
 		}
 
@@ -607,14 +620,20 @@ public partial class MultiplayerLobby : Control
 		BroadcastFactionState();
 	}
 
-	/// <summary>Whether this lobby can host a ranked game at all: a Steam lobby of the base game.</summary>
+	/// <summary>Whether this lobby can host a ranked game at all: a Steam lobby of the base game, under the standard rules.</summary>
 	private bool RankedPossible(out string problem)
 	{
 		problem = !_isSteamSession || !SteamworksApi.IsAvailable ? "A ranked game needs a Steam lobby"
 			: _sessionExpansions.Count > 0 ? "A ranked game is played without expansions"
+			: !IsStandardRuleset ? "A ranked game is played under the standard rules"
 			: null;
 		return problem == null;
 	}
+
+	/// <summary>The game will be played under the standard rules: a restore's save says so, otherwise the host's picker.</summary>
+	private bool IsStandardRuleset => _restoreSave != null
+		? string.IsNullOrEmpty(_restoreSave.RulesetJsonBase64)
+		: _rulesetPicker.SelectedId == null;
 
 	/// <summary>Host-side start gate for a ranked game: possible here, two players, and for a restore everyone back.</summary>
 	private bool RankedReady(out string problem)
@@ -954,6 +973,8 @@ public partial class MultiplayerLobby : Control
 			CommitOpeningDiscard();
 			GameManager.PendingFactionIntro = !GameContext.IsDebugMode || _factionIntroCheckBox.ButtonPressed;
 			GameManager.PendingExpansions = _sessionExpansions;
+			// Only the host's picker is read; its ruleset's text travels to the clients on StartSession.
+			GameManager.PendingRuleset = _rulesetPicker.SelectedId;
 		}
 
 		// Read by the host's NetworkApi for the whole game; clients never time anyone out.
@@ -1451,6 +1472,7 @@ public partial class MultiplayerLobby : Control
 			RpcId((int)peerId, nameof(SyncOpeningDiscard), _openingDiscardCheckBox.ButtonPressed);
 			RpcId((int)peerId, nameof(SyncFactionIntro), _factionIntroCheckBox.ButtonPressed);
 			RpcId((int)peerId, nameof(SyncInputTimeout), SelectedInputTimeout());
+			SendRuleset((int)peerId);
 			RpcId((int)peerId, nameof(SyncRanked), _rankedCheckBox.ButtonPressed, _seatsFixed);
 			RpcId((int)peerId, nameof(SyncExpansions), ExpansionIds.ToWire(_sessionExpansions));
 			RpcId((int)peerId, nameof(SetFactionsLocked), _factionsLocked);
@@ -1796,6 +1818,7 @@ public partial class MultiplayerLobby : Control
 		RpcId(requester, nameof(SyncOpeningDiscard), _openingDiscardCheckBox.ButtonPressed);
 		RpcId(requester, nameof(SyncFactionIntro), _factionIntroCheckBox.ButtonPressed);
 		RpcId(requester, nameof(SyncInputTimeout), SelectedInputTimeout());
+		SendRuleset(requester);
 		RpcId(requester, nameof(SyncRanked), _rankedCheckBox.ButtonPressed, _seatsFixed);
 		RpcId(requester, nameof(SyncExpansions), ExpansionIds.ToWire(_sessionExpansions));
 		RpcId(requester, nameof(SetFactionsLocked), _factionsLocked);
@@ -1890,6 +1913,36 @@ public partial class MultiplayerLobby : Control
 	}
 
 	private int SelectedInputTimeout() => _inputTimeoutOption.GetSelectedId();
+
+	/// <summary>Host picked a ruleset. Ranked needs the standard rules, so the box is locked under any other.</summary>
+	private void OnRulesetSelected(string id)
+	{
+		if (!_isHost) return;
+		Rpc(nameof(SyncRuleset), id ?? string.Empty, false, string.Empty);
+
+		bool rankedPossible = RankedPossible(out _);
+		_rankedCheckBox.SetPressedNoSignal(rankedPossible && _lastRankedChoice);
+		_rankedCheckBox.Disabled = !rankedPossible;
+		_rankedCheckBox.TooltipText = rankedPossible ? "GAMEOPTS_RANKED_TOOLTIP" : "GAMEOPTS_RANKED_UNAVAILABLE_TOOLTIP";
+		Rpc(nameof(SyncRanked), _rankedCheckBox.ButtonPressed, _seatsFixed);
+		UpdateStartGameButton();
+	}
+
+	/// <summary>Host → one peer: the ruleset as the lobby stands, a restore's save's title included.</summary>
+	private void SendRuleset(int peerId)
+		=> RpcId(peerId, nameof(SyncRuleset), _rulesetPicker.SelectedId ?? string.Empty,
+			_restoreSave != null, _restoreSave?.RulesetTitle ?? string.Empty);
+
+	/// <param name="id">The ruleset's id, empty for the standard game. Unused when <paramref name="restoring"/>.</param>
+	/// <param name="restoring">A restore: the save's ruleset is shown by title, since it travels as text and may match no file here.</param>
+	[Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = false, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+	private void SyncRuleset(string id, bool restoring, string restoreTitle)
+	{
+		if (restoring)
+			_rulesetPicker.ShowFixed(string.IsNullOrEmpty(restoreTitle) ? null : restoreTitle);
+		else
+			_rulesetPicker.Select(string.IsNullOrEmpty(id) ? null : id);
+	}
 
 	/// <summary>Host ticked or unticked Ranked; remembered for the next lobby, shown to the clients.</summary>
 	private void OnRankedToggled(bool pressed)

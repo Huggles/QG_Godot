@@ -26,6 +26,9 @@ public sealed class RuleSet
     public int OpeningHandSize { get; set; } = StaticGameData.OpeningHandSize;
     public int OpeningDiscardCount { get; set; } = StaticGameData.OpeningDiscardCount;
 
+    /// <summary>How often each faction may swap its whole opening hand for a new one, instead of the opening discard (OpeningDiscard). None in the base game.</summary>
+    public int OpeningMulligans { get; set; } = 0;
+
     /// <summary>The VP a country loses when it discards nothing in its Discard step (DiscardStepHandlerDefault). None in the base game.</summary>
     public int DiscardNothingPenaltyVP { get; set; } = 0;
 

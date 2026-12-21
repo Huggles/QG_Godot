@@ -415,6 +415,24 @@ msgstr "Bedenktijd"
 msgid "GAMEOPTS_INPUT_TIMEOUT_TOOLTIP"
 msgstr "Hoe lang een speler mag nadenken over een antwoord. Daarna kan de host langer wachten, opslaan en afsluiten, of de speler verwijderen en een bot laten overnemen. Niet gebruikt als je de enige persoon in het spel bent."
 
+msgid "GAMEOPTS_RULESET_LABEL"
+msgstr "Regelset"
+
+msgid "GAMEOPTS_RULESET_TOOLTIP"
+msgstr "Speel het scenario met andere kaarten en regels. Gerankte spellen gebruiken de standaardregels."
+
+msgid "GAMEOPTS_RULESET_FIXED_TOOLTIP"
+msgstr "Een opgeslagen spel houdt de regelset waarmee het begon."
+
+msgid "RULESET_STANDARD"
+msgstr "Standaardregels"
+
+msgid "RULESET_MULLIGAN_TITLE"
+msgstr "Mulligan"
+
+msgid "RULESET_MULLIGAN_DESCRIPTION"
+msgstr "Eén keer per spel, bij het afleggen aan het begin, mag een factie haar hele starthand afleggen en een nieuwe trekken."
+
 #. en: {0} min
 msgid "GAMEOPTS_MINUTES"
 msgstr "{0} min"
@@ -1804,6 +1822,12 @@ msgstr "Kies {0} kaart om af te leggen"
 #. en: Select {0} cards to discard
 msgid "HUD_DISCARD_SELECT_N_OTHER"
 msgstr "Kies {0} kaarten om af te leggen"
+
+msgid "HUD_DISCARD_OR_MULLIGAN"
+msgstr "Kies {0} kaarten om af te leggen, of neem een mulligan: leg je hele hand af en trek een nieuwe"
+
+msgid "HUD_BTN_MULLIGAN"
+msgstr "Mulligan"
 
 #. en: Select card(s) to discard (or skip)
 msgid "HUD_DISCARD_SELECT_OPTIONAL"

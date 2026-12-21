@@ -21,6 +21,11 @@ public sealed class CardPick
     public string Purpose { get; }
     public List<int> Selected { get; } = new();
 
+    /// <summary>Label of a second button that answers the pick another way (the opening Mulligan); null for none.</summary>
+    public string AlternativeText { get; init; }
+    /// <summary>Set when that button, not the confirm, answered the pick.</summary>
+    public bool ChoseAlternative { get; set; }
+
     public CardPick(int min, int max, string emptyLabel = null, string verb = null, string purpose = null)
     {
         Min = min;

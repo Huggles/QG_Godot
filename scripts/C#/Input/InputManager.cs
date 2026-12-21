@@ -186,6 +186,13 @@ public partial class InputManager : Node2D
 		ShowCurrentCardPrompt();
 		FactionHandDisplay.Current.PickConfirmed -= OnPickConfirmed;
 		FactionHandDisplay.Current.PickConfirmed += OnPickConfirmed;
+		if (pick.AlternativeText != null && SelectionSkipButton.Current != null)
+		{
+			SelectionSkipButton.Current.ButtonText = pick.AlternativeText;
+			SelectionSkipButton.Current.Show();
+			EventBus.Instance.SelectionSkipped -= OnPickAlternative;
+			EventBus.Instance.SelectionSkipped += OnPickAlternative;
+		}
 		EventBus.Emit(EventBus.SignalName.CardPromptOpened, (int)faction);
 		RecallablePrompts.Set(CardPromptRecall.Instance);
 		return _pickCompletion.Task;
@@ -194,6 +201,12 @@ public partial class InputManager : Node2D
 	private System.Threading.Tasks.TaskCompletionSource<List<int>> _pickCompletion;
 
 	private void OnPickConfirmed() => FinishPick(CurrentCardPrompt?.Pick?.Selected.ToList() ?? new List<int>());
+
+	private void OnPickAlternative()
+	{
+		if (CurrentCardPrompt?.Pick is { } pick) pick.ChoseAlternative = true;
+		FinishPick(new List<int>());
+	}
 
 	private void FinishPick(List<int> picked)
 	{
@@ -380,6 +393,7 @@ public partial class InputManager : Node2D
 		FactionHandDisplay.Current.CardSelected -= HandleItemSelected;
 		FactionHandDisplay.Current.PickConfirmed -= OnPickConfirmed;
 		EventBus.Instance.SelectionSkipped -= OnPlayCardSkipped;
+		EventBus.Instance.SelectionSkipped -= OnPickAlternative;
 		// Unconditional: the host's abort path (CancelCardSelection on timeout or error recovery)
 		// comes through here too, and an unsubscribe/hide that never ran would leave the scoped
 		// buttons live over the next prompt. Both are no-ops when they were never set up.

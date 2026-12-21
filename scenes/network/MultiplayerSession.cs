@@ -69,11 +69,16 @@ public partial class MultiplayerSession : Node
             ?? GameManager.PendingExpansions
             ?? GameManager.ScenarioExpansions();
 
-        Rpc(nameof(StartSession), configuration, seed, ExpansionIds.ToWire(expansions), (int)GameManager.PendingAiDifficulty);
+        // The ruleset's text, not its name, so every peer builds from what the host read: a save's, then
+        // a CLI `ruleset=`, then the menus' choice. Empty for the standard game.
+        string ruleset = GameManager.PendingSave?.RulesetJson
+            ?? RulesetLibrary.JsonFor(CliArgs.Has("ruleset") ? CliArgs.Get("ruleset") : GameManager.PendingRuleset);
+
+        Rpc(nameof(StartSession), configuration, seed, ExpansionIds.ToWire(expansions), ruleset, (int)GameManager.PendingAiDifficulty);
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    public async void StartSession(string configuration, int seed, string expansions, int aiDifficulty)
+    public async void StartSession(string configuration, int seed, string expansions, string ruleset, int aiDifficulty)
     {
         // async void: an uncaught throw here goes to the synchronization context and kills the
         // process. A failure during session init is not recoverable (the readiness barrier will
@@ -89,7 +94,7 @@ public partial class MultiplayerSession : Node
 
             // Before any state is built: expansions change what the game mode builds on every peer.
             // Throws, and so stops this peer's session, if this install cannot play one of them.
-            GameOptions.SetForSession(ExpansionIds.FromWire(expansions));
+            GameOptions.SetForSession(ExpansionIds.FromWire(expansions), ruleset);
             AiSeatRuntime.SessionDifficulty = (AiDifficulty)aiDifficulty; // only the host's menus know it
 
             // Seed before any state is built. Here rather than at boot because a second game in the

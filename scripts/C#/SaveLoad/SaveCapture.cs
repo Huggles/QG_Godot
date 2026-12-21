@@ -106,6 +106,8 @@ public static class SaveCapture
             ScenarioPath   = GameManager.PendingScenarioPath,
             OpeningDiscard = GameFlow.Instance.OpeningDiscardEnabled,
             Expansions     = GameOptions.EnabledExpansions.ToList(),
+            RulesetJsonBase64 = Convert.ToBase64String(Encoding.UTF8.GetBytes(GameOptions.RulesetJson)),
+            RulesetTitle   = GameOptions.Ruleset?.Title,
             Seed           = GameRandom.Seed,
             RngDraws       = GameRandom.DrawCount,
             GameId         = GameFlow.Instance.GameId,

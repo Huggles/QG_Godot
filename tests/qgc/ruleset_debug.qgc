@@ -1,0 +1,36 @@
+#!args scenario=Scenario_Basic seed=42 ruleset=Debug_Ruleset
+#
+# A ruleset changes the cards and the rules of an ordinary scenario. assets/data/rulesets/Debug_Ruleset.json:
+#
+#   - "cards" + "decks": Germany's two Build Navy cards are swapped for two of a new card,
+#     DebugLightningOffensive, defined in the ruleset itself.
+#   - "rules": everyone draws 12 and discards 5 at the start, instead of 10 and 3.
+#   - "rulesClass": DebugRulesetRules sets a 1 VP penalty for discarding nothing (not asserted here).
+#
+# Germany holds 41 cards. Under the standard rules (run this file with `ruleset=none` to see it) the
+# Standard Game opens with 7 in hand, 3 discarded and 31 in the deck. Under the ruleset the hand is
+# still 7 — the two settings move together — but 5 are discarded and the deck is 29: still 41 in all,
+# because the ruleset took out as many cards as it put in.
+#
+# Run:  tests/run-cli.sh tests/qgc/ruleset_debug.qgc
+
+# The six opening discards, auto-answered — now five cards each.
+auto 6
+
+prompt                                  # turn 1, Germany, PLAY_CARD
+
+assert turn == 1
+assert faction == GERMANY
+
+assert handsize GERMANY == 7
+assert discardsize GERMANY == 5
+assert decksize GERMANY == 29
+
+# The opening deal is a rule for every faction, not just the one whose deck changed.
+assert handsize UNITED_STATES == 7
+assert discardsize UNITED_STATES == 5
+
+# The new card exists and is somewhere in Germany's cards.
+assert card DebugLightningOffensive != nowhere
+
+quit

@@ -25,11 +25,12 @@ public static class RankedRating
 
     public static string NewGameId() => Guid.NewGuid().ToString("N");
 
-    /// <summary>Host-only: a Steam lobby of at least two people, no bots, base game.</summary>
+    /// <summary>Host-only: a Steam lobby of at least two people, no bots, base game under the standard rules.</summary>
     public static bool SessionQualifies(MultiplayerApi multiplayer)
         => SteamworksApi.IsAvailable
            && SteamPeerFactory.IsSteamTransport(multiplayer.MultiplayerPeer)
            && GameOptions.EnabledExpansions.Count == 0
+           && GameOptions.Ruleset == null
            && PlayerFactionRegistry.GetHumanSeatIds().Count >= 2
            && PlayerFactionRegistry.GetAiFactions().Count == 0;
 

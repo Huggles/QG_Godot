@@ -32,6 +32,9 @@ public static class CliBootstrap
 
         CheckExpansionsArg();
 
+        // Throws on an unknown ruleset= now, naming the ones there are, rather than once the session starts.
+        if (CliArgs.Has("ruleset")) RulesetLibrary.JsonFor(CliArgs.Get("ruleset"));
+
         // See the class comment. Must precede the scene change: GameManager watches for the Game node
         // and starts the readiness barrier as soon as it appears.
         from.Multiplayer.MultiplayerPeer = new OfflineMultiplayerPeer();

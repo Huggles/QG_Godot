@@ -73,6 +73,12 @@ public partial class GameManager : Node
     public static List<string> PendingExpansions { get; set; } = null;
 
     /// <summary>
+    /// The menus' ruleset id for the next game, null for the standard game. Host-only, read by MultiplayerSession.StartNew.
+    /// Kept when the scenario changes: any scenario can be played under any ruleset.
+    /// </summary>
+    public static string PendingRuleset { get; set; } = null;
+
+    /// <summary>
     /// How well the next session's AI seats play; see <see cref="AiSeatRuntime"/>. Hard unless the
     /// skirmish screen says otherwise — a seat a bot takes over mid-game, or a restored save, gets it
     /// too. A player's preference rather than a scenario's, so picking a scenario leaves it alone.

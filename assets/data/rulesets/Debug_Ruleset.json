@@ -1,0 +1,28 @@
+{
+  "title": "Debug: Ruleset",
+  "description": "Exercises the ruleset system. Germany swaps both Build Navy cards for a new Lightning Offensive card (a Land Battle). Everyone draws 12 and discards 5 at the start, and discarding nothing in the Discard step costs 1 VP (set by DebugRulesetRules).",
+  "debug": true,
+  "cards": [
+    {
+      "UniqueName": "DebugLightningOffensive",
+      "Number": "2000",
+      "Type": "LAND_BATTLE",
+      "ExecutionClass": "LandBattle",
+      "Label": "Lightning Offensive",
+      "Text": null,
+      "MultipleActivationsPerTurn": false
+    }
+  ],
+  "decks": [
+    {
+      "FactionIndex": 1,
+      "Remove": [ { "CardName": "BuildNavy", "Number": 2 } ],
+      "Add": [ { "CardName": "DebugLightningOffensive", "Number": 2 } ]
+    }
+  ],
+  "rules": {
+    "OpeningHandSize": 12,
+    "OpeningDiscardCount": 5
+  },
+  "rulesClass": "DebugRulesetRules"
+}

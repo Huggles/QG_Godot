@@ -1,0 +1,7 @@
+{
+  "title": "Mulligan",
+  "description": "Once per game, at the opening discard, a faction may discard its whole starting hand and draw a new one.",
+  "rules": {
+    "OpeningMulligans": 1
+  }
+}

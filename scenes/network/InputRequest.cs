@@ -969,6 +969,12 @@ public abstract partial class InputRequest
     {
         public int NumberOfCards { get; set; }
 
+        /// <summary>Offer the opening Mulligan button beside the discard (a ruleset's OpeningMulligans).</summary>
+        public bool AllowMulligan { get; set; }
+
+        /// <summary>The answer: the faction took the mulligan instead of discarding. ResponseCardIds is then empty.</summary>
+        public bool Mulligan { get; set; }
+
         public ForceDiscardHandCardsRequestHandler(Faction targetFaction, int numberOfCards) : base(targetFaction)
         {
             NumberOfCards = numberOfCards;
@@ -981,6 +987,14 @@ public abstract partial class InputRequest
         public override async Task Handle()
         {
             List<int> handCardIds = DeckState.ForFaction(TargetFaction).HandCardIds;
+            if (AllowMulligan)
+            {
+                CardPick pick = new(NumberOfCards, NumberOfCards) { AlternativeText = TranslationServer.Translate("HUD_BTN_MULLIGAN") };
+                ResponseCardIds = await InputHandlerDiscard.PickFromHand(TargetFaction, handCardIds.OrderBy(id => id).ToList(), pick,
+                    string.Format(TranslationServer.Translate("HUD_DISCARD_OR_MULLIGAN"), NumberOfCards));
+                Mulligan = pick.ChoseAlternative;
+                return;
+            }
             InputHandlerDiscard inputHandler = new InputHandlerDiscard(TargetFaction, handCardIds, NumberOfCards, true);
             List<int> selectedCardIds = await inputHandler.GetSelectedCards();
             ResponseCardIds = selectedCardIds;

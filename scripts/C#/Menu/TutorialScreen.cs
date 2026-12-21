@@ -71,6 +71,7 @@ public partial class TutorialScreen : Control
 		GameManager.PendingSeed = MenuSeedField.Roll();
 		GameManager.PendingOpeningDiscard = scenario.OpeningDiscard;
 		GameManager.PendingExpansions = new List<string>(scenario.Expansions);
+		GameManager.PendingRuleset = null; // a tutorial's script is written against the standard rules
 		gameManager.SetPendingPlayerFactionAssignments(new List<PlayerFactionAssignment>
 		{
 			new(1, StaticGameData.PlayableFactions.ToList()),

@@ -320,6 +320,24 @@ msgstr "Input timeout"
 msgid "GAMEOPTS_INPUT_TIMEOUT_TOOLTIP"
 msgstr "How long a player can take to answer. After that the host can wait longer, save and quit, or remove the player and let a bot take over. Not used when you are the only person in the game."
 
+msgid "GAMEOPTS_RULESET_LABEL"
+msgstr "Ruleset"
+
+msgid "GAMEOPTS_RULESET_TOOLTIP"
+msgstr "Play the scenario with different cards and rules. Ranked games use the standard rules."
+
+msgid "GAMEOPTS_RULESET_FIXED_TOOLTIP"
+msgstr "A saved game keeps the ruleset it was started with."
+
+msgid "RULESET_STANDARD"
+msgstr "Standard rules"
+
+msgid "RULESET_MULLIGAN_TITLE"
+msgstr "Mulligan"
+
+msgid "RULESET_MULLIGAN_DESCRIPTION"
+msgstr "Once per game, at the opening discard, a faction may discard its whole starting hand and draw a new one."
+
 msgid "GAMEOPTS_MINUTES"
 msgstr "{0} min"
 
@@ -1382,6 +1400,12 @@ msgstr "Select {0} card to discard"
 
 msgid "HUD_DISCARD_SELECT_N_OTHER"
 msgstr "Select {0} cards to discard"
+
+msgid "HUD_DISCARD_OR_MULLIGAN"
+msgstr "Select {0} cards to discard, or take a mulligan: discard your whole hand and draw a new one"
+
+msgid "HUD_BTN_MULLIGAN"
+msgstr "Mulligan"
 
 msgid "HUD_DISCARD_SELECT_OPTIONAL"
 msgstr "Select card(s) to discard (or skip)"

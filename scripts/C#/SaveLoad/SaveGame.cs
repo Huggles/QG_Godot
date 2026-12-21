@@ -64,6 +64,21 @@ public class SaveGame
     /// </summary>
     public List<string> Expansions { get; set; } = new();
 
+    /// <summary>
+    /// The ruleset's text in base64, like <see cref="ScenarioJsonBase64"/>; a restore pins it. Empty for the
+    /// standard game, which is what a save from before rulesets reads as.
+    /// </summary>
+    public string RulesetJsonBase64 { get; set; } = string.Empty;
+
+    /// <summary>Display only, for the load list and the lobby: the ruleset's title, or null for the standard game.</summary>
+    public string RulesetTitle { get; set; }
+
+    /// <summary>The ruleset text <see cref="RulesetJsonBase64"/> holds; empty for the standard game.</summary>
+    [JsonIgnore]
+    public string RulesetJson => string.IsNullOrEmpty(RulesetJsonBase64)
+        ? string.Empty
+        : System.Text.Encoding.UTF8.GetString(System.Convert.FromBase64String(RulesetJsonBase64));
+
     public int Seed { get; set; }
 
     /// <summary>Kept across restores so the game's rating is only ever settled once. Null in older saves.</summary>
