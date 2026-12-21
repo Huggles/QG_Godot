@@ -53,7 +53,8 @@ public static class OpeningDiscard
     /// <summary>Asks one faction for its discard until it gives one, applying each mulligan it takes in between.</summary>
     private static async Task AskFaction(Faction faction, int numberOfCards, ConcurrentDictionary<Faction, List<int>> picks, SemaphoreSlim applying)
     {
-        int mulligansLeft = GameOptions.Rules.OpeningMulligans;
+        // Never offered to an AI seat: its persona plans around the opening hand it was dealt.
+        int mulligansLeft = PlayerFactionRegistry.IsFactionAi(faction) ? 0 : GameOptions.Rules.OpeningMulligans;
         while (true)
         {
             int handSize = DeckState.ForFaction(faction).HandCardIds.Count;
