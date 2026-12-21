@@ -98,7 +98,7 @@ public partial class CardState : StateObject
     /// data's English. Display only; <see cref="CardData"/>.Text stays the English the CLI and the wire use.
     /// </summary>
     [JsonIgnore]
-    public virtual string DisplayText => Localization.TranslateOr($"CARD_{CardData.UniqueName}_TEXT", CardData.Text);
+    public virtual string DisplayText => Localization.TranslateOr(CardData.TextKey ?? $"CARD_{CardData.UniqueName}_TEXT", CardData.Text);
 
     // Constructor
     public CardState(CardData cardData)

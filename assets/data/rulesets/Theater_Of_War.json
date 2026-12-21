@@ -1,7 +1,33 @@
 {
   "title": "Improved Theater of War",
-  "description": "The standard game with house rules. At the opening discard, each faction may once take a mulligan: shuffle its whole starting hand back into its deck and draw a new one.",
+  "description": "The standard game with house rules. At the opening discard, each faction may once take a mulligan: shuffle its whole starting hand back into its deck and draw a new one. Increased Commonwealth Support, Imperial Designs and Forward Bases are rebalanced.",
   "rules": {
     "OpeningMulligans": 1
-  }
+  },
+  "cards": [
+    {
+      "UniqueName": "EventIncreasedCommonwealthSupport",
+      "Type": "EVENT",
+      "ExecutionClass": "EventIncreasedCommonwealthSupportImproved",
+      "TextKey": "CARD_EventIncreasedCommonwealthSupport_IMPROVED_TEXT",
+      "Text": "Discard 3 cards from your hand to recruit a United Kingdom Army in India, Australia, or Canada.",
+      "MultipleActivationsPerTurn": false
+    },
+    {
+      "UniqueName": "StatusImperialDesigns",
+      "Type": "STATUS",
+      "ExecutionClass": "StatusImperialDesignsImproved",
+      "TextKey": "CARD_StatusImperialDesigns_IMPROVED_TEXT",
+      "Text": "During your Victory step, gain +1 Victory Point if a Japanese Army is in Iwo Jima or the Philippines.",
+      "MultipleActivationsPerTurn": false
+    },
+    {
+      "UniqueName": "StatusForwardBases",
+      "Type": "STATUS",
+      "ExecutionClass": "StatusForwardBasesImproved",
+      "TextKey": "CARD_StatusForwardBases_IMPROVED_TEXT",
+      "Text": "Hawaii is now a Supply space for Japan. Whenever you battle in or adjacent to Hawaii, recruit an Army in Hawaii.",
+      "MultipleActivationsPerTurn": true
+    }
+  ]
 }

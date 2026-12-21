@@ -8,6 +8,8 @@ public partial class CardData : DataObject
     public string Number {get; set;}
     public string Label {get; set;}
     public string Text {get; set;}
+    /// <summary>The translation key of Text, when not CARD_{UniqueName}_TEXT: a ruleset card that replaces one keeps its name but not its text.</summary>
+    public string TextKey {get; set;}
     public string Type {get; set;}
     public string ExecutionClass {get; set;}
     // true = fires every time the trigger is met; false (default) = once per faction turn.

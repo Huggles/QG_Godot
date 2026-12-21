@@ -431,7 +431,7 @@ msgid "RULESET_THEATER_OF_WAR_TITLE"
 msgstr "Verbeterd oorlogstoneel"
 
 msgid "RULESET_THEATER_OF_WAR_DESCRIPTION"
-msgstr "Het standaardspel met huisregels. Bij het afleggen aan het begin mag elke factie één keer een mulligan nemen: haar hele starthand terug in de stapel schudden en een nieuwe trekken."
+msgstr "Het standaardspel met huisregels. Bij het afleggen aan het begin mag elke factie één keer een mulligan nemen: haar hele starthand terug in de stapel schudden en een nieuwe trekken. Increased Commonwealth Support, Imperial Designs en Forward Bases zijn herzien."
 
 #. en: {0} min
 msgid "GAMEOPTS_MINUTES"
@@ -2575,6 +2575,10 @@ msgstr "Gebruik wanneer een bevoorrade Amerikaanse of Britse vloot verwijderd zo
 msgid "CARD_EventIncreasedCommonwealthSupport_TEXT"
 msgstr "Rekruteer een Brits leger in India, Australië of Canada."
 
+#. en: Discard 3 cards from your hand to recruit a United Kingdom Army in India, Australia, or Canada.
+msgid "CARD_EventIncreasedCommonwealthSupport_IMPROVED_TEXT"
+msgstr "Leg 3 kaarten uit je hand af om een Brits leger te rekruteren in India, Australië of Canada."
+
 #. en: Use immediately after Germany uses a Status card's game text. Discard the Status card just after is has been used.
 msgid "CARD_ResponseEnigmaCodeCracked_TEXT"
 msgstr "Gebruik onmiddellijk nadat Duitsland de speltekst van een Statuskaart gebruikt. Leg die Statuskaart af zodra ze is gebruikt."
@@ -2623,6 +2627,10 @@ msgstr "Gebruik op elk moment tijdens je beurt. Alle Japanse stukken in of grenz
 msgid "CARD_StatusImperialDesigns_TEXT"
 msgstr "Krijg tijdens je overwinningsstap +1 overwinningspunt als een Japans leger op Iwo Jima of de Filipijnen is. (Je kunt maar +1 overwinningspunt krijgen.)"
 
+#. en: During your Victory step, gain +1 Victory Point if a Japanese Army is in Iwo Jima or the Philippines.
+msgid "CARD_StatusImperialDesigns_IMPROVED_TEXT"
+msgstr "Krijg tijdens je overwinningsstap +1 overwinningspunt als een Japans leger op Iwo Jima of de Filipijnen is."
+
 #. en: Use when a supplied Japanese Army is about to be removed from China, Szechuan, Mongolia, or Vladivostok. Do not remove that Army this turn.
 msgid "CARD_ResponseKwantungArmy_TEXT"
 msgstr "Gebruik wanneer een bevoorraad Japans leger uit China, Sichuan, Mongolië of Vladivostok verwijderd zou worden. Verwijder dat leger deze beurt niet."
@@ -2638,6 +2646,10 @@ msgstr "Gebruik wanneer je een landgebied aanvalt. Val hetzelfde of een aangrenz
 #. en: During your Victory step, gain +2 Victory Points if a Japanese Army is in Hawaii, Pacific Northwest, or New Zealand. (Only +2 Victory Point can be earned.)
 msgid "CARD_StatusForwardBases_TEXT"
 msgstr "Krijg tijdens je overwinningsstap +2 overwinningspunten als een Japans leger op Hawaï, in het Pacifisch Noordwesten of in Nieuw-Zeeland is. (Je kunt maar +2 overwinningspunten krijgen.)"
+
+#. en: Hawaii is now a Supply space for Japan. Whenever you battle in or adjacent to Hawaii, recruit an Army in Hawaii.
+msgid "CARD_StatusForwardBases_IMPROVED_TEXT"
+msgstr "Hawaï is nu een bevoorradingsgebied voor Japan. Rekruteer een leger op Hawaï wanneer je op of naast Hawaï slag levert."
 
 #. en: Use immediately after an Allied Navy is built adjacent to a Japanese piece. Eliminate the Navy just built.
 msgid "CARD_ResponseKamikaze_TEXT"

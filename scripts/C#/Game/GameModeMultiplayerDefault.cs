@@ -62,8 +62,7 @@ public partial class GameModeMultiplayerDefault : IGameMode
         string cardDataString = cardDataFile.GetAsText();
         List<CardData> cardDataArray            = JsonSerializer.Deserialize<List<CardData>>(cardDataString);
         ExpansionContent.AddCards(cardDataArray);
-        // After the expansions', so every card they define keeps the place it has without a ruleset.
-        if (GameOptions.Ruleset != null) cardDataArray.AddRange(GameOptions.Ruleset.Cards);
+        GameOptions.Ruleset?.ApplyCards(cardDataArray);
         StaticGameData.CardDataList = cardDataArray;
 
         using var deckDataFile = FileAccess.Open(DECKS_DATA_PATH, FileAccess.ModeFlags.Read);

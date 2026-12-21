@@ -21,7 +21,7 @@ public sealed class RulesetDefinition
     [JsonPropertyName("debug")]
     public bool IsDebug { get; set; }
 
-    /// <summary>New card definitions, in the shape of QGData_Cards_V2.json.</summary>
+    /// <summary>Card definitions, in the shape of QGData_Cards_V2.json. One with an existing UniqueName replaces that card in place.</summary>
     [JsonPropertyName("cards")]
     public List<CardData> Cards { get; set; } = new();
 
@@ -50,6 +50,24 @@ public sealed class RulesetDefinition
         catch (Exception e) when (e is JsonException or NotSupportedException)
         {
             throw new Exception($"Ruleset {source} is not valid: {e.Message}", e);
+        }
+    }
+
+    /// <summary>
+    /// A card with a known UniqueName replaces it where it stands, so decks, ids and personas keep naming it; it keeps
+    /// the old Number and Label unless it gives its own. Any other card is appended, after the expansions' cards.
+    /// </summary>
+    public void ApplyCards(List<CardData> cards)
+    {
+        foreach (CardData card in Cards)
+        {
+            int at = cards.FindIndex(existing => existing.UniqueName == card.UniqueName);
+            if (at < 0) { cards.Add(card); continue; }
+
+            card.Number ??= cards[at].Number;
+            card.Label ??= cards[at].Label;
+            card.Type ??= cards[at].Type;
+            cards[at] = card;
         }
     }
 

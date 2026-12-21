@@ -336,7 +336,7 @@ msgid "RULESET_THEATER_OF_WAR_TITLE"
 msgstr "Improved Theater of War"
 
 msgid "RULESET_THEATER_OF_WAR_DESCRIPTION"
-msgstr "The standard game with house rules. At the opening discard, each faction may once take a mulligan: shuffle its whole starting hand back into its deck and draw a new one."
+msgstr "The standard game with house rules. At the opening discard, each faction may once take a mulligan: shuffle its whole starting hand back into its deck and draw a new one. Increased Commonwealth Support, Imperial Designs and Forward Bases are rebalanced."
 
 msgid "GAMEOPTS_MINUTES"
 msgstr "{0} min"
@@ -1971,6 +1971,9 @@ msgstr "Use when a supplied United States or United Kingdom Navy is about to be 
 msgid "CARD_EventIncreasedCommonwealthSupport_TEXT"
 msgstr "Recruit a United Kingdom Army in India, Australia, or Canada."
 
+msgid "CARD_EventIncreasedCommonwealthSupport_IMPROVED_TEXT"
+msgstr "Discard 3 cards from your hand to recruit a United Kingdom Army in India, Australia, or Canada."
+
 msgid "CARD_ResponseEnigmaCodeCracked_TEXT"
 msgstr "Use immediately after Germany uses a Status card's game text. Discard the Status card just after is has been used."
 
@@ -2007,6 +2010,9 @@ msgstr "Use anytime during your turn. All Japanese pieces in or adjacent to the 
 msgid "CARD_StatusImperialDesigns_TEXT"
 msgstr "During your Victory step, gain +1 Victory Point if a Japanese Army is in Iwo Jima or the Philippines. (Only +1 Victory Point can be earned.)"
 
+msgid "CARD_StatusImperialDesigns_IMPROVED_TEXT"
+msgstr "During your Victory step, gain +1 Victory Point if a Japanese Army is in Iwo Jima or the Philippines."
+
 msgid "CARD_ResponseKwantungArmy_TEXT"
 msgstr "Use when a supplied Japanese Army is about to be removed from China, Szechuan, Mongolia, or Vladivostok. Do not remove that Army this turn."
 
@@ -2018,6 +2024,9 @@ msgstr "Use when you battle a land space. Battle in the same or an adjacent land
 
 msgid "CARD_StatusForwardBases_TEXT"
 msgstr "During your Victory step, gain +2 Victory Points if a Japanese Army is in Hawaii, Pacific Northwest, or New Zealand. (Only +2 Victory Point can be earned.)"
+
+msgid "CARD_StatusForwardBases_IMPROVED_TEXT"
+msgstr "Hawaii is now a Supply space for Japan. Whenever you battle in or adjacent to Hawaii, recruit an Army in Hawaii."
 
 msgid "CARD_ResponseKamikaze_TEXT"
 msgstr "Use immediately after an Allied Navy is built adjacent to a Japanese piece. Eliminate the Navy just built."
