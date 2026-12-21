@@ -427,11 +427,11 @@ msgstr "Een opgeslagen spel houdt de regelset waarmee het begon."
 msgid "RULESET_STANDARD"
 msgstr "Standaardregels"
 
-msgid "RULESET_DRAWING_BOARD_TITLE"
-msgstr "Terug naar de tekentafel"
+msgid "RULESET_THEATER_OF_WAR_TITLE"
+msgstr "Oorlogstoneel"
 
-msgid "RULESET_DRAWING_BOARD_DESCRIPTION"
-msgstr "Bij het afleggen aan het begin mag elke factie één keer een mulligan nemen: haar hele starthand afleggen en een nieuwe trekken."
+msgid "RULESET_THEATER_OF_WAR_DESCRIPTION"
+msgstr "Het standaardspel met huisregels. Bij het afleggen aan het begin mag elke factie één keer een mulligan nemen: haar hele starthand afleggen en een nieuwe trekken."
 
 #. en: {0} min
 msgid "GAMEOPTS_MINUTES"

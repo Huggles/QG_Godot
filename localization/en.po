@@ -332,11 +332,11 @@ msgstr "A saved game keeps the ruleset it was started with."
 msgid "RULESET_STANDARD"
 msgstr "Standard rules"
 
-msgid "RULESET_DRAWING_BOARD_TITLE"
-msgstr "Back to the Drawing Board"
+msgid "RULESET_THEATER_OF_WAR_TITLE"
+msgstr "Theater of War"
 
-msgid "RULESET_DRAWING_BOARD_DESCRIPTION"
-msgstr "At the opening discard, each faction may once take a mulligan: discard its whole starting hand and draw a new one."
+msgid "RULESET_THEATER_OF_WAR_DESCRIPTION"
+msgstr "The standard game with house rules. At the opening discard, each faction may once take a mulligan: discard its whole starting hand and draw a new one."
 
 msgid "GAMEOPTS_MINUTES"
 msgstr "{0} min"
