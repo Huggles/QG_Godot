@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 /// <summary>
@@ -16,7 +17,7 @@ using System.Threading.Tasks;
 /// turn order — but the ChangeEvents are applied one at a time in <see cref="StaticGameData.PlayableFactions"/>
 /// order. Applying them concurrently would interleave their broadcasts, GameMessage ids, state hashes
 /// and animations, and no two peers would agree on the result.
-/// A mulligan (RuleSet.OpeningMulligans) is applied the same way, then only those factions are asked again.
+/// A mulligan (RuleSet.OpeningMulligans) is applied at once, under a lock for the same reason, and the same faction is asked again.
 /// </summary>
 public static class OpeningDiscard
 {
@@ -24,23 +25,15 @@ public static class OpeningDiscard
     {
         if (numberOfCards <= 0) return;
 
-        Dictionary<Faction, int> mulligansLeft = StaticGameData.PlayableFactions
-            .ToDictionary(faction => faction, _ => GameOptions.Rules.OpeningMulligans);
         ConcurrentDictionary<Faction, List<int>> picks = new();
-        List<Faction> asking = StaticGameData.PlayableFactions.ToList();
+        using SemaphoreSlim applying = new(1, 1);
 
-        while (asking.Count > 0)
+        // Grouped by controlling peer: one player's factions are asked one after another, different players at once.
+        await Task.WhenAll(StaticGameData.PlayableFactions.GroupBy(PlayerFactionRegistry.GetPeerIdForFaction).Select(async peerFactions =>
         {
-            ConcurrentDictionary<Faction, bool> mulligans = new();
-            await Ask(asking, numberOfCards, mulligansLeft, picks, mulligans);
-
-            asking = StaticGameData.PlayableFactions.Where(mulligans.ContainsKey).ToList();
-            foreach (Faction faction in asking)
-            {
-                mulligansLeft[faction]--;
-                await ApplyMulligan(faction);
-            }
-        }
+            foreach (Faction faction in peerFactions)
+                await AskFaction(faction, numberOfCards, picks, applying);
+        }));
 
         foreach (Faction faction in StaticGameData.PlayableFactions)
         {
@@ -57,47 +50,47 @@ public static class OpeningDiscard
         }
     }
 
-    /// <summary>Asks <paramref name="factions"/> for their discard, one player's factions in turn, different players at once.</summary>
-    private static async Task Ask(List<Faction> factions, int numberOfCards, Dictionary<Faction, int> mulligansLeft,
-        ConcurrentDictionary<Faction, List<int>> picks, ConcurrentDictionary<Faction, bool> mulligans)
+    /// <summary>Asks one faction for its discard until it gives one, applying each mulligan it takes in between.</summary>
+    private static async Task AskFaction(Faction faction, int numberOfCards, ConcurrentDictionary<Faction, List<int>> picks, SemaphoreSlim applying)
     {
-        await Task.WhenAll(factions.GroupBy(PlayerFactionRegistry.GetPeerIdForFaction).Select(async peerFactions =>
+        int mulligansLeft = GameOptions.Rules.OpeningMulligans;
+        while (true)
         {
-            foreach (Faction faction in peerFactions)
-            {
-                int handSize = DeckState.ForFaction(faction).HandCardIds.Count;
-                if (handSize == 0) continue;
+            int handSize = DeckState.ForFaction(faction).HandCardIds.Count;
+            if (handSize == 0) return;
 
-                try
+            try
+            {
+                var request = new InputRequest.ForceDiscardHandCardsRequestHandler(faction, Math.Min(numberOfCards, handSize))
+                    { AllowMulligan = mulligansLeft > 0 };
+                InputRequest response = await request.BroadCast();
+                if (!request.AllowMulligan || response is not InputRequest.ForceDiscardHandCardsRequestHandler { Mulligan: true })
                 {
-                    var request = new InputRequest.ForceDiscardHandCardsRequestHandler(faction, Math.Min(numberOfCards, handSize))
-                        { AllowMulligan = mulligansLeft[faction] > 0 };
-                    InputRequest response = await request.BroadCast();
-                    if (request.AllowMulligan && response is InputRequest.ForceDiscardHandCardsRequestHandler { Mulligan: true })
-                        mulligans[faction] = true;
-                    else
-                        picks[faction] = response.ResponseCardIds;
-                }
-                catch (StepSkippedException)
-                {
-                    // Only a host timeout / Skip decision gets here: that faction simply opens on a larger hand.
-                    DebugUtilities.PrintPeerErrorRaw($"Opening discard skipped for {faction}");
+                    picks[faction] = response.ResponseCardIds;
+                    return;
                 }
             }
-        }));
+            catch (StepSkippedException)
+            {
+                // Only a host timeout / Skip decision gets here: that faction simply opens on a larger hand.
+                DebugUtilities.PrintPeerErrorRaw($"Opening discard skipped for {faction}");
+                return;
+            }
+
+            mulligansLeft--;
+            await applying.WaitAsync();
+            try { await ApplyMulligan(faction); }
+            finally { applying.Release(); }
+        }
     }
 
-    /// <summary>The whole hand to the discard pile, and as many cards drawn in its place.</summary>
+    /// <summary>The whole hand shuffled back into the deck, and as many cards drawn in its place.</summary>
     private static async Task ApplyMulligan(Faction faction)
     {
-        List<int> hand = new(DeckState.ForFaction(faction).HandCardIds);
-        DebugUtilities.PrintPeer($"Opening mulligan: {faction} discards {hand.Count} and draws again");
+        int handSize = DeckState.ForFaction(faction).HandCardIds.Count;
+        DebugUtilities.PrintPeer($"Opening mulligan: {faction} shuffles {handSize} cards back and draws again");
 
-        ForceDiscardHandCardsChangeEvent discardEvent =
-            new ForceDiscardHandCardsChangeEvent(Faction.NONE, faction, hand.Count) { IsTrigger = false }.WithoutAnimations();
-        discardEvent.PreselectDiscards(hand);
-        await discardEvent.Apply();
-
-        await CardPlayPool.DoChangeEvent(new DrawCardsChangeEvent(Faction.NONE, faction, hand.Count, false) { IsTrigger = false });
+        await new ShuffleHandIntoDeckChangeEvent(faction) { IsTrigger = false }.Apply();
+        await CardPlayPool.DoChangeEvent(new DrawCardsChangeEvent(Faction.NONE, faction, handSize, false) { IsTrigger = false });
     }
 }

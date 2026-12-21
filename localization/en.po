@@ -336,7 +336,7 @@ msgid "RULESET_THEATER_OF_WAR_TITLE"
 msgstr "Theater of War"
 
 msgid "RULESET_THEATER_OF_WAR_DESCRIPTION"
-msgstr "The standard game with house rules. At the opening discard, each faction may once take a mulligan: discard its whole starting hand and draw a new one."
+msgstr "The standard game with house rules. At the opening discard, each faction may once take a mulligan: shuffle its whole starting hand back into its deck and draw a new one."
 
 msgid "GAMEOPTS_MINUTES"
 msgstr "{0} min"
@@ -1402,7 +1402,7 @@ msgid "HUD_DISCARD_SELECT_N_OTHER"
 msgstr "Select {0} cards to discard"
 
 msgid "HUD_DISCARD_OR_MULLIGAN"
-msgstr "Select {0} cards to discard, or take a mulligan: discard your whole hand and draw a new one"
+msgstr "Select {0} cards to discard, or take a mulligan: shuffle your whole hand back into your deck and draw a new one"
 
 msgid "HUD_BTN_MULLIGAN"
 msgstr "Mulligan"

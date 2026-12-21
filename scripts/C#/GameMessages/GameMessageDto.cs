@@ -37,6 +37,7 @@ using System.Text.Json.Serialization;
 [JsonDerivedType(typeof(RecycleCardChangeEventDto),      "RecycleCard")]
 [JsonDerivedType(typeof(SpendPlayActionChangeEventDto),  "SpendPlayAction")]
 [JsonDerivedType(typeof(ReorderDeckChangeEventDto),      "ReorderDeck")]
+[JsonDerivedType(typeof(ShuffleHandIntoDeckChangeEventDto), "ShuffleHandIntoDeck")]
 [JsonDerivedType(typeof(GrantSupplyChangeEventDto),       "GrantSupply")]
 [JsonDerivedType(typeof(ProtectUnitsChangeEventDto),      "ProtectUnits")]
 [JsonDerivedType(typeof(RegisterBulletinCardChangeEventDto), "RegisterBulletinCard")]

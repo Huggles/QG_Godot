@@ -54,6 +54,7 @@ public static class GameMessageDisplay
         ForceDiscardHandCardsChangeEvent      => IconDiscardFromHand,
 
         ReorderDeckChangeEvent                => IconReorder,
+        ShuffleHandIntoDeckChangeEvent        => IconReorder,
 
         ScorePointsChangeEvent                => IconScorePoints,
 
@@ -146,8 +147,9 @@ public static class GameMessageDisplay
             ForceDiscardCardsChangeEvent d        => d.TargetFaction,
             ForceDiscardHandCardsChangeEvent d    => d.TargetFaction,
             ReorderDeckChangeEvent d              => d.TargetFaction,
+            ShuffleHandIntoDeckChangeEvent d      => d.TargetFaction,
 
-            _                                     => message.TriggeringFaction,
+            _                                    => message.TriggeringFaction,
         };
 
         // Last resort for a message that has no acting faction but does name a target — better a

@@ -174,6 +174,11 @@ public class RecycleCardChangeEventDto : ChangeEventDto
 /// <summary>No extra fields needed — TriggeringFaction is sufficient.</summary>
 public class SpendPlayActionChangeEventDto : ChangeEventDto { }
 
+public class ShuffleHandIntoDeckChangeEventDto : ChangeEventDto
+{
+    public List<int> ShuffledOrder { get; set; }
+}
+
 public class ReorderDeckChangeEventDto : ChangeEventDto
 {
     public List<int> ReorderedCardIds { get; set; }
