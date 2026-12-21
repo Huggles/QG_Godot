@@ -1,5 +1,5 @@
 {
-  "title": "Theater of War",
+  "title": "Improved Theater of War",
   "description": "The standard game with house rules. At the opening discard, each faction may once take a mulligan: shuffle its whole starting hand back into its deck and draw a new one.",
   "rules": {
     "OpeningMulligans": 1

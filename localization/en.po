@@ -333,7 +333,7 @@ msgid "RULESET_STANDARD"
 msgstr "Standard rules"
 
 msgid "RULESET_THEATER_OF_WAR_TITLE"
-msgstr "Theater of War"
+msgstr "Improved Theater of War"
 
 msgid "RULESET_THEATER_OF_WAR_DESCRIPTION"
 msgstr "The standard game with house rules. At the opening discard, each faction may once take a mulligan: shuffle its whole starting hand back into its deck and draw a new one."
