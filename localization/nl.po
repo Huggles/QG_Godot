@@ -431,7 +431,7 @@ msgid "RULESET_THEATER_OF_WAR_TITLE"
 msgstr "Verbeterd oorlogstoneel"
 
 msgid "RULESET_THEATER_OF_WAR_DESCRIPTION"
-msgstr "Het standaardspel met huisregels. Bij het afleggen aan het begin mag elke factie één keer een mulligan nemen: haar hele starthand terug in de stapel schudden en een nieuwe trekken. Increased Commonwealth Support, Imperial Designs en Forward Bases zijn herzien."
+msgstr "Het standaardspel met huisregels. Bij het afleggen aan het begin mag elke factie één keer een mulligan nemen: haar hele starthand terug in de stapel schudden en een nieuwe trekken. Increased Commonwealth Support, General Smuts Strengthens Ties to UK, Imperial Designs en Forward Bases zijn herzien."
 
 #. en: {0} min
 msgid "GAMEOPTS_MINUTES"
@@ -2598,6 +2598,10 @@ msgstr "Gebruik tijdens je speelstap nadat je een kaart hebt gespeeld. In plaats
 #. en: Recruit an Army in Africa and a Navy in the Southern Ocean or the Bay of Bengal.
 msgid "CARD_EventGeneralSmutsStrengthensTiestoUK_TEXT"
 msgstr "Rekruteer een leger in Afrika en een vloot in de Zuidelijke Oceaan of de Golf van Bengalen."
+
+#. en: Recruit an Army in North Africa and a Navy in the Bay of Bengal.
+msgid "CARD_EventGeneralSmutsStrengthensTiestoUK_IMPROVED_TEXT"
+msgstr "Rekruteer een leger in Noord-Afrika en een vloot in de Golf van Bengalen."
 
 #. en: Use when your piece in or adjacent to the United Kingdom is about to be removed. Do not remove that piece this turn.
 msgid "CARD_ResponseRAF_TEXT"

@@ -1,6 +1,6 @@
 {
   "title": "Improved Theater of War",
-  "description": "The standard game with house rules. At the opening discard, each faction may once take a mulligan: shuffle its whole starting hand back into its deck and draw a new one. Increased Commonwealth Support, Imperial Designs and Forward Bases are rebalanced.",
+  "description": "The standard game with house rules. At the opening discard, each faction may once take a mulligan: shuffle its whole starting hand back into its deck and draw a new one. Increased Commonwealth Support, General Smuts Strengthens Ties to UK, Imperial Designs and Forward Bases are rebalanced.",
   "rules": {
     "OpeningMulligans": 1
   },
@@ -11,6 +11,14 @@
       "ExecutionClass": "EventIncreasedCommonwealthSupportImproved",
       "TextKey": "CARD_EventIncreasedCommonwealthSupport_IMPROVED_TEXT",
       "Text": "Discard 3 cards from your hand to recruit a United Kingdom Army in India, Australia, or Canada.",
+      "MultipleActivationsPerTurn": false
+    },
+    {
+      "UniqueName": "EventGeneralSmutsStrengthensTiestoUK",
+      "Type": "EVENT",
+      "ExecutionClass": "EventGeneralSmutsStrengthensTiestoUKImproved",
+      "TextKey": "CARD_EventGeneralSmutsStrengthensTiestoUK_IMPROVED_TEXT",
+      "Text": "Recruit an Army in North Africa and a Navy in the Bay of Bengal.",
       "MultipleActivationsPerTurn": false
     },
     {

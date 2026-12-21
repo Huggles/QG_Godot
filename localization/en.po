@@ -336,7 +336,7 @@ msgid "RULESET_THEATER_OF_WAR_TITLE"
 msgstr "Improved Theater of War"
 
 msgid "RULESET_THEATER_OF_WAR_DESCRIPTION"
-msgstr "The standard game with house rules. At the opening discard, each faction may once take a mulligan: shuffle its whole starting hand back into its deck and draw a new one. Increased Commonwealth Support, Imperial Designs and Forward Bases are rebalanced."
+msgstr "The standard game with house rules. At the opening discard, each faction may once take a mulligan: shuffle its whole starting hand back into its deck and draw a new one. Increased Commonwealth Support, General Smuts Strengthens Ties to UK, Imperial Designs and Forward Bases are rebalanced."
 
 msgid "GAMEOPTS_MINUTES"
 msgstr "{0} min"
@@ -1988,6 +1988,9 @@ msgstr "Use during your Play step after playing a card. Instead of placing that 
 
 msgid "CARD_EventGeneralSmutsStrengthensTiestoUK_TEXT"
 msgstr "Recruit an Army in Africa and a Navy in the Southern Ocean or the Bay of Bengal."
+
+msgid "CARD_EventGeneralSmutsStrengthensTiestoUK_IMPROVED_TEXT"
+msgstr "Recruit an Army in North Africa and a Navy in the Bay of Bengal."
 
 msgid "CARD_ResponseRAF_TEXT"
 msgstr "Use when your piece in or adjacent to the United Kingdom is about to be removed. Do not remove that piece this turn."
