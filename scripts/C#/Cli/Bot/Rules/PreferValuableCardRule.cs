@@ -57,6 +57,13 @@ public sealed class PreferValuableCardRule : IBotLateRule
         {
             if (decision.Options[i].Kind != CliOptionKind.Card) continue;
             if (values[i] == null) sink.Unvalued(i);
+            // A table card's use may be declined for free: one known to cost more than it gains is not used. Scores alone
+            // never make the bot pass, so Frontal Assault paid two cards every time it was offered, for an empty space
+            // when no enemy army was in reach (2026-12-12). Vetoing every option passes the prompt. A use with an enemy
+            // piece to hit is always taken, as the user asked: early on two cards valued about one army kill, so Frontal
+            // Assault was declined even with an army next door.
+            else if (decision.Spec.Kind == "ActivateCard" && values[i].Value < 0 && !HasUnitTarget(decision.Options[i].Id))
+                sink.Veto(i, $"costs more than it gains ({values[i].Value:0.##} VP)");
             else if (values[i].Value + later[i] != 0) sink.Score(i, values[i].Value + later[i]);
         }
 
@@ -65,6 +72,10 @@ public sealed class PreferValuableCardRule : IBotLateRule
     }
 
     internal const string ScratchKey = "prefer_valuable_card.values";
+
+    /// <summary>Whether the card, used now, could hit a piece (Frontal Assault: an enemy army in or next to the space battled).</summary>
+    private static bool HasUnitTarget(int cardId) =>
+        CardState.ForId(cardId)?.CardLogic?.Targets()?.Targets.Any(t => t.Kind == TargetKind.Unit) == true;
 
     /// <summary>A play over the card budget is kept while every other searched play is worth under this (<c>bot_budget_escape_vp</c>, 1).</summary>
     public static double BudgetEscapeVp => CliArgs.GetDouble("bot_budget_escape_vp", 1.0);

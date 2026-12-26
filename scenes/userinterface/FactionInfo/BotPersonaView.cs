@@ -8,7 +8,7 @@ using Godot;
 public partial class BotPersonaView : PanelContainer
 {
     private static readonly FontVariation Font = GD.Load<FontVariation>("res://scenes/menu/theme/MenuFontBodyBold.tres");
-    private const int FontSize = 11;
+    private const int FontSize = 14;
     /// <summary>The faction whose persona this shows; set before it enters the tree.</summary>
     public Faction Faction;
 

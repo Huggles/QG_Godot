@@ -71,6 +71,19 @@ public partial class GameSettings : SingletonNode<GameSettings>
 
     private static readonly int[] BannerChoices = { 80, 90, 100, 110, 120 };
 
+    /// <summary>Country and sea names on the board, as a percentage of their base size; picked from <see cref="MapLabelChoices"/>.</summary>
+    public int MapLabelPercent { get; private set; } = DefaultMapLabelPercent;
+    /// <summary>
+    /// Above 100 by default: at the zoom that fits the whole board on screen the base size reads well on
+    /// a large monitor but is too small on a laptop, and the bigger size still fits the countries.
+    /// </summary>
+    private const int DefaultMapLabelPercent = 125;
+    private static readonly int[] MapLabelChoices = { 100, 125, 150, 175 };
+
+    /// <summary>How big the cards in the hand fan are drawn; picked from <see cref="HandCardChoices"/>.</summary>
+    public int HandCardPercent { get; private set; } = 100;
+    private static readonly int[] HandCardChoices = { 80, 90, 100, 110, 120, 130 };
+
     /// <summary>
     /// The language the game is shown in, as a code from <see cref="Localization.SupportedLanguages"/>.
     /// A first launch takes the operating system's language when the game has it.
@@ -144,6 +157,8 @@ public partial class GameSettings : SingletonNode<GameSettings>
     public static bool IsAutoPlaceNamedSpace => Instance.AutoPlaceNamedSpace;
     public static float ModalCardScale => Instance.ModalCardPercent / 100f;
     public static float BannerScale => Instance.BannerPercent / 100f;
+    public static float MapLabelScale => Instance.MapLabelPercent / 100f;
+    public static float HandCardScale => Instance.HandCardPercent / 100f;
     public static bool IsDebugTeamsSwapped => OS.GetCmdlineUserArgs().Contains("swapped_teams=true");
 
     /// <summary>
@@ -223,6 +238,10 @@ public partial class GameSettings : SingletonNode<GameSettings>
 
     /// <summary>Same guard as <see cref="ValidChatHide"/>: only sizes the picker offers.</summary>
     private static int ValidBannerPercent(int percent) => System.Array.IndexOf(BannerChoices, percent) >= 0 ? percent : 100;
+    public void SetMapLabelPercent(int percent)        { MapLabelPercent = ValidMapLabelPercent(percent); Save(); }
+    private static int ValidMapLabelPercent(int percent) => System.Array.IndexOf(MapLabelChoices, percent) >= 0 ? percent : DefaultMapLabelPercent;
+    public void SetHandCardPercent(int percent)        { HandCardPercent = ValidHandCardPercent(percent); Save(); }
+    private static int ValidHandCardPercent(int percent) => System.Array.IndexOf(HandCardChoices, percent) >= 0 ? percent : 100;
     /// <summary>Saves the language and switches to it straight away; open screens re-translate in place.</summary>
     public void SetLanguage(string code)
     {
@@ -336,6 +355,8 @@ public partial class GameSettings : SingletonNode<GameSettings>
             ChatHideSeconds   = ValidChatHide(config.GetValue(Section, "chat_hide_seconds", 5).As<int>());
             ModalCardPercent  = ValidModalCardPercent(config.GetValue(Section, "modal_card_percent", 100).As<int>());
             BannerPercent     = ValidBannerPercent(config.GetValue(Section, "banner_percent", 100).As<int>());
+            MapLabelPercent   = ValidMapLabelPercent(config.GetValue(Section, "map_label_percent", DefaultMapLabelPercent).As<int>());
+            HandCardPercent   = ValidHandCardPercent(config.GetValue(Section, "hand_card_percent", 100).As<int>());
             LastJoinIp        = config.GetValue(Section, "last_join_ip", "127.0.0.1").AsString();
             _playerToken      = config.GetValue(Section, "player_token", "").AsString();
             LastJoinPort      = config.GetValue(Section, "last_join_port", MultiplayerLobby.DEFAULT_PORT).As<int>();
@@ -418,6 +439,8 @@ public partial class GameSettings : SingletonNode<GameSettings>
         config.SetValue(Section, "chat_hide_seconds",     ChatHideSeconds);
         config.SetValue(Section, "modal_card_percent",    ModalCardPercent);
         config.SetValue(Section, "banner_percent",        BannerPercent);
+        config.SetValue(Section, "map_label_percent",     MapLabelPercent);
+        config.SetValue(Section, "hand_card_percent",     HandCardPercent);
         config.SetValue(Section, "last_join_ip",          LastJoinIp);
         config.SetValue(Section, "player_token",          _playerToken ?? "");
         config.SetValue(Section, "last_join_port",        LastJoinPort);

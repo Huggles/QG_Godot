@@ -54,7 +54,7 @@ offset_right = -10.0
 offset_bottom = 28.0
 theme_override_colors/font_color = Color(0.69, 0.66, 0.58, 1)
 theme_override_fonts/font = ExtResource("3_caps")
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 16
 text = "HUD_TIMER_WAITING_FOR_INPUT"
 horizontal_alignment = 1
 
@@ -75,7 +75,7 @@ grow_horizontal = 0
 grow_vertical = 0
 tooltip_text = "HUD_TIMER_TOOLTIP_FORCE_TIMEOUT"
 focus_mode = 0
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 15
 text = "»"
 
 [node name="InputTimerValue" type="Label" parent="InputTimerPanel" unique_id=369335130]

@@ -18,8 +18,9 @@ public static class DisplaySettings
     /// The resolutions offered in the Video tab, largest last.
     ///
     /// 16:9 only, on purpose: the project renders a 1920x1080 viewport with
-    /// <c>stretch/mode="canvas_items"</c> and Godot's default <c>keep</c> aspect, so any other ratio
-    /// letterboxes rather than showing more of the board.
+    /// <c>stretch/mode="canvas_items"</c>, and the HUD and board are laid out for that ratio. The
+    /// <c>expand</c> aspect lets a fullscreen window on another ratio use the whole screen, but a
+    /// window the player sizes is kept to the ratio things were built for.
     /// </summary>
     private static readonly Vector2I[] Ladder =
     {

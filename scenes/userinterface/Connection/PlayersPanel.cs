@@ -57,7 +57,7 @@ public partial class PlayersPanel : PanelContainer
     private void AddRow(PlayerConnectionRow row)
     {
         Label name = new() { Text = row.Name };
-        name.AddThemeFontSizeOverride("font_size", 14);
+        name.AddThemeFontSizeOverride("font_size", 17);
         Rows.AddChild(name);
 
         HBoxContainer flags = BuildFlags(row.SeatId);
@@ -66,7 +66,7 @@ public partial class PlayersPanel : PanelContainer
 
         (string text, Color color) = Status(row);
         Label status = new() { Text = text, HorizontalAlignment = HorizontalAlignment.Right };
-        status.AddThemeFontSizeOverride("font_size", 14);
+        status.AddThemeFontSizeOverride("font_size", 17);
         status.AddThemeColorOverride("font_color", color);
         Rows.AddChild(status);
     }

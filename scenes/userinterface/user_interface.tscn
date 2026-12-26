@@ -39,7 +39,7 @@
 
 [sub_resource type="LabelSettings" id="LabelSettings_skipbtn"]
 font = ExtResource("ig_body")
-font_size = 15
+font_size = 18
 font_color = Color(0.929, 0.898, 0.82, 1)
 
 [sub_resource type="StyleBoxFlat" id="Skip_normal"]
@@ -403,7 +403,7 @@ layout_mode = 2
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 18
 toggle_mode = true
 text = "Country Labels"
 
@@ -411,7 +411,7 @@ text = "Country Labels"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 18
 text = "View: Normal"
 
 [node name="Board3DButton" type="Button" parent="MiniMenu/MiniMenuModal/MarginContainer/VBoxContainer" unique_id=1615541713]
@@ -425,7 +425,7 @@ text = "Board: 2D"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 18
 toggle_mode = true
 text = "Players"
 

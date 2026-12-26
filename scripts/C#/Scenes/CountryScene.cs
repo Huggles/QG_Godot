@@ -145,9 +145,11 @@ public partial class CountryScene : Control
 		StraightState.OnReady();
 
 		CountryLabel.Visible = GameSettings.ShowCountryLabels;
+		ApplyLabelSize();
 
 		EventBus.Instance.WorldPresentationViewChanged += OnWorldPresentationViewChanged;
 		EventBus.Instance.CountryNamesToggled += OnCountryNameToggled;
+		EventBus.Instance.MapLabelSizeChanged += ApplyLabelSize;
 		EventBus.Instance.GameStateRecalculated += OnGameStateRecalculated;
 		OnGameStateRecalculated();
 
@@ -161,7 +163,30 @@ public partial class CountryScene : Control
 		CountryState.Tags.TagRemoved -= OnTagRemoved;
 		EventBus.Instance.WorldPresentationViewChanged -= OnWorldPresentationViewChanged;
 		EventBus.Instance.CountryNamesToggled -= OnCountryNameToggled;
+		EventBus.Instance.MapLabelSizeChanged -= ApplyLabelSize;
 		EventBus.Instance.GameStateRecalculated -= OnGameStateRecalculated;
+	}
+
+	/// <summary>The scene's LabelSettings before the Map Label Size setting is applied.</summary>
+	private LabelSettings _baseLabelSettings;
+
+	/// <summary>
+	/// Sizes the name by the Map Label Size setting. Works on a copy: the scene's LabelSettings resource is
+	/// shared with the faction banners, which must not grow with it. Outline and shadow scale along, so
+	/// the text keeps the same weight at every size.
+	/// </summary>
+	private void ApplyLabelSize()
+	{
+		_baseLabelSettings ??= CountryLabel.LabelSettings;
+		if (_baseLabelSettings == null) return;
+
+		float scale = GameSettings.MapLabelScale;
+		LabelSettings sized = (LabelSettings)_baseLabelSettings.Duplicate();
+		sized.FontSize = Mathf.RoundToInt(_baseLabelSettings.FontSize * scale);
+		sized.OutlineSize = Mathf.RoundToInt(_baseLabelSettings.OutlineSize * scale);
+		sized.ShadowSize = Mathf.RoundToInt(_baseLabelSettings.ShadowSize * scale);
+		sized.ShadowOffset = _baseLabelSettings.ShadowOffset * scale;
+		CountryLabel.LabelSettings = sized;
 	}
 
 	private void OnCountryNameToggled(bool show)

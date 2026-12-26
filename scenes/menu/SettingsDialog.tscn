@@ -494,6 +494,84 @@ theme_override_font_sizes/font_size = 17
 text = "SETTINGS_GAMEPLAY_BANNER_SIZE_HINT"
 autowrap_mode = 3
 
+[node name="MapLabelSizeSetting" type="VBoxContainer" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/Gameplay/GameplayMargin/GameplaySettings"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="MapLabelSizeRow" type="HBoxContainer" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/Gameplay/GameplayMargin/GameplaySettings/MapLabelSizeSetting"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="MapLabelSizeLabel" type="Label" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/Gameplay/GameplayMargin/GameplaySettings/MapLabelSizeSetting/MapLabelSizeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "SETTINGS_GAMEPLAY_MAP_LABEL_SIZE_LABEL"
+
+[node name="MapLabelSizeOption" type="OptionButton" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/Gameplay/GameplayMargin/GameplaySettings/MapLabelSizeSetting/MapLabelSizeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(380, 0)
+layout_mode = 2
+size_flags_vertical = 4
+auto_translate_mode = 2
+selected = 1
+item_count = 4
+popup/item_0/text = "100%"
+popup/item_0/id = 100
+popup/item_1/text = "125%"
+popup/item_1/id = 125
+popup/item_2/text = "150%"
+popup/item_2/id = 150
+popup/item_3/text = "175%"
+popup/item_3/id = 175
+
+[node name="MapLabelSizeHint" type="Label" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/Gameplay/GameplayMargin/GameplaySettings/MapLabelSizeSetting"]
+layout_mode = 2
+theme_type_variation = &"MenuMuted"
+theme_override_font_sizes/font_size = 17
+text = "SETTINGS_GAMEPLAY_MAP_LABEL_SIZE_HINT"
+autowrap_mode = 3
+
+[node name="HandCardSizeSetting" type="VBoxContainer" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/Gameplay/GameplayMargin/GameplaySettings"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="HandCardSizeRow" type="HBoxContainer" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/Gameplay/GameplayMargin/GameplaySettings/HandCardSizeSetting"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="HandCardSizeLabel" type="Label" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/Gameplay/GameplayMargin/GameplaySettings/HandCardSizeSetting/HandCardSizeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "SETTINGS_GAMEPLAY_HAND_CARD_SIZE_LABEL"
+
+[node name="HandCardSizeOption" type="OptionButton" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/Gameplay/GameplayMargin/GameplaySettings/HandCardSizeSetting/HandCardSizeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(380, 0)
+layout_mode = 2
+size_flags_vertical = 4
+auto_translate_mode = 2
+selected = 2
+item_count = 6
+popup/item_0/text = "80%"
+popup/item_0/id = 80
+popup/item_1/text = "90%"
+popup/item_1/id = 90
+popup/item_2/text = "100%"
+popup/item_2/id = 100
+popup/item_3/text = "110%"
+popup/item_3/id = 110
+popup/item_4/text = "120%"
+popup/item_4/id = 120
+popup/item_5/text = "130%"
+popup/item_5/id = 130
+
+[node name="HandCardSizeHint" type="Label" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/Gameplay/GameplayMargin/GameplaySettings/HandCardSizeSetting"]
+layout_mode = 2
+theme_type_variation = &"MenuMuted"
+theme_override_font_sizes/font_size = 17
+text = "SETTINGS_GAMEPLAY_HAND_CARD_SIZE_HINT"
+autowrap_mode = 3
+
 [node name="ChatGap" type="Control" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/Gameplay/GameplayMargin/GameplaySettings"]
 custom_minimum_size = Vector2(0, 10)
 layout_mode = 2

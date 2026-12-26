@@ -15,7 +15,7 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 [application]
 
 config/name="Quartermaster General WW2"
-config/version="0.9.11"
+config/version="0.9.12"
 run/main_scene="res://scenes/menu/MainScene.tscn"
 config/features=PackedStringArray("4.7", "C#", "Forward Plus")
 boot_splash/show_image=false
@@ -56,6 +56,7 @@ settings/addon_root_folder="res://addons/debug_draw_3d"
 window/size/viewport_width=1920
 window/size/viewport_height=1080
 window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
 
 [dotnet]
 

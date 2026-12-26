@@ -21,7 +21,7 @@ corner_radius_bottom_left = 3
 
 [sub_resource type="LabelSettings" id="LabelSettings_round"]
 font = ExtResource("2_display")
-font_size = 17
+font_size = 19
 font_color = Color(0.929, 0.898, 0.82, 1)
 outline_size = 4
 outline_color = Color(0, 0, 0, 0.7)
