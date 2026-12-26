@@ -96,8 +96,7 @@ public class SaveGame
     public SaveGameType? GameType { get; set; }
 
     /// <summary>
-    /// The AI seats' difficulty, so a reloaded skirmish plays against the same bots. Null in older saves,
-    /// which then get whatever the menus last held.
+    /// The AI seats' difficulty, so a reloaded skirmish keeps it. Null in older saves, which count as Hard.
     /// </summary>
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public AiDifficulty? AiDifficulty { get; set; }

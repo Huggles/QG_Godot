@@ -18,10 +18,10 @@ comment that is the best explanation of that piece: read it before changing the 
   options), asks the **rules** (`BotRuleEngine`) for vetoes and scores, groups the options into tiers by score and picks
   inside the top tier. All randomness comes from one counted stream (`decision_seed`), so a seed replays a game exactly.
 - Two places use the same bot:
-  - **GUI AI seats**: `scripts/C#/Ai/AiSeatRuntime.cs`. `SeatRules` is the rule list. `HardSwitches` are the valuation
-    switches a Hard seat plays with (`bot_material, bot_reach, bot_card_value, bot_scarcity, bot_threat, bot_pimc,
-    bot_ismcts, bot_deck_tempo`); `SeatSwitches` are on at every difficulty (`bot_fund_builds, bot_tiebreak_nudges,
-    bot_delayed_cards`). The GUI forces them per faction with `BotSides.Force`.
+  - **GUI AI seats**: `scripts/C#/Ai/AiSeatRuntime.cs`. `SeatRules` is the rule list. `SeatSwitches` are the valuation
+    switches every seat plays with (`bot_material, bot_reach, bot_card_value, bot_scarcity, bot_threat, bot_pimc,
+    bot_ismcts, bot_deck_tempo, bot_fund_builds, bot_tiebreak_nudges, bot_delayed_cards`), forced per faction with `BotSides.Force`. The skirmish
+    screen's Normal/Hard picker (`AiDifficulty`) changes only the start cards (§5): Normal gets none.
   - **Headless sims** (`cli=true sim=true`): every switch is off unless passed on the command line (see §9).
 - A switch is read with `BotSides.Includes("bot_x", default, faction)`: values `all|none|AXIS|ALLIES`, so one side can
   play with a change and the other without.
@@ -76,7 +76,7 @@ Rules (`Rules/`), with the prompt kinds they answer:
    `bot_plan_turns` (3) own turns, **every other faction idle**, cheap. Pass is a first choice too. Keeps the best
    `bot_plan_keep` (3) first cards; each kept card carries its plan (the cards for our turns 2 and 3).
    Logged `PLANS X 3 turns in N ms: A > B > C = v; ...`. `bot_own_plans=none` restores the pre-plan search.
-4. **Search** each kept card against enemy replies: `IsmctsSearch.Values` (Hard) or `PimcSearch.Values`. The result is
+4. **Search** each kept card against enemy replies: `IsmctsSearch.Values` (AI seats) or `PimcSearch.Values`. The result is
    each card's **gain over passing**, in VP. Since 2026-12-03 the gain is the mean of the per-deal differences (card lane minus pass lane on the same deal) with the top and bottom `bot_ismcts_trim` (10%) cut: one enemy tree choice flipping between lanes swung single deals by 34 VP. Logged `ISMCTS X 2x24 passes, depth D (plans), N cards in M ms: card=v ...`.
 5. Total = `search + later + threat`. **Reallocate Resources** stays only if it beats the best other play by
    `bot_reallocate_lead` (1.5x). Logged `REALLOCATE ...` when dropped.
@@ -98,11 +98,11 @@ Everything is in **victory points, relative to the live board, for our team minu
 |---|---|---|
 | score | VP gained on the fork now (minus projected charges) | always |
 | supply-star income | VP/turn from stars × `Horizon` (rounds left). The VP formula mirrors `StepRules.AddVictoryPoints` in `VpMath` (a solo star pays 2; sharing a star with a teammate is team-neutral; a star pays only a faction it is a Supply space for, `BoardState.IsSupplySpace`, so Ukraine pays the Axis nothing under Scorched Earth) | always |
-| threat | with `bot_threat`, a star an enemy can attack loses `bot_threat_rounds` (0.5) rounds of income (×0.5 if our team can hit every attacker first) | Hard |
+| threat | with `bot_threat`, a star an enemy can attack loses `bot_threat_rounds` (0.5) rounds of income (×0.5 if our team can hit every attacker first) | AI seats |
 | status VP | Status-card VP/turn × min(horizon, `bot_status_turns` 5) | `bot_value_status` all |
-| material | each piece worth its space (`SpaceMaps`, §5) × `bot_material_vp` (1) | Hard |
-| reach | half (`bot_reach_weight`) of the income our best next build could add, for the rounds before an enemy could get there | Hard |
-| cards | each card gained/lost × `CardWorth` (mean play value of the hand, ≥ 1). With `bot_scarcity`: a hand card lost costs a play (its own **price**, `HandPrices`, ≥ average, ≥ agenda floor); a deck card lost `bot_deck_card_vp` (1); turns the cards cannot cover cost a play + 1 VP each | Hard |
+| material | each piece worth its space (`SpaceMaps`, §5) × `bot_material_vp` (1) | AI seats |
+| reach | half (`bot_reach_weight`) of the income our best next build could add, for the rounds before an enemy could get there | AI seats |
+| cards | each card gained/lost × `CardWorth` (mean play value of the hand, ≥ 1). With `bot_scarcity`: a hand card lost costs a play (its own **price**, `HandPrices`, ≥ average, ≥ agenda floor); a deck card lost `bot_deck_card_vp` (1); turns the cards cannot cover cost a play + 1 VP each | AI seats |
 
 `Horizon` = max(MaxRound − Round, 1). Caches (`CardWorth`, prices) are per board state; `ForgetCaches` drops them.
 
@@ -133,7 +133,7 @@ Pieces of supporting code: `VpMath` (exact VP formula and reach), `MapDistance` 
   roll were removed 2026-12-02.
 - **Start cards** (`StartCards` per persona, `bot_persona_cards`, all): an AI seat's persona is dealt these in its opening
   hand. `GameModeMultiplayerDefault.ShuffleDecks` moves them to the top of the shuffled deck (inside the shuffle's
-  history entry, which names no cards), logged `AI persona X starts with ...`. A person's faction gets none. Drafted
+  history entry, which names no cards), logged `AI persona X starts with ...`. A person's faction gets none, nor does a Normal AI. Drafted
   2026-12-03 as the start agenda's two highest-rated Status/Response cards; a faction-wide `StartCards` list comes first
   (Germany Forced Conscription or Build Army, UK Build Navy). An entry may be a **chance group**, a list such as
   `[ "A", "B", "C" ]`: one of its cards, each as likely, rolled from the game seed, faction and entry index
@@ -219,7 +219,7 @@ A="cli=true sim=true seed=42 decision_seed=3 scenario=Scenario_Basic verbose=tru
 "$G" --headless --log-file <scratch>/x.log --path . -- $A < /dev/null > <scratch>/x.txt 2>&1
 ```
 
-That is a Hard game for all six factions; a whole game takes 20–40 min, so run it in the background. `sim_max_turns=N`
+That is the AI-seat setup for all six factions; a whole game takes 20–40 min, so run it in the background. `sim_max_turns=N`
 stops early. Strip colours before grepping: `sed 's/\x1b\[[0-9;]*m//g'`.
 
 - **Compare**: add `bot_compare=bot_own_plans` (any switch list): each decision is also scored with those switches off,

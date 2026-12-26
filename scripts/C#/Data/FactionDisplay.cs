@@ -68,7 +68,7 @@ public static class FactionDisplay
         return PlayerFactionRegistry.GetDisplayNameForFaction(faction);
     }
 
-    /// <summary>What every AI-controlled faction is called. Every AI plays Hard, so there is no level to name.</summary>
+    /// <summary>What every AI-controlled faction is called. The difficulty is not part of the name.</summary>
     public static string AiName => "AI";
 
     /// <summary>UNITED_STATES → "United States". Only used when there is no FactionData row.</summary>

@@ -16,7 +16,7 @@ using System.Linq;
 /// could only ever be wrong, and it would turn "why did my click do nothing" into a two-layer
 /// question.
 /// </summary>
-/// <summary>How well an AI seat plays. See <see cref="AiSeatRuntime.HardSwitches"/>.</summary>
+/// <summary>How strong the AI seats are. Both think the same; only Hard is dealt its personas' start cards (<see cref="BotPersonas.StartCards"/>).</summary>
 public enum AiDifficulty
 {
     Normal,
@@ -26,7 +26,7 @@ public enum AiDifficulty
 public static class AiSeatRuntime
 {
     /// <summary>
-    /// The valuation terms a Hard seat plays with, on top of <see cref="SeatRules"/>: pieces worth
+    /// The valuation terms every AI seat plays with, on top of <see cref="SeatRules"/>: pieces worth
     /// what it costs to rebuild them, income one build away, cards priced by the plays in hand, and the
     /// deck running out (see ProjectionValuer). Measured in the sim at +14 and +16 points of win rate
     /// for the Allies on two deals (sim/lessons/2026-10-12-lookahead-and-unit-value.md), at about half
@@ -34,22 +34,17 @@ public static class AiSeatRuntime
     /// move, and no gain yet measured on top of these. The own card play is searched with bot_ismcts (a tree of
     /// every faction's choices to our next turn, about 0.9 s a play), which takes over from bot_pimc; neither's
     /// strength is measured yet, they were judged on example picks. bot_deck_tempo prices a card Reallocate takes from
-    /// the deck by the turns it saves over drawing a copy.
+    /// the deck by the turns it saves over drawing a copy. The last three price choices that were otherwise random (pool recalls,
+    /// equal targets).
     /// </summary>
-    public static readonly string[] HardSwitches = { "bot_material", "bot_reach", "bot_card_value", "bot_scarcity", "bot_threat", "bot_pimc", "bot_ismcts", "bot_deck_tempo" };
+    public static readonly string[] SeatSwitches = { "bot_material", "bot_reach", "bot_card_value", "bot_scarcity", "bot_threat", "bot_pimc", "bot_ismcts", "bot_deck_tempo",
+        "bot_fund_builds", "bot_tiebreak_nudges", "bot_delayed_cards" };
 
-    /// <summary>On at every difficulty: they price choices that were otherwise random (pool recalls, equal targets), not play strength.</summary>
-    public static readonly string[] SeatSwitches = { "bot_fund_builds", "bot_tiebreak_nudges", "bot_delayed_cards" };
-
-    /// <summary>Set the forced valuation switches for <paramref name="factions"/> to the session's difficulty.</summary>
-    private static void ApplyDifficulty(IEnumerable<Faction> factions)
+    /// <summary>Force the <see cref="SeatSwitches"/> on for <paramref name="factions"/>, at every difficulty.</summary>
+    private static void ForceSeatSwitches(IEnumerable<Faction> factions)
     {
-        bool hard = GameManager.PendingAiDifficulty == AiDifficulty.Hard;
         foreach (Faction faction in factions)
-        {
-            foreach (string name in HardSwitches) BotSides.Force(name, faction, hard);
             foreach (string name in SeatSwitches) BotSides.Force(name, faction, true);
-        }
     }
 
     /// <summary>The factions <paramref name="seat"/> plays.</summary>
@@ -57,8 +52,8 @@ public static class AiSeatRuntime
         StaticGameData.PlayableFactions.Where(f => PlayerFactionRegistry.GetPlayerSceneForFaction(f) == seat).ToList();
 
     /// <summary>
-    /// The host's difficulty, copied to every peer by StartSession (and on rejoin) so all of them can
-    /// name the bots by it (<see cref="FactionDisplay.PlayerNameFor"/>). Every seat in a session plays at it.
+    /// The host's difficulty, copied to every peer by StartSession (and on rejoin) and kept in saves.
+    /// Every AI seat in a session has it.
     /// </summary>
     public static AiDifficulty SessionDifficulty { get; set; } = AiDifficulty.Hard;
 
@@ -122,7 +117,7 @@ public static class AiSeatRuntime
                 installation.Seats.Add(seat);
             }
 
-            ApplyDifficulty(aiFactions);
+            ForceSeatSwitches(aiFactions);
             // Only a bot's faction follows its persona's agenda; a person's keeps its persona for a takeover.
             BotPersonas.SetBotPlays(StaticGameData.PlayableFactions.Except(aiFactions), false);
             BotPersonas.SetBotPlays(aiFactions, true);
@@ -131,7 +126,7 @@ public static class AiSeatRuntime
 
             DebugUtilities.PrintAi(
                 $"AI seats installed for {string.Join(", ", aiFactions)} " +
-                $"({installation.Seats.Count} seat(s), {GameManager.PendingAiDifficulty})");
+                $"({installation.Seats.Count} seat(s), {SessionDifficulty})");
         }
         catch (Exception e)
         {
@@ -159,7 +154,7 @@ public static class AiSeatRuntime
         }
 
         seat.Bot ??= BuildBot(seat);
-        ApplyDifficulty(FactionsOf(seat));
+        ForceSeatSwitches(FactionsOf(seat));
         BotPersonas.SetBotPlays(FactionsOf(seat), true);
         if (!Current.Seats.Contains(seat)) Current.Seats.Add(seat);
         DebugUtilities.PrintAi($"AI seat took over {seat.PlayerName}");

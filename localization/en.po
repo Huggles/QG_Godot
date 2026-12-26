@@ -432,6 +432,18 @@ msgstr "Select a scenario to see its description."
 msgid "SKIRMISH_HDR_OPTIONS"
 msgstr "OPTIONS"
 
+msgid "SKIRMISH_OPPONENTS_LABEL"
+msgstr "Opponents"
+
+msgid "SKIRMISH_AI_TOOLTIP"
+msgstr "Both play equally well. Hard AI factions also start with key cards for their plan in their opening hand; Normal AI factions draw a random hand, like you."
+
+msgid "SKIRMISH_AI_NORMAL"
+msgstr "Normal AI"
+
+msgid "SKIRMISH_AI_HARD"
+msgstr "Hard AI"
+
 msgid "SKIRMISH_HDR_YOUR_FACTIONS"
 msgstr "YOUR FACTIONS"
 

@@ -29,7 +29,6 @@ public static class CardAudit
         _done = true;
         foreach (Faction faction in StaticGameData.PlayableFactions)
         {
-            foreach (string name in AiSeatRuntime.HardSwitches) BotSides.Force(name, faction, true);
             foreach (string name in AiSeatRuntime.SeatSwitches) BotSides.Force(name, faction, true);
         }
         ProjectionValuer.ForgetCaches();

@@ -44,6 +44,7 @@ public partial class SkirmishScreen : Control
 	private CheckBox _openingDiscardCheckBox;
 	private CheckBox _factionIntroCheckBox;
 	private ExpansionToggles _expansionToggles;
+	private OptionButton _aiDifficultyPicker;
 	private RulesetPicker _rulesetPicker;
 
 	/// <summary>
@@ -106,6 +107,12 @@ public partial class SkirmishScreen : Control
 		_factionIntroCheckBox   = GetNode<CheckBox>("%FactionIntroCheckBox");
 		_factionIntroCheckBox.Visible = GameContext.IsDebugMode; // a release build always plays it, unless in debug mode
 		_expansionToggles = new ExpansionToggles(_openingDiscardCheckBox);
+
+		// Item ids are the enum values, so the pick reads straight back as an AiDifficulty.
+		_aiDifficultyPicker = GetNode<OptionButton>("%AiDifficultyOptionButton");
+		_aiDifficultyPicker.AddItem("SKIRMISH_AI_NORMAL", (int)AiDifficulty.Normal);
+		_aiDifficultyPicker.AddItem("SKIRMISH_AI_HARD", (int)AiDifficulty.Hard);
+		_aiDifficultyPicker.Select(_aiDifficultyPicker.GetItemIndex((int)GameManager.PendingAiDifficulty));
 
 		_seedInput           = GetNode<LineEdit>("%SeedInput");
 		_randomizeSeedButton = GetNode<Button>("%RandomizeSeedButton");
@@ -382,7 +389,7 @@ public partial class SkirmishScreen : Control
 		GameManager.PendingRuleset = GetNode<GameManager>("/root/GameManager").SelectedScenario?.IsTutorial == true
 			? null
 			: _rulesetPicker.SelectedId;
-		GameManager.PendingAiDifficulty = AiDifficulty.Hard; // every AI plays Hard
+		GameManager.PendingAiDifficulty = (AiDifficulty)_aiDifficultyPicker.GetSelectedId();
 		BotPersonas.Chosen = _seats.Keys.Where(faction => !EffectiveHuman(faction) && PersonaFor(faction) != null)
 			.ToDictionary(faction => faction, faction => PersonaFor(faction).Id);
 

@@ -557,6 +557,22 @@ msgstr "Kies een scenario om de beschrijving te zien."
 msgid "SKIRMISH_HDR_OPTIONS"
 msgstr "OPTIES"
 
+#. en: Opponents
+msgid "SKIRMISH_OPPONENTS_LABEL"
+msgstr "Tegenstanders"
+
+#. en: Both play equally well. Hard AI factions also start with key cards for their plan in their opening hand; Normal AI factions draw a random hand, like you.
+msgid "SKIRMISH_AI_TOOLTIP"
+msgstr "Beide spelen even goed. Moeilijke AI-facties beginnen ook met sleutelkaarten voor hun plan in hun openingshand; normale AI-facties trekken een willekeurige hand, net als jij."
+
+#. en: Normal AI
+msgid "SKIRMISH_AI_NORMAL"
+msgstr "Normale AI"
+
+#. en: Hard AI
+msgid "SKIRMISH_AI_HARD"
+msgstr "Moeilijke AI"
+
 #. en: YOUR FACTIONS
 msgid "SKIRMISH_HDR_YOUR_FACTIONS"
 msgstr "JOUW FACTIES"

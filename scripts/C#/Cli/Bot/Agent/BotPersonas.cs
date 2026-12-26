@@ -192,10 +192,11 @@ public static class BotPersonas
 
     /// <summary>
     /// The cards <paramref name="faction"/>'s persona starts with in its opening hand, while a bot plays it: a person's
-    /// faction gets none. <c>bot_persona_cards=all|none|AXIS|ALLIES</c>, all by default.
+    /// faction gets none, nor does a Normal AI. <c>bot_persona_cards=all|none|AXIS|ALLIES</c>, all by default.
     /// </summary>
     public static IReadOnlyList<string> StartCards(Faction faction)
     {
+        if (AiSeatRuntime.SessionDifficulty == AiDifficulty.Normal) return Array.Empty<string>();
         if (!Applies(faction) || !BotPlays(faction) || !BotSides.Includes("bot_persona_cards", "all", faction)) return Array.Empty<string>();
         if (For(faction) is not { } state) return Array.Empty<string>();
         // The faction's own (a Build Navy for every UK persona), then the persona's; a chance group deals one of its cards.
