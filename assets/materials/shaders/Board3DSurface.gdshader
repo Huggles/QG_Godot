@@ -49,7 +49,13 @@ void fragment() {
 		vec3 up = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 		float steep = 1.0 - clamp(dot(NORMAL, up), 0.0, 1.0);
 		albedo = mix(albedo, vec3(0.20, 0.17, 0.13), smoothstep(0.12, 0.45, steep) * 0.7);
-		albedo = mix(albedo, vec3(0.80, 0.82, 0.85), smoothstep(0.50, 0.78, height + (albedo.g - 0.4) * 0.3) * 0.8);
+		// Mountains get crags from the noise, and snow only where it is high and not too steep.
+		vec2 crag = texture(wave_normals, UV * map_size / 170.0).xy * 2.0 - 1.0 + (texture(wave_normals, UV * map_size / 61.0).xy * 2.0 - 1.0) * 0.7;
+		float mountain = smoothstep(0.22, 0.48, height);
+		NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(crag.x, 0.0, crag.y, 0.0)).xyz * mountain * 0.75);
+		float line = height + (crag.x + crag.y) * 0.22 - steep * 0.35;
+		albedo = mix(albedo, vec3(0.26, 0.23, 0.19), mountain * 0.45);
+		albedo = mix(albedo, vec3(0.56, 0.60, 0.67), smoothstep(0.52, 0.64, line) * 0.85);
 	}
 
 	// The four nearest id texels, blended, so country edges are not stair-stepped.

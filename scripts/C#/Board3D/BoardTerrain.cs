@@ -240,6 +240,8 @@ public class BoardTerrain
                 float mountain = Ranges.Max(range => range.Height * Falloff(range, at));
                 if (mountain > 0.01f) relief += mountain * (0.55f + 0.45f * rough.GetNoise2Dv(at));
                 relief *= Mathf.Lerp(0.12f, 1f, Mathf.SmoothStep(35, 95, toFlat[i] * Cell));
+                float edge = Mathf.Min(Mathf.Min(at.X, MapSize.X - at.X), Mathf.Min(at.Y, MapSize.Y - at.Y));
+                relief *= Mathf.Lerp(0.15f, 1f, Mathf.SmoothStep(0, 110, edge)); // stays below the frame
                 heights[i] = 0.13f * (1 - Mathf.Exp(-shore / 7f)) + relief * inland;
             }
         return heights;

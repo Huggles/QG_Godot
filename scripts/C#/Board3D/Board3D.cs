@@ -13,6 +13,7 @@ public partial class Board3D : Node3D
     private const float FieldOfView = 40f;
     private const float CameraEase = 14f;
     private const float LabelFullSizeZoom = 0.6f;
+    private const float TopGap = 0.02f, IntroTopGap = 0.10f; // part of the screen left above the frame; the intro covers more with its black bar
 
     private static Board3D _active;
     /// <summary>The 3D board when it is what the player sees, else null.</summary>
@@ -32,7 +33,7 @@ public partial class Board3D : Node3D
     private CountryScene _hoveredCountry;
     private Piece3D _hoveredPiece;
     private Vector2 _eye;
-    private float _zoom;
+    private float _zoom, _frameNorth;
 
     /// <summary>What is drawn over a country's ground, each copied from its 2D node.</summary>
     private sealed record CountryView(CountryScene Scene, Label3D Name, Label3D Score, Sprite3D Star, Sprite3D Home, Sprite3D Strait);
@@ -97,7 +98,7 @@ public partial class Board3D : Node3D
 
         _content = new Node3D { Name = "Content" };
         AddChild(_content);
-        AddSurfaces(map.Texture);
+        AddSurfaces(Mipmapped(map.Texture));
         AddFrame();
         AddLight();
         _camera = new Camera3D { Fov = FieldOfView, Near = 0.1f, Far = 400f };
@@ -170,21 +171,90 @@ public partial class Board3D : Node3D
         });
     }
 
-    /// <summary>A raised rim round the map, standing on a dark table.</summary>
+    /// <summary>The 2D board's painted frame as a raised rim, laid out like its nine-patch, standing on a dark table.</summary>
     private void AddFrame()
     {
-        const float rim = 0.9f;
-        Vector2 size = _terrain.MapSize * BoardTerrain.Unit;
-        StandardMaterial3D metal = new() { AlbedoColor = new Color(0.17f, 0.14f, 0.10f), Metallic = 0.6f, Roughness = 0.5f };
-        StandardMaterial3D table = new() { AlbedoColor = new Color(0.035f, 0.032f, 0.03f), Roughness = 1f };
-        void Box(Vector3 center, Vector3 extent, Material material) =>
-            _content.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = extent }, Position = center, MaterialOverride = material });
+        const float top = 0.27f, foot = -0.5f, slant = 0.25f;
+        NinePatchRect art = NodeUtilities.Instance.BoardFrameNode.GetNode<NinePatchRect>("NinePatchRect");
+        Vector2 texture = art.Texture.GetSize();
+        Rect2 outer = NodeUtilities.Instance.BoardFrameBounds.Value;
+        outer.Position -= _mapOrigin;
+        _frameNorth = outer.Position.Y + _mapOrigin.Y;
+        List<(float At, float From, float To)> across = Slices(outer.Size.X, texture.X, art.PatchMarginLeft, art.PatchMarginRight);
+        List<(float At, float From, float To)> down = Slices(outer.Size.Y, texture.Y, art.PatchMarginTop, art.PatchMarginBottom);
 
-        Box(new(size.X / 2, 0, -rim / 2), new(size.X + 2 * rim, 0.7f, rim), metal);
-        Box(new(size.X / 2, 0, size.Y + rim / 2), new(size.X + 2 * rim, 0.7f, rim), metal);
-        Box(new(-rim / 2, 0, size.Y / 2), new(rim, 0.7f, size.Y), metal);
-        Box(new(size.X + rim / 2, 0, size.Y / 2), new(rim, 0.7f, size.Y), metal);
-        Box(new(size.X / 2, -0.6f, size.Y / 2), new(400, 0.2f, 400), table);
+        SurfaceTool face = new(), sides = new();
+        face.Begin(Mesh.PrimitiveType.Triangles);
+        for (int row = 0; row < down.Count - 1; row++)
+            for (int column = 0; column < across.Count - 1; column++)
+            {
+                bool middle = row > 0 && row < down.Count - 2 && column > 0 && column < across.Count - 2;
+                if (middle) continue;
+                Vector3 Corner(int i) => Lift(outer.Position + new Vector2(across[column + i % 2].At, down[row + i / 2].At), top);
+                Vector2 Paint(int i) => new Vector2(i % 2 == 0 ? across[column].From : across[column].To, i / 2 == 0 ? down[row].From : down[row].To) / texture;
+                foreach (int i in new[] { 0, 1, 2, 1, 3, 2 })
+                {
+                    face.SetNormal(Vector3.Up);
+                    face.SetUV(Paint(i));
+                    face.AddVertex(Corner(i));
+                }
+            }
+
+        sides.Begin(Mesh.PrimitiveType.Triangles);
+        AddWall(sides, outer, top, outer.Grow(slant / BoardTerrain.Unit), foot);
+        Rect2 inner = new(Vector2.Zero, _terrain.MapSize);
+        AddWall(sides, inner, foot, inner, top);
+
+        StandardMaterial3D painted = new()
+        {
+            AlbedoTexture = Mipmapped(art.Texture),
+            TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic,
+            Transparency = BaseMaterial3D.TransparencyEnum.AlphaScissor,
+            AlphaScissorThreshold = 0.4f,
+            Roughness = 0.8f,
+        };
+        StandardMaterial3D metal = new() { AlbedoColor = new Color(0.10f, 0.085f, 0.055f), Roughness = 0.8f, CullMode = BaseMaterial3D.CullModeEnum.Disabled };
+        StandardMaterial3D table = new() { AlbedoColor = new Color(0.012f, 0.011f, 0.010f), Roughness = 1f, MetallicSpecular = 0.1f };
+        _content.AddChild(new MeshInstance3D { Name = "Frame", Mesh = face.Commit(), MaterialOverride = painted });
+        _content.AddChild(new MeshInstance3D { Name = "FrameSides", Mesh = sides.Commit(), MaterialOverride = metal });
+        Vector2 center = _terrain.MapSize / 2 * BoardTerrain.Unit;
+        _content.AddChild(new MeshInstance3D { Name = "Table", Mesh = new PlaneMesh { Size = new Vector2(400, 400) }, Position = new Vector3(center.X, foot, center.Y), MaterialOverride = table });
+    }
+
+    /// <summary>Where a nine-patch cuts one axis (map pixels), and the texture pixels each cut starts and ends on; the middle repeats whole.</summary>
+    private static List<(float At, float From, float To)> Slices(float length, float texture, float near, float far)
+    {
+        float span = length - near - far, tile = texture - near - far;
+        int count = Mathf.Max(1, Mathf.RoundToInt(span / tile));
+        List<(float, float, float)> cuts = new() { (0, 0, near) };
+        for (int i = 0; i < count; i++) cuts.Add((near + span * i / count, near, texture - far));
+        cuts.Add((length - far, texture - far, texture));
+        cuts.Add((length, 0, 0));
+        return cuts;
+    }
+
+    private static Vector3 Lift(Vector2 map, float y) => new(map.X * BoardTerrain.Unit, y, map.Y * BoardTerrain.Unit);
+
+    private static void AddWall(SurfaceTool mesh, Rect2 a, float aY, Rect2 b, float bY)
+    {
+        static Vector2[] Corners(Rect2 r) => new[] { r.Position, new Vector2(r.End.X, r.Position.Y), r.End, new Vector2(r.Position.X, r.End.Y) };
+        Vector2[] from = Corners(a), to = Corners(b);
+        for (int i = 0; i < 4; i++)
+        {
+            int j = (i + 1) % 4;
+            Vector3[] quad = { Lift(from[i], aY), Lift(from[j], aY), Lift(to[j], bY), Lift(to[i], bY) };
+            mesh.SetNormal((quad[3] - quad[0]).Cross(quad[1] - quad[0]).Normalized());
+            foreach (int k in new[] { 0, 1, 2, 0, 2, 3 }) mesh.AddVertex(quad[k]);
+        }
+    }
+
+    /// <summary>The 2D art is imported without mipmaps, which shimmers when seen at a slant.</summary>
+    private static Texture2D Mipmapped(Texture2D source)
+    {
+        Image image = source.GetImage();
+        if (image.IsCompressed()) image.Decompress();
+        if (!image.HasMipmaps()) image.GenerateMipmaps();
+        return ImageTexture.CreateFromImage(image);
     }
 
     private void AddLight()
@@ -253,11 +323,24 @@ public partial class Board3D : Node3D
         _eye = _eye.Lerp(source.GlobalPosition, ease);
 
         Vector2 at = (_eye + source.Offset - _mapOrigin) * BoardTerrain.Unit;
-        float visibleHeight = GetViewport().GetVisibleRect().Size.Y / _zoom * BoardTerrain.Unit;
-        float distance = visibleHeight / 2 / Mathf.Tan(Mathf.DegToRad(FieldOfView / 2));
-        float tilt = Mathf.DegToRad(Mathf.Lerp(24, 46, Mathf.SmoothStep(0.3f, 1.3f, _zoom)));
+        (float distance, float tilt) = Framing(_zoom);
         Vector3 target = new(at.X, 0, at.Y);
         _camera.LookAtFromPosition(target + new Vector3(0, Mathf.Cos(tilt), Mathf.Sin(tilt)) * distance, target, Vector3.Forward);
+    }
+
+    private (float Distance, float Tilt) Framing(float zoom)
+    {
+        float visibleHeight = GetViewport().GetVisibleRect().Size.Y / zoom * BoardTerrain.Unit;
+        float distance = visibleHeight / 2 / Mathf.Tan(Mathf.DegToRad(FieldOfView / 2));
+        return (distance, Mathf.DegToRad(Mathf.Lerp(24, 46, Mathf.SmoothStep(0.3f, 1.3f, zoom))));
+    }
+
+    /// <summary>How far north (global Y) the 2D camera may look before the tilted view shows empty table beyond the frame.</summary>
+    public float NorthLimit(float zoom, bool intro)
+    {
+        (float distance, float tilt) = Framing(zoom);
+        float topRay = Mathf.Atan(Mathf.Tan(Mathf.DegToRad(FieldOfView / 2)) * (1 - 2 * (intro ? IntroTopGap : TopGap)));
+        return _frameNorth + distance * (Mathf.Cos(tilt) * Mathf.Tan(tilt + topRay) - Mathf.Sin(tilt)) / BoardTerrain.Unit;
     }
 
     private void MirrorPieces()

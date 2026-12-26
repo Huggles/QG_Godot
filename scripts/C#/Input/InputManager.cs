@@ -498,6 +498,8 @@ public partial class InputManager : Node2D
 		Vector2 halfExtent = GetViewport().GetVisibleRect().Size / (2f * Camera.Zoom);
 		Vector2 min = board.Position + halfExtent;
 		Vector2 max = board.End - halfExtent;
+		// The tilted 3D view reaches further north than the flat one, so it has to stop sooner.
+		if (Board3D.Active is Board3D tilted) min.Y = Mathf.Max(min.Y, tilted.NorthLimit(Camera.Zoom.Y, CameraLocked));
 		Camera.GlobalPosition = new Vector2(
 			Mathf.Clamp(Camera.GlobalPosition.X, min.X, Mathf.Max(min.X, max.X)),
 			Mathf.Clamp(Camera.GlobalPosition.Y, min.Y, Mathf.Max(min.Y, max.Y)));

@@ -11,30 +11,33 @@ public partial class Piece3D : Node3D
     private static readonly StringName Burn = "burn", Sink = "sink";
     private static readonly Vector3 PickSize = new(1.0f, 0.75f, 0.6f);
 
-    // A slightly larger black shell behind each piece, so it stands out on ground of its own color.
+    // The black shell round each piece, so it stands out on ground of its own color.
     private static StandardMaterial3D Outline => new()
     {
         AlbedoColor = Colors.Black,
         ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
         CullMode = BaseMaterial3D.CullModeEnum.Front,
         Grow = true,
-        GrowAmount = 0.022f,
+        GrowAmount = 0.013f,
     };
 
     public UnitScene Unit { get; private set; }
 
     private MeshInstance3D _body;
-    private StandardMaterial3D _paint;
+    private StandardMaterial3D _paint, _trim;
     private Sprite3D _marker, _outOfSupply, _protected;
     private Label3D _score;
 
     public static Piece3D Create(UnitScene unit)
     {
         Piece3D piece = new() { Unit = unit, Name = unit.Name };
-        piece._paint = new StandardMaterial3D { Roughness = 0.55f, Metallic = 0.1f, NextPass = Outline };
+        piece._paint = new StandardMaterial3D { Roughness = 0.55f, Metallic = 0.1f };
+        piece._trim = new StandardMaterial3D { Roughness = 0.65f };
         piece._body = new MeshInstance3D { Mesh = PieceMeshes.For(unit.UnitType), RotationDegrees = new Vector3(0, 18, 0) };
         piece._body.SetSurfaceOverrideMaterial(0, piece._paint);
-        piece._body.SetSurfaceOverrideMaterial(1, new StandardMaterial3D { AlbedoColor = new Color(0.13f, 0.13f, 0.12f), Roughness = 0.7f, NextPass = Outline });
+        piece._body.SetSurfaceOverrideMaterial(1, new StandardMaterial3D { AlbedoColor = new Color(0.13f, 0.13f, 0.12f), Roughness = 0.7f });
+        piece._body.SetSurfaceOverrideMaterial(2, piece._trim);
+        piece._body.SetSurfaceOverrideMaterial(3, Outline);
         piece.AddChild(piece._body);
 
         piece._marker = Icon(unit.TargetSprite.Texture, 1.15f);
@@ -73,6 +76,7 @@ public partial class Piece3D : Node3D
         _body.Rotation = new Vector3(0, _body.Rotation.Y, -sprite.Rotation * 2f);
         _body.Scale = Vector3.One * (Unit.IsAirForce ? 0.8f : 0.92f) * Mathf.Max(1 - burnt, 0.01f);
         _paint.AlbedoColor = Unit.FactionData.FactionColor.Lerp(Colors.Black, Mathf.Min(burnt * 1.5f, 0.9f));
+        _trim.AlbedoColor = _paint.AlbedoColor.Darkened(0.35f);
 
         ClickableTextureRect target = Unit.TargetSprite;
         _marker.Visible = target.Visible && target.VisibilityLayer == WorldMirrorViewport.WorldLayer;
