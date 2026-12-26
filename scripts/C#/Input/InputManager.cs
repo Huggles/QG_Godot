@@ -491,6 +491,14 @@ public partial class InputManager : Node2D
 		Camera.LimitRight = Mathf.RoundToInt(board.End.X);
 		Camera.LimitBottom = Mathf.RoundToInt(board.End.Y);
 
+		Camera.GlobalPosition = ClampToBoard(Camera.GlobalPosition, board);
+	}
+
+	/// <summary>Where the camera ends up when put at <paramref name="at"/>, which a running tween may take past the board.</summary>
+	public Vector2 ClampToBoard(Vector2 at) => NodeUtilities.Instance?.BoardBounds is Rect2 board ? ClampToBoard(at, board) : at;
+
+	private Vector2 ClampToBoard(Vector2 at, Rect2 board)
+	{
 		// AnchorMode is the default DragCenter, so the camera position is the centre of the view and the
 		// legal centres are the board inset by half a viewport. MinZoomLevel already keeps that
 		// half-extent under half the board, but Max guards the degenerate case anyway — an inverted
@@ -498,11 +506,12 @@ public partial class InputManager : Node2D
 		Vector2 halfExtent = GetViewport().GetVisibleRect().Size / (2f * Camera.Zoom);
 		Vector2 min = board.Position + halfExtent;
 		Vector2 max = board.End - halfExtent;
-		// The tilted 3D view reaches further north than the flat one, so it has to stop sooner.
-		if (Board3D.Active is Board3D tilted) min.Y = Mathf.Max(min.Y, tilted.NorthLimit(Camera.Zoom.Y, CameraLocked));
-		Camera.GlobalPosition = new Vector2(
-			Mathf.Clamp(Camera.GlobalPosition.X, min.X, Mathf.Max(min.X, max.X)),
-			Mathf.Clamp(Camera.GlobalPosition.Y, min.Y, Mathf.Max(min.Y, max.Y)));
+		// The tilted 3D view reaches further north than the flat one, so it has to stop sooner,
+		// except to show a country: that one belongs in the middle, as in 2D.
+		if (Board3D.Active is { IsVisiting: false } tilted) min.Y = Mathf.Max(min.Y, tilted.NorthLimit(Camera.Zoom.Y, CameraLocked));
+		return new Vector2(
+			Mathf.Clamp(at.X, min.X, Mathf.Max(min.X, max.X)),
+			Mathf.Clamp(at.Y, min.Y, Mathf.Max(min.Y, max.Y)));
 	}
 
 	/// <summary>

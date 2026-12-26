@@ -10,9 +10,6 @@ public class ZoomToCountryAnimation : ChangeEventAnimation
     private readonly int _countryId;
     private readonly float _targetZoom;
 
-    /// <summary>Whether the last one moved the camera, so <see cref="ReturnCameraAnimation"/> does not undo the player's own panning when it did not.</summary>
-    public static bool MovedCamera { get; private set; }
-
     /// <param name="countryId">The country to zoom to.</param>
     /// <param name="targetZoom">Zoom level to reach (higher = more zoomed in). Defaults to 0.6.</param>
     public ZoomToCountryAnimation(int countryId, float targetZoom = 0.6f)
@@ -33,15 +30,7 @@ public class ZoomToCountryAnimation : ChangeEventAnimation
         Vector2 targetZoomVec  = new Vector2(_targetZoom, _targetZoom);
         double  duration       = GameSettings.DurationMediumSeconds;
 
-        // In 3D a zoom also tilts the view, which reads as the camera chasing the unit. Stay put when the
-        // country is in view already, and otherwise only glide to it.
-        if (Board3D.Active is Board3D board)
-        {
-            MovedCamera = !board.Shows(targetPosition);
-            if (!MovedCamera) return;
-            targetZoomVec = camera.Zoom;
-        }
-        MovedCamera = true;
+        Board3D.Active?.BeginVisit();
 
         DebugUtilities.PrintPeer($"{camera}");
         DebugUtilities.PrintPeer($"{camera.GetMultiplayerAuthority()}");

@@ -37,6 +37,7 @@ public partial class Board3D : Node3D
     private Piece3D _hoveredPiece;
     private Vector2 _eye;
     private float _zoom, _frameNorth;
+    private float? _visitTiltZoom; // set during a visit: the zoom whose tilt is kept
 
     /// <summary>What is drawn over a country's ground, each copied from its 2D node.</summary>
     private sealed record CountryView(CountryScene Scene, Label3D Name, Label3D Score, Sprite3D Star, Sprite3D Home, Sprite3D Strait);
@@ -78,13 +79,6 @@ public partial class Board3D : Node3D
 
     public Vector2 ToScreen(Vector2 boardPoint) => _camera.UnprojectPosition(ToWorld(boardPoint));
 
-    /// <summary>Whether a 2D board point is on screen and clear of the HUD at the edges and the hand at the bottom.</summary>
-    public bool Shows(Vector2 boardPoint)
-    {
-        Vector2 at = ToScreen(boardPoint) / GetViewport().GetVisibleRect().Size;
-        return at.X is > 0.08f and < 0.95f && at.Y is > 0.06f and < 0.78f;
-    }
-
     /// <summary>Puts an effect over a 2D board point, so many units above the ground there. It goes when the 3D board does.</summary>
     public void Place(Node3D effect, Vector2 boardPoint, float above)
     {
@@ -124,6 +118,7 @@ public partial class Board3D : Node3D
         _camera.MakeCurrent();
         _countries = scenes.Select(AddCountry).ToList();
         _zoom = 0;
+        _visitTiltZoom = null;
         _stripesDue = 0;
         ShowFlatBoard(false);
         _active = this;
@@ -331,15 +326,26 @@ public partial class Board3D : Node3D
 
     // ── Mirroring the 2D board ───────────────────────────────────────────────
 
+    /// <summary>
+    /// While an animation shows a country, the view follows the 2D camera without lag, keeps its tilt and
+    /// ignores <see cref="NorthLimit"/>. Otherwise it still moves when the unit drops, as if following it.
+    /// </summary>
+    public void BeginVisit() => _visitTiltZoom ??= InputManager.Current?.Camera?.Zoom.X;
+
+    public bool IsVisiting => _visitTiltZoom != null;
+
+    public void EndVisit() => _visitTiltZoom = null;
+
     /// <summary>Looks at the 2D camera's point from as far off as shows the same width of board, leaning in as it zooms.</summary>
     private void FollowCamera(float delta)
     {
-        Camera2D source = InputManager.Current?.Camera;
+        InputManager input = InputManager.Current;
+        Camera2D source = input?.Camera;
         if (source == null) return;
 
-        float ease = _zoom <= 0 ? 1 : 1 - Mathf.Exp(-CameraEase * delta);
+        float ease = _zoom <= 0 || IsVisiting ? 1 : 1 - Mathf.Exp(-CameraEase * delta);
         _zoom = _zoom <= 0 ? source.Zoom.X : Mathf.Lerp(_zoom, source.Zoom.X, ease);
-        _eye = _eye.Lerp(source.GlobalPosition, ease);
+        _eye = _eye.Lerp(input.ClampToBoard(source.GlobalPosition), ease);
 
         Vector2 at = (_eye + source.Offset - _mapOrigin) * BoardTerrain.Unit;
         (float distance, float tilt) = Framing(_zoom);
@@ -351,7 +357,7 @@ public partial class Board3D : Node3D
     {
         float visibleHeight = GetViewport().GetVisibleRect().Size.Y / zoom * BoardTerrain.Unit;
         float distance = visibleHeight / 2 / Mathf.Tan(Mathf.DegToRad(FieldOfView / 2));
-        return (distance, Mathf.DegToRad(Mathf.Lerp(24, 46, Mathf.SmoothStep(0.3f, 1.3f, zoom))));
+        return (distance, Mathf.DegToRad(Mathf.Lerp(24, 46, Mathf.SmoothStep(0.3f, 1.3f, _visitTiltZoom ?? zoom))));
     }
 
     /// <summary>How far north (global Y) the 2D camera may look before the tilted view shows empty table beyond the frame.</summary>
