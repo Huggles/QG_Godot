@@ -43,7 +43,7 @@ public static class BattleFx3D
             solid.EmissionShape = CpuParticles3D.EmissionShapeEnum.Box;
             solid.EmissionBoxExtents = new Vector3(box.X, box.Y / 2, box.X * 0.35f);
         }
-        board.Place(solid, at, altitude + (everyWay && !along ? 0.35f : 0.1f) + box.Y / 2); // a blast clears the piece it hits
+        board.Place(solid, at, altitude + (everyWay && !along && altitude == 0 ? 0.35f : 0.1f) + box.Y / 2); // a blast clears the ground piece it hits
         solid.Emitting = true;
     }
 

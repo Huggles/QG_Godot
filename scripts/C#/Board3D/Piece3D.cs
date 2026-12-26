@@ -8,9 +8,10 @@ using System.Linq;
 public partial class Piece3D : Node3D
 {
     public const float FlightHeight = 0.55f;
+    private const float MarkerSize = 0.9f; // small enough that neighbours leave each other's bullseye free
+    private const float PlaneScale = 0.8f; // in 2D an air force and its target are drawn smaller too
     private const float DropScale = 4f; // the 2D drop is 40px, too low to read from a tilted camera
     private static readonly StringName Burn = "burn", Sink = "sink", Albedo = "albedo", NoiseOffset = "noise_offset";
-    private static readonly Vector3 PickSize = new(1.0f, 0.75f, 0.6f);
 
     private static readonly Shader PieceShader = GD.Load<Shader>("res://assets/materials/shaders/Piece3D.gdshader");
     private static readonly Shader OutlineShader = GD.Load<Shader>("res://assets/materials/shaders/Piece3DOutline.gdshader");
@@ -35,7 +36,7 @@ public partial class Piece3D : Node3D
         piece._body.Layers = Board3D.PieceLayer;
         piece.AddChild(piece._body);
 
-        piece._marker = Icon(unit.TargetSprite.Texture, 1.15f);
+        piece._marker = Icon(unit.TargetSprite.Texture, piece.MarkerRadius * 2);
         piece._outOfSupply = Icon(unit.OutOfSupplyNode.Texture, 0.34f);
         piece._protected = Icon(unit.ProtectedNode.Texture, 0.34f);
         piece._score = Board3D.MakeLabel(50, 25);
@@ -69,7 +70,7 @@ public partial class Piece3D : Node3D
         float lift = Mathf.Max(0, -sprite.Position.Y) * DropScale * BoardTerrain.Unit;
         _body.Position = new Vector3(0, lift - sunk * 0.6f, 0);
         _body.Rotation = new Vector3(0, _body.Rotation.Y, -sprite.Rotation * 2f);
-        _body.Scale = Vector3.One * (Unit.IsAirForce ? 0.8f : 0.92f);
+        _body.Scale = Vector3.One * (Unit.IsAirForce ? PlaneScale : 0.92f);
         SetBurn(burnt);
         SetPaint(Unit.FactionData.FactionColor.Darkened(Unit.OutOfSupplyNode.Visible ? OutOfSupplyDarkness() : 0f));
 
@@ -116,14 +117,13 @@ public partial class Piece3D : Node3D
         _burnt = burnt;
     }
 
-    /// <summary>Distance along the ray to this piece, or null when it misses.</summary>
+    private float MarkerRadius => MarkerSize / 2 * (Unit.IsAirForce ? PlaneScale : 1f);
+
+    /// <summary>Distance along the ray to this piece's target marker, or null when it misses. The nearest is the one drawn on top.</summary>
     public float? HitBy(Vector3 origin, Vector3 direction)
     {
-        // Slab test against the axis-aligned pick box.
-        Vector3 low = GlobalPosition - new Vector3(PickSize.X / 2, 0.02f, PickSize.Z / 2);
-        Vector3 a = (low - origin) / direction, b = (low + PickSize - origin) / direction;
-        float enter = Mathf.Max(Mathf.Max(Mathf.Min(a.X, b.X), Mathf.Min(a.Y, b.Y)), Mathf.Min(a.Z, b.Z));
-        float leave = Mathf.Min(Mathf.Min(Mathf.Max(a.X, b.X), Mathf.Max(a.Y, b.Y)), Mathf.Max(a.Z, b.Z));
-        return enter <= leave && leave > 0 ? enter : null;
+        Vector3 center = _marker.GlobalPosition;
+        float along = (center - origin).Dot(direction);
+        return along > 0 && (origin + direction * along).DistanceTo(center) <= MarkerRadius ? along : null;
     }
 }
