@@ -3,7 +3,7 @@ using Godot;
 /// <summary>
 /// The Gameplay tab of <see cref="SettingsDialog"/>: presentation speed, debug verbosity, whether
 /// display-only modals dismiss themselves, how big card modals draw their cards, how big the faction
-/// banners are drawn, whether the hand-play
+/// banners are drawn, how big map names and hand cards are drawn, whether the hand-play
 /// fan shows the active table cards, and whether empty reaction windows are answered for you (the
 /// default of each faction's reaction toggle), and whether a card that names its one space places there without asking.
 ///
@@ -28,6 +28,8 @@ public partial class GameplaySettingsPanel : VBoxContainer
     private OptionButton _chatHide;
     private OptionButton _modalCardSize;
     private OptionButton _bannerSize;
+    private OptionButton _mapLabelSize;
+    private OptionButton _handCardSize;
 
     public override void _Ready() => Guard.Try(ReadyInternal, "GameplaySettingsPanel._Ready");
 
@@ -43,6 +45,8 @@ public partial class GameplaySettingsPanel : VBoxContainer
         _chatHide    = GetNode<OptionButton>("%ChatHideOption");
         _modalCardSize = GetNode<OptionButton>("%ModalCardSizeOption");
         _bannerSize  = GetNode<OptionButton>("%BannerSizeOption");
+        _mapLabelSize = GetNode<OptionButton>("%MapLabelSizeOption");
+        _handCardSize = GetNode<OptionButton>("%HandCardSizeOption");
 
         // The picker entries are authored in the scene, and their *ids* — not their row order — are
         // the enum values the handlers below read back. Same guard as VideoSettingsPanel applies to
@@ -64,6 +68,8 @@ public partial class GameplaySettingsPanel : VBoxContainer
         // Ids are the percentages themselves, looked up by id like the chat timer.
         _modalCardSize.Selected    = _modalCardSize.GetItemIndex(settings.ModalCardPercent);
         _bannerSize.Selected       = _bannerSize.GetItemIndex(settings.BannerPercent);
+        _mapLabelSize.Selected     = _mapLabelSize.GetItemIndex(settings.MapLabelPercent);
+        _handCardSize.Selected     = _handCardSize.GetItemIndex(settings.HandCardPercent);
 
         // Wired after seeding: assigning Selected/ButtonPressed would otherwise write the value
         // straight back out again on open.
@@ -80,6 +86,18 @@ public partial class GameplaySettingsPanel : VBoxContainer
         {
             GameSettings.Instance.SetBannerPercent(_bannerSize.GetItemId((int)index));
             FactionsContainer.Current?.ApplyBannerScale();
+        };
+        // Both re-draw straight away when changed mid-game: every country re-sizes its name, and an open
+        // hand prompt is laid out again at the new card size (skipped while browsing, as below).
+        _mapLabelSize.ItemSelected += index =>
+        {
+            GameSettings.Instance.SetMapLabelPercent(_mapLabelSize.GetItemId((int)index));
+            EventBus.Instance.EmitSignal(EventBus.SignalName.MapLabelSizeChanged);
+        };
+        _handCardSize.ItemSelected += index =>
+        {
+            GameSettings.Instance.SetHandCardPercent(_handCardSize.GetItemId((int)index));
+            if (!HandBrowsing.IsActive) InputManager.ShowCurrentCardPrompt();
         };
         _autoDismiss.Toggled += value =>
             GameSettings.Instance.SetAutoDismissModal(value);

@@ -64,7 +64,7 @@ text = "HUD_DECK_TITLE"
 [node name="Caption" type="Label" parent="Plate/Rows/Header/Titles"]
 layout_mode = 2
 theme_type_variation = &"MenuMuted"
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 19
 text = "HUD_DECK_SUBTITLE"
 
 [node name="CloseButton" type="Button" parent="Plate/Rows/Header"]

@@ -28,6 +28,8 @@ public partial class EventBus : GodotObject
 
 
     [Signal] public delegate void CountryNamesToggledEventHandler(bool show);
+    /// <summary>The Map Label Size setting changed: every country re-sizes its name.</summary>
+    [Signal] public delegate void MapLabelSizeChangedEventHandler();
 
 
     [Signal] public delegate void PlayerJoinedEventHandler();

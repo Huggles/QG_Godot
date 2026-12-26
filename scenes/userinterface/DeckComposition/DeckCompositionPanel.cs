@@ -25,7 +25,7 @@ public partial class DeckCompositionPanel : CenterContainer
 		Faction.GERMANY, Faction.ITALY, Faction.JAPAN, Faction.UNITED_KINGDOM, Faction.SOVIET, Faction.UNITED_STATES,
 	};
 
-	private const int FontSize = 17;
+	private const int FontSize = 19;
 	private const float FactionColumnWidth = 92f;
 
 	/// <summary>The Plate's olive glass, opaque. Cells are blended onto it rather than drawn translucent, so the map never shows through.</summary>

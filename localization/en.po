@@ -200,6 +200,18 @@ msgstr "Faction Banner Size"
 msgid "SETTINGS_GAMEPLAY_BANNER_SIZE_HINT"
 msgstr "How big the flagpole and faction banners down the left are drawn, with the cards fanned out of each flag."
 
+msgid "SETTINGS_GAMEPLAY_MAP_LABEL_SIZE_LABEL"
+msgstr "Map Label Size"
+
+msgid "SETTINGS_GAMEPLAY_MAP_LABEL_SIZE_HINT"
+msgstr "How big the country and sea names on the board are drawn."
+
+msgid "SETTINGS_GAMEPLAY_HAND_CARD_SIZE_LABEL"
+msgstr "Hand Card Size"
+
+msgid "SETTINGS_GAMEPLAY_HAND_CARD_SIZE_HINT"
+msgstr "How big the cards in your hand are drawn at the bottom of the screen."
+
 msgid "SETTINGS_GAMEPLAY_CHAT_SECTION"
 msgstr "CHAT"
 

@@ -259,6 +259,22 @@ msgstr "Grootte factiebanieren"
 msgid "SETTINGS_GAMEPLAY_BANNER_SIZE_HINT"
 msgstr "Hoe groot de vlaggenmast en de factiebanieren aan de linkerkant worden getekend, met de kaarten die uit elke vlag waaieren."
 
+#. en: Map Label Size
+msgid "SETTINGS_GAMEPLAY_MAP_LABEL_SIZE_LABEL"
+msgstr "Grootte kaartnamen"
+
+#. en: How big the country and sea names on the board are drawn.
+msgid "SETTINGS_GAMEPLAY_MAP_LABEL_SIZE_HINT"
+msgstr "Hoe groot de namen van landen en zeeën op het bord worden getekend."
+
+#. en: Hand Card Size
+msgid "SETTINGS_GAMEPLAY_HAND_CARD_SIZE_LABEL"
+msgstr "Grootte handkaarten"
+
+#. en: How big the cards in your hand are drawn at the bottom of the screen.
+msgid "SETTINGS_GAMEPLAY_HAND_CARD_SIZE_HINT"
+msgstr "Hoe groot de kaarten in je hand onderaan het scherm worden getekend."
+
 #. en: CHAT
 msgid "SETTINGS_GAMEPLAY_CHAT_SECTION"
 msgstr "CHAT"

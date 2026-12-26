@@ -110,7 +110,7 @@ public partial class TurnSequenceStrip : Control
 			{
 				Text = $"{i + 1}  {GameTerms.TurnStepName(_order[i])}".ToUpperInvariant(),
 				MouseFilter = MouseFilterEnum.Ignore,
-				LabelSettings = new LabelSettings { Font = PillFont, FontSize = 17, FontColor = CreamColor, OutlineSize = 5, OutlineColor = Colors.Black },
+				LabelSettings = new LabelSettings { Font = PillFont, FontSize = 19, FontColor = CreamColor, OutlineSize = 5, OutlineColor = Colors.Black },
 			});
 			Steps.AddChild(pill);
 			_pills.Add(pill);

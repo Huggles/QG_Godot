@@ -9,13 +9,16 @@ public partial class FactionHandDisplay : Control
 	public static FactionHandDisplay Current;
 
 	// Hand fan geometry, unchanged from when it was inline in InitCards.
-	private const float HandCardStepSize = 60f;
+	private const float BaseHandCardStepSize = 60f;
 	private const float RotationStepSize = 10f;
-	private const float HandCardScale = 0.3f;
+	private const float BaseHandCardScale = 0.3f;
+	// Both follow the Hand Card Size setting, so the overlap between cards looks the same at every size.
+	private static float HandCardStepSize => BaseHandCardStepSize * GameSettings.HandCardScale;
+	private static float HandCardScale => BaseHandCardScale * GameSettings.HandCardScale;
 
 	// The side fan: the same fan, scaled down, for the cards a prompt offers that are not in hand.
 	// The step scales with the cards so the overlap looks the same at both sizes.
-	private const float MiniCardScale = 0.2f;
+	private static float MiniCardScale => 0.2f * GameSettings.HandCardScale;
 	private const float FanGap = 60f;
 	private const float FanEdgeMargin = 20f;
 	// How far below the hand's centre line the side fan sits.
@@ -723,7 +726,7 @@ public partial class FactionHandDisplay : Control
 			label.LabelSettings = new LabelSettings
 			{
 				Font = GD.Load<Font>("res://scenes/menu/theme/MenuFontBody.tres"),
-				FontSize = 16,
+				FontSize = 19,
 				FontColor = new Color(0.929f, 0.898f, 0.82f),
 			};
 		pickButton.Pressed += () => { if (activePick?.CanConfirm == true) EmitSignal(SignalName.PickConfirmed); };
@@ -737,7 +740,7 @@ public partial class FactionHandDisplay : Control
 			LabelSettings = new LabelSettings
 			{
 				Font = GD.Load<Font>("res://scenes/menu/theme/MenuFontBody.tres"),
-				FontSize = 15,
+				FontSize = 18,
 				FontColor = new Color(0.98f, 0.86f, 0.55f),
 				OutlineSize = 6,
 				OutlineColor = new Color(0f, 0f, 0f, 0.85f),
