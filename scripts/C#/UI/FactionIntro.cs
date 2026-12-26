@@ -195,6 +195,7 @@ public partial class FactionIntro : CanvasLayer
 
     private static Vector2 StarOnScreen(CountryScene capital)
     {
+        if (Board3D.Active is Board3D board) return board.ToScreen(StarPoint(capital));
         TextureRect star = capital.SupplyStarSprite;
         return star.Visible
             ? star.GetGlobalTransformWithCanvas() * (star.Size / 2)

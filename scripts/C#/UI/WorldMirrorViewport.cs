@@ -36,6 +36,9 @@ public partial class WorldMirrorViewport : SubViewport
     /// </summary>
     public const uint FocusOnlyLayer = 4;
 
+    /// <summary>Bit 4: the 2D board's root. The main window drops it while <see cref="Board3D"/> draws the board; this view keeps it.</summary>
+    public const uint BoardRootLayer = 8;
+
     public override void _Ready()
     {
         // GetParent() first: Node.GetViewport() called on a Viewport returns *itself*, so going
@@ -46,7 +49,7 @@ public partial class WorldMirrorViewport : SubViewport
         // Set here rather than in the .tscn because the second line cannot be: the root Window's cull
         // mask is runtime state with no project setting behind it, and stripping the bit there is what
         // makes FocusOnlyLayer mean "focus only" at all.
-        CanvasCullMask = WorldLayer | FocusOnlyLayer;
+        CanvasCullMask = WorldLayer | FocusOnlyLayer | BoardRootLayer;
         main.CanvasCullMask &= ~FocusOnlyLayer;
     }
 }

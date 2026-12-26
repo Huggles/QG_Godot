@@ -1,0 +1,298 @@
+using Godot;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+/// <summary>
+/// The 3D board's landscape, made from the 2D map: country silhouettes give the coast, and a hand-placed
+/// list of ranges the mountains. Everything here is in map pixels (0,0 = the map's top-left corner).
+/// </summary>
+public class BoardTerrain
+{
+    /// <summary>World units per map pixel.</summary>
+    public const float Unit = 0.01f;
+
+    private const int Cell = 4;       // map pixels per height sample
+    private const int MeshStep = 2;   // height samples per mesh quad
+    private const int IdScale = 2;    // map pixels per id-map pixel
+    private const float GapCells = 3; // land gaps up to twice this wide (the drawn borders) are closed
+    private const byte OpaqueAlpha = 25;
+
+    public Vector2 MapSize { get; }
+    public ImageTexture IdMap { get; private set; }
+
+    private readonly int _width, _depth;
+    private readonly float[] _heights;
+    private readonly Dictionary<int, Silhouette> _silhouettes = new();
+
+    private sealed record Silhouette(Vector2I Origin, int Width, int Height, byte[] Alpha)
+    {
+        public bool Covers(int x, int y)
+        {
+            x -= Origin.X;
+            y -= Origin.Y;
+            return x >= 0 && y >= 0 && x < Width && y < Height && Alpha[y * Width + x] > OpaqueAlpha;
+        }
+    }
+
+    public BoardTerrain(IReadOnlyList<CountryScene> countries, Texture2D map, Vector2 mapOrigin, Vector2 mapSize)
+    {
+        MapSize = mapSize;
+        _width = Mathf.CeilToInt(mapSize.X / Cell) + 1;
+        _depth = Mathf.CeilToInt(mapSize.Y / Cell) + 1;
+
+        // Seas first, so land drawn over a sea's silhouette wins the id.
+        foreach (CountryScene country in countries.OrderBy(c => CountryState.ForId(c.CountryId).IsLand))
+            _silhouettes[country.CountryId] = ReadSilhouette(country, mapOrigin);
+
+        byte[] ids = BuildIdMap(out int idWidth, out int idHeight);
+        IdMap = ImageTexture.CreateFromImage(Image.CreateFromData(idWidth, idHeight, false, Image.Format.R8, ids));
+        _heights = BuildHeights(CoastDistance(LandMask(map, ids, idWidth)), FlatSpots(countries, mapOrigin));
+    }
+
+    /// <summary>Whether a map point is on this country's own silhouette, as 2D picking decides it.</summary>
+    public bool Covers(int countryId, Vector2 at) =>
+        _silhouettes.TryGetValue(countryId, out Silhouette s) && s.Covers((int)at.X, (int)at.Y);
+
+    /// <summary>Ground height in world units; below 0 is sea bed.</summary>
+    public float HeightAt(Vector2 at)
+    {
+        float x = Mathf.Clamp(at.X / Cell, 0, _width - 1.001f), y = Mathf.Clamp(at.Y / Cell, 0, _depth - 1.001f);
+        int ix = (int)x, iy = (int)y;
+        float top = Mathf.Lerp(H(ix, iy), H(ix + 1, iy), x - ix);
+        float bottom = Mathf.Lerp(H(ix, iy + 1), H(ix + 1, iy + 1), x - ix);
+        return Mathf.Lerp(top, bottom, y - iy);
+    }
+
+    private float H(int x, int y) => _heights[Math.Clamp(y, 0, _depth - 1) * _width + Math.Clamp(x, 0, _width - 1)];
+
+    private static Silhouette ReadSilhouette(CountryScene country, Vector2 mapOrigin)
+    {
+        byte[] rgba = ReadRgba(country.StaticCountryData.Texture, out int width, out int height);
+        byte[] alpha = new byte[width * height];
+        for (int i = 0; i < alpha.Length; i++) alpha[i] = rgba[i * 4 + 3];
+        return new Silhouette((Vector2I)(country.GlobalPosition - mapOrigin).Round(), width, height, alpha);
+    }
+
+    private static byte[] ReadRgba(Texture2D texture, out int width, out int height)
+    {
+        using Image image = texture.GetImage();
+        if (image.IsCompressed()) image.Decompress();
+        image.ClearMipmaps();
+        image.Convert(Image.Format.Rgba8);
+        width = image.GetWidth();
+        height = image.GetHeight();
+        return image.GetData();
+    }
+
+    private byte[] BuildIdMap(out int width, out int height)
+    {
+        width = Mathf.CeilToInt(MapSize.X / IdScale);
+        height = Mathf.CeilToInt(MapSize.Y / IdScale);
+        byte[] ids = new byte[width * height];
+        foreach ((int id, Silhouette s) in _silhouettes)
+        {
+            for (int y = Math.Max(0, s.Origin.Y / IdScale); y < Math.Min(height, (s.Origin.Y + s.Height) / IdScale + 1); y++)
+                for (int x = Math.Max(0, s.Origin.X / IdScale); x < Math.Min(width, (s.Origin.X + s.Width) / IdScale + 1); x++)
+                    if (s.Covers(x * IdScale, y * IdScale)) ids[y * width + x] = (byte)(id + 1);
+        }
+        return ids;
+    }
+
+    /// <summary>Land countries, plus land-colored map that belongs to no country (Greenland).</summary>
+    private bool[] LandMask(Texture2D map, byte[] ids, int idWidth)
+    {
+        byte[] pixels = ReadRgba(map, out int mapWidth, out int mapHeight);
+        bool[] isLandId = new bool[256];
+        foreach (int id in _silhouettes.Keys) isLandId[id + 1] = CountryState.ForId(id).IsLand;
+        int idHeight = ids.Length / idWidth;
+        bool[] mask = new bool[_width * _depth];
+        for (int y = 0; y < _depth; y++)
+            for (int x = 0; x < _width; x++)
+            {
+                int px = x * Cell, py = y * Cell;
+                int id = ids[Math.Min(py / IdScale, idHeight - 1) * idWidth + Math.Min(px / IdScale, idWidth - 1)];
+                bool isLand = isLandId[id];
+                if (id == 0)
+                {
+                    int mx = Math.Min((int)(px * mapWidth / MapSize.X), mapWidth - 1);
+                    int my = Math.Min((int)(py * mapHeight / MapSize.Y), mapHeight - 1);
+                    int at = (my * mapWidth + mx) * 4;
+                    isLand = pixels[at] > pixels[at + 2] + 25;
+                }
+                mask[y * _width + x] = isLand;
+            }
+        return mask;
+    }
+
+    /// <summary>Map pixels to the coast, positive on land. Growing then shrinking the land closes the drawn borders.</summary>
+    private float[] CoastDistance(bool[] land)
+    {
+        float[] toLand = DistanceTo(land);
+        bool[] outsideGrown = toLand.Select(d => d > GapCells).ToArray();
+        float[] inside = DistanceTo(outsideGrown);
+        float[] result = new float[land.Length];
+        for (int i = 0; i < result.Length; i++)
+        {
+            float signed = outsideGrown[i] ? -toLand[i] : inside[i] - GapCells - 0.5f;
+            result[i] = signed * Cell;
+        }
+        return result;
+    }
+
+    /// <summary>Two-pass chamfer distance, in cells, to the nearest true cell.</summary>
+    private float[] DistanceTo(bool[] target)
+    {
+        const float diagonal = 1.4142f;
+        float[] d = new float[target.Length];
+        for (int i = 0; i < d.Length; i++) d[i] = target[i] ? 0 : 1e6f;
+        for (int y = 0; y < _depth; y++)
+            for (int x = 0; x < _width; x++)
+            {
+                int i = y * _width + x;
+                if (x > 0) d[i] = Math.Min(d[i], d[i - 1] + 1);
+                if (y == 0) continue;
+                d[i] = Math.Min(d[i], d[i - _width] + 1);
+                if (x > 0) d[i] = Math.Min(d[i], d[i - _width - 1] + diagonal);
+                if (x < _width - 1) d[i] = Math.Min(d[i], d[i - _width + 1] + diagonal);
+            }
+        for (int y = _depth - 1; y >= 0; y--)
+            for (int x = _width - 1; x >= 0; x--)
+            {
+                int i = y * _width + x;
+                if (x < _width - 1) d[i] = Math.Min(d[i], d[i + 1] + 1);
+                if (y == _depth - 1) continue;
+                d[i] = Math.Min(d[i], d[i + _width] + 1);
+                if (x < _width - 1) d[i] = Math.Min(d[i], d[i + _width + 1] + diagonal);
+                if (x > 0) d[i] = Math.Min(d[i], d[i + _width - 1] + diagonal);
+            }
+        return d;
+    }
+
+    // ── Relief ───────────────────────────────────────────────────────────────
+
+    private sealed record Ridge(float Height, float Width, params Vector2[] Points);
+
+    private static Vector2 P(float x, float y) => new(x, y);
+
+    /// <summary>Peak height in world units, half-width in map pixels, then the crest line.</summary>
+    private static readonly Ridge[] Ranges =
+    {
+        new(0.75f, 60, P(318, 1130), P(335, 1275), P(395, 1400), P(372, 1555), P(350, 1710), P(350, 1850)),   // Andes
+        new(0.60f, 65, P(3850, 390), P(3885, 515), P(3930, 655), P(3985, 780)),                               // Rockies
+        new(0.35f, 45, P(45, 810), P(155, 870), P(280, 965)),                                                 // Sierra Madre
+        new(0.28f, 40, P(420, 575), P(480, 510)),                                                             // Appalachians
+        new(0.55f, 38, P(1245, 600), P(1320, 582), P(1385, 612)),                                             // Alps
+        new(0.45f, 45, P(1290, 140), P(1350, 62), P(1400, 15)),                                               // Scandinavia
+        new(0.40f, 40, P(2005, 30), P(1990, 125), P(2005, 200)),                                              // Urals
+        new(0.45f, 32, P(1800, 683), P(1880, 730)),                                                           // Caucasus
+        new(0.95f, 70, P(2285, 775), P(2370, 790), P(2425, 930), P(2550, 965)),                               // Himalaya
+        new(0.60f, 60, P(2300, 745), P(2375, 650), P(2420, 545)),                                             // Tien Shan
+        new(0.45f, 55, P(2420, 510), P(2485, 405), P(2640, 365)),                                             // Altai
+        new(0.45f, 50, P(1740, 760), P(1940, 885), P(2065, 915)),                                             // Zagros
+        new(0.35f, 40, P(1010, 916), P(1135, 885)),                                                           // Atlas
+        new(0.40f, 55, P(1645, 1225), P(1645, 1320)),                                                         // Ethiopia
+        new(0.32f, 45, P(1490, 1755), P(1555, 1675)),                                                         // Drakensberg
+        new(0.32f, 45, P(3150, 1490), P(3260, 1630), P(3245, 1785)),                                          // Great Dividing
+        new(0.45f, 60, P(2950, 200), P(3045, 95), P(3260, 78)),                                               // East Siberia
+        new(0.30f, 22, P(3137, 650), P(3150, 590)),                                                           // Japan
+    };
+
+    /// <summary>Where pieces stand and stars lie: mountains give way there so nothing is buried in a slope.</summary>
+    private static List<Vector2> FlatSpots(IEnumerable<CountryScene> countries, Vector2 mapOrigin)
+    {
+        List<Vector2> spots = new();
+        foreach (CountryScene country in countries)
+        {
+            CountryData data = country.StaticCountryData;
+            Vector2 center = country.GlobalCenter - mapOrigin;
+            if (data.SupplyStarTransformData != null) spots.Add(center + data.SupplyStarTransformData.Position2D);
+            if (data.UnitTransformData == null) continue;
+            foreach (TransformData slot in new[] { data.UnitTransformData.Position1, data.UnitTransformData.Position2, data.UnitTransformData.Position3 })
+                if (slot != null) spots.Add(center + slot.Position2D);
+        }
+        return spots;
+    }
+
+    private float[] BuildHeights(float[] coast, List<Vector2> flatSpots)
+    {
+        using FastNoiseLite rough = new() { Seed = 7, Frequency = 0.012f, FractalType = FastNoiseLite.FractalTypeEnum.Ridged, FractalOctaves = 4 };
+        using FastNoiseLite rolling = new() { Seed = 3, Frequency = 0.006f, FractalOctaves = 3 };
+        bool[] flat = new bool[coast.Length];
+        foreach (Vector2 spot in flatSpots)
+            flat[Math.Clamp((int)spot.Y / Cell, 0, _depth - 1) * _width + Math.Clamp((int)spot.X / Cell, 0, _width - 1)] = true;
+        float[] toFlat = DistanceTo(flat);
+        float[] heights = new float[coast.Length];
+        for (int y = 0; y < _depth; y++)
+            for (int x = 0; x < _width; x++)
+            {
+                int i = y * _width + x;
+                float shore = coast[i];
+                if (shore <= 0)
+                {
+                    heights[i] = Mathf.Max(shore * 0.012f, -0.3f);
+                    continue;
+                }
+
+                Vector2 at = new(x * Cell, y * Cell);
+                float inland = Mathf.SmoothStep(0, 45, shore);
+                float relief = 0.05f + 0.05f * rolling.GetNoise2Dv(at);
+                float mountain = Ranges.Max(range => range.Height * Falloff(range, at));
+                if (mountain > 0.01f) relief += mountain * (0.55f + 0.45f * rough.GetNoise2Dv(at));
+                relief *= Mathf.Lerp(0.12f, 1f, Mathf.SmoothStep(35, 95, toFlat[i] * Cell));
+                heights[i] = 0.13f * (1 - Mathf.Exp(-shore / 7f)) + relief * inland;
+            }
+        return heights;
+    }
+
+    private static float Falloff(Ridge range, Vector2 at)
+    {
+        float nearest = float.MaxValue;
+        for (int i = 1; i < range.Points.Length; i++)
+            {
+            Vector2 from = range.Points[i - 1], along = range.Points[i] - from;
+            float part = Mathf.Clamp((at - from).Dot(along) / along.LengthSquared(), 0, 1);
+            nearest = Math.Min(nearest, (from + along * part).DistanceSquaredTo(at));
+        }
+        float t = nearest / (range.Width * range.Width);
+        return t > 6 ? 0 : Mathf.Exp(-t);
+    }
+
+    // ── Mesh ─────────────────────────────────────────────────────────────────
+
+    public ArrayMesh BuildLandMesh()
+    {
+        int columns = (_width - 1) / MeshStep + 1, rows = (_depth - 1) / MeshStep + 1;
+        Vector3[] vertices = new Vector3[columns * rows];
+        Vector3[] normals = new Vector3[vertices.Length];
+        Vector2[] uvs = new Vector2[vertices.Length];
+        for (int row = 0; row < rows; row++)
+            for (int column = 0; column < columns; column++)
+            {
+                int i = row * columns + column, x = column * MeshStep, y = row * MeshStep;
+                Vector2 at = new(Math.Min(x * Cell, MapSize.X), Math.Min(y * Cell, MapSize.Y));
+                vertices[i] = new Vector3(at.X * Unit, H(x, y), at.Y * Unit);
+                normals[i] = new Vector3(H(x - 1, y) - H(x + 1, y), 2 * Cell * Unit, H(x, y - 1) - H(x, y + 1)).Normalized();
+                uvs[i] = at / MapSize;
+            }
+
+        int[] indices = new int[(columns - 1) * (rows - 1) * 6];
+        int next = 0;
+        for (int row = 0; row < rows - 1; row++)
+            for (int column = 0; column < columns - 1; column++)
+            {
+                int a = row * columns + column, b = a + 1, c = a + columns, d = c + 1;
+                foreach (int index in new[] { a, b, c, b, d, c }) indices[next++] = index;
+            }
+
+        Godot.Collections.Array arrays = new();
+        arrays.Resize((int)Mesh.ArrayType.Max);
+        arrays[(int)Mesh.ArrayType.Vertex] = vertices;
+        arrays[(int)Mesh.ArrayType.Normal] = normals;
+        arrays[(int)Mesh.ArrayType.TexUV] = uvs;
+        arrays[(int)Mesh.ArrayType.Index] = indices;
+        ArrayMesh mesh = new();
+        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        return mesh;
+    }
+}

@@ -338,6 +338,7 @@ public partial class CountryScene : Control
 		ShaderMaterial material = StraightShaderMaterial;
 		if (material == null) return;
 
+		StraightColor = fillColor;
 		material.SetShaderParameter("fill_color", fillColor);
 		if (borderColor.HasValue)
 			material.SetShaderParameter("border_color", borderColor.Value);
@@ -636,6 +637,28 @@ public partial class CountryScene : Control
 		return CountryState.Tags.Has(Tag.HoldsUnitTarget, Faction.ALL) ? GlowStyle.Faint : GlowStyle.Hidden;
 	}
 
+	// ── What Board3D reads and drives ────────────────────────────────────────
+
+	/// <summary>The target glow as drawn now: its color, with the strength in alpha (0 is none).</summary>
+	public Color BoardGlow { get; private set; } = Colors.Transparent;
+
+	/// <summary>The tactical stripes on show here, or null in the Normal view.</summary>
+	public List<Color> BoardStripes => worldPresentationMode == WorldPresentationMode.Normal ? null : OccupyingStripeColors();
+
+	/// <summary>The strait icon's fill, as last set.</summary>
+	public Color StraightColor { get; private set; } = Colors.White;
+
+	public bool IsClickable => IsOfferedTarget;
+
+	/// <summary>The 3D board does its own picking, so it reports the cursor here.</summary>
+	public void SetBoardHover(bool hovered)
+	{
+		if (hovered) OnMouseEnteredOpaque();
+		else OnMouseExitedOpaque();
+	}
+
+	public void ClickFromBoard() => OnMouseLeftClickOpaque();
+
 	/// <summary>Redraws the overlay from the tags and hover state. Idempotent: hiding the rect can re-enter it via MouseExited.</summary>
 	private void RefreshTargetGlow()
 	{
@@ -647,7 +670,11 @@ public partial class CountryScene : Control
 		CountrySpriteTextureRectContainer.Visible = shown;
 		// GUI picking walks children last-first, so a faint silhouette would take the clicks meant for its unit markers.
 		CountrySpriteTextureRect.MouseFilter = style == GlowStyle.Faint ? MouseFilterEnum.Ignore : MouseFilterEnum.Pass;
-		if (!shown) return;
+		if (!shown)
+		{
+			BoardGlow = Colors.Transparent;
+			return;
+		}
 
 		if (isHovered && IsOfferedTarget && style == GlowStyle.Sparse)
 			ApplyGlow(Colors.Orange, SparseHoverGlowScale, fill: true, authoredPulseMin);
@@ -666,6 +693,7 @@ public partial class CountryScene : Control
 		if (material == null) return;
 
 		SetCountryColor(color);
+		BoardGlow = color with { A = glowScale };
 		material.SetShaderParameter("glow_alpha", authoredGlowAlpha * glowScale);
 		material.SetShaderParameter("fill_alpha", fill ? authoredFillAlpha : 0f);
 		material.SetShaderParameter("pulse_speed", authoredPulseSpeed);

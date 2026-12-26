@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://6g7c3c7dw4ys"]
 
 [ext_resource type="Script" uid="uid://chg0qtenjlldw" path="res://scenes/World/WorldScene.cs" id="2_78awf"]
+[ext_resource type="Script" path="res://scripts/C#/Board3D/Board3D.cs" id="5_board3d"]
 [ext_resource type="Script" uid="uid://cde0nvl8mrot5" path="res://scenes/network/PeerReadinessComponent.cs" id="2_qbsmt"]
 [ext_resource type="Texture2D" uid="uid://ftqjs2rbfp1t" path="res://assets/textures/Other/Board9Patch_2.png" id="3_s0nni"]
 [ext_resource type="Texture2D" uid="uid://dsgtbjipkhdsy" path="res://assets/textures/Countries/World_Clean_3.png" id="4_aug50"]
@@ -13,6 +14,9 @@ bg_color = Color(0, 0, 0, 1)
 
 [node name="PeerReadinessComponent" type="Node" parent="." unique_id=2038907439]
 script = ExtResource("2_qbsmt")
+
+[node name="Board3D" type="Node3D" parent="." unique_id=2038907440]
+script = ExtResource("5_board3d")
 
 [node name="Players" type="Node2D" parent="." unique_id=1473019270]
 position = Vector2(973, 2887)

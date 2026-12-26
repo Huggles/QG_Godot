@@ -1,0 +1,402 @@
+using Godot;
+using System.Collections.Generic;
+using System.Linq;
+
+/// <summary>
+/// Draws the board in 3D while <see cref="GameSettings.ShowBoard3D"/> is on. The 2D board keeps running
+/// undrawn and stays the source of truth: this node copies its camera, pieces and markers every frame, and
+/// passes hover and clicks back to it. Nothing 3D exists while the setting is off.
+/// </summary>
+public partial class Board3D : Node3D
+{
+    private const int PaletteRows = 4;
+    private const float FieldOfView = 40f;
+    private const float CameraEase = 14f;
+    private const float LabelFullSizeZoom = 0.6f;
+
+    private static Board3D _active;
+    /// <summary>The 3D board when it is what the player sees, else null.</summary>
+    public static Board3D Active => IsInstanceValid(_active) ? _active : null;
+
+    private Node3D _content;
+    private Camera3D _camera;
+    private BoardTerrain _terrain;
+    private Vector2 _mapOrigin;
+    private List<CountryView> _countries;
+    private readonly Dictionary<UnitScene, Piece3D> _pieces = new();
+
+    private Image _paletteImage;
+    private ImageTexture _palette;
+    private double _stripesDue;
+
+    private CountryScene _hoveredCountry;
+    private Piece3D _hoveredPiece;
+    private Vector2 _eye;
+    private float _zoom;
+
+    /// <summary>What is drawn over a country's ground, each copied from its 2D node.</summary>
+    private sealed record CountryView(CountryScene Scene, Label3D Name, Label3D Score, Sprite3D Star, Sprite3D Home, Sprite3D Strait);
+
+    public override void _Ready()
+    {
+        if (GameContext.IsHeadless) SetProcess(false);
+        SetProcessUnhandledInput(false);
+    }
+
+    public override void _ExitTree()
+    {
+        if (_content != null) TearDown();
+    }
+
+    public override void _Process(double delta)
+    {
+        if (GameSettings.ShowBoard3D != (_content != null))
+        {
+            if (_content != null) TearDown();
+            else if (IsBoardReady()) Build();
+        }
+        if (_content == null) return;
+
+        FollowCamera((float)delta);
+        UpdateHover();
+        MirrorPieces();
+        MirrorCountries(delta);
+    }
+
+    // ── Coordinates ──────────────────────────────────────────────────────────
+
+    /// <summary>A 2D board point (global) on the 3D ground, or on the water where there is none.</summary>
+    public Vector3 ToWorld(Vector2 boardPoint)
+    {
+        Vector2 at = boardPoint - _mapOrigin;
+        return new Vector3(at.X * BoardTerrain.Unit, Mathf.Max(0, _terrain.HeightAt(at)), at.Y * BoardTerrain.Unit);
+    }
+
+    public Vector2 ToScreen(Vector2 boardPoint) => _camera.UnprojectPosition(ToWorld(boardPoint));
+
+    // ── Building ─────────────────────────────────────────────────────────────
+
+    private static bool IsBoardReady()
+    {
+        int spawned = NodeUtilities.Instance.CountriesNode?.GetChildCount() ?? 0;
+        return spawned > 0 && spawned == MultiplayerSession.Instance?.GameState?.CountryStates.Count
+            && InputManager.Current?.Camera != null && MapNode.Size.X > 0;
+    }
+
+    private static TextureRect MapNode => NodeUtilities.Instance.WorldNode.GetNode<TextureRect>("%WorldSprite");
+
+    private void Build()
+    {
+        ulong started = Time.GetTicksMsec();
+        TextureRect map = MapNode;
+        List<CountryScene> scenes = NodeUtilities.Instance.CountriesNode.GetChildren().OfType<CountryScene>().ToList();
+        _mapOrigin = map.GlobalPosition;
+        _terrain = new BoardTerrain(scenes, map.Texture, _mapOrigin, map.Size);
+        _paletteImage = Image.CreateEmpty(scenes.Max(s => s.CountryId) + 2, PaletteRows, false, Image.Format.Rgba8);
+        _palette = ImageTexture.CreateFromImage(_paletteImage);
+
+        _content = new Node3D { Name = "Content" };
+        AddChild(_content);
+        AddSurfaces(map.Texture);
+        AddFrame();
+        AddLight();
+        _camera = new Camera3D { Fov = FieldOfView, Near = 0.1f, Far = 400f };
+        _content.AddChild(_camera);
+        _camera.MakeCurrent();
+        _countries = scenes.Select(AddCountry).ToList();
+        _zoom = 0;
+        _stripesDue = 0;
+        ShowFlatBoard(false);
+        _active = this;
+        SetProcessUnhandledInput(true);
+        DebugUtilities.PrintPeer($"Board3D built in {Time.GetTicksMsec() - started} ms");
+    }
+
+    private void TearDown()
+    {
+        Hover(null, null);
+        SetProcessUnhandledInput(false);
+        if (_active == this) _active = null;
+        ShowFlatBoard(true);
+        _pieces.Clear();
+        _content.QueueFree();
+        _content = null;
+        _countries = null;
+        _terrain = null;
+    }
+
+    /// <summary>Hides the 2D board from the main window only (the focus view still draws it) and stops it taking the mouse.</summary>
+    private void ShowFlatBoard(bool shown)
+    {
+        Viewport main = GetViewport();
+        main.Msaa3D = shown ? Viewport.Msaa.Disabled : Viewport.Msaa.Msaa4X;
+        main.CanvasCullMask = shown
+            ? main.CanvasCullMask | WorldMirrorViewport.BoardRootLayer
+            : main.CanvasCullMask & ~WorldMirrorViewport.BoardRootLayer;
+        Control board = NodeUtilities.Instance.BoardNode;
+        if (board == null) return;
+        board.VisibilityLayer = shown ? WorldMirrorViewport.WorldLayer : WorldMirrorViewport.BoardRootLayer;
+        board.MouseBehaviorRecursive = shown ? Control.MouseBehaviorRecursiveEnum.Inherited : Control.MouseBehaviorRecursiveEnum.Disabled;
+    }
+
+    private void AddSurfaces(Texture2D map)
+    {
+        Texture2D waves = new NoiseTexture2D
+        {
+            Width = 256, Height = 256, Seamless = true, AsNormalMap = true, GenerateMipmaps = true, BumpStrength = 6f,
+            Noise = new FastNoiseLite { Frequency = 0.02f, FractalOctaves = 3 },
+        };
+        ShaderMaterial Surface(bool water)
+        {
+            ShaderMaterial material = new() { Shader = GD.Load<Shader>("res://assets/materials/shaders/Board3DSurface.gdshader") };
+            material.SetShaderParameter("map_texture", map);
+            material.SetShaderParameter("id_map", _terrain.IdMap);
+            material.SetShaderParameter("palette", _palette);
+            material.SetShaderParameter("wave_normals", waves);
+            material.SetShaderParameter("map_size", _terrain.MapSize);
+            material.SetShaderParameter("is_water", water);
+            return material;
+        }
+
+        Vector2 size = _terrain.MapSize * BoardTerrain.Unit;
+        _content.AddChild(new MeshInstance3D { Name = "Land", Mesh = _terrain.BuildLandMesh(), MaterialOverride = Surface(false) });
+        _content.AddChild(new MeshInstance3D
+        {
+            Name = "Water",
+            Mesh = new PlaneMesh { Size = size },
+            Position = new Vector3(size.X / 2, 0, size.Y / 2),
+            MaterialOverride = Surface(true),
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+        });
+    }
+
+    /// <summary>A raised rim round the map, standing on a dark table.</summary>
+    private void AddFrame()
+    {
+        const float rim = 0.9f;
+        Vector2 size = _terrain.MapSize * BoardTerrain.Unit;
+        StandardMaterial3D metal = new() { AlbedoColor = new Color(0.17f, 0.14f, 0.10f), Metallic = 0.6f, Roughness = 0.5f };
+        StandardMaterial3D table = new() { AlbedoColor = new Color(0.035f, 0.032f, 0.03f), Roughness = 1f };
+        void Box(Vector3 center, Vector3 extent, Material material) =>
+            _content.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = extent }, Position = center, MaterialOverride = material });
+
+        Box(new(size.X / 2, 0, -rim / 2), new(size.X + 2 * rim, 0.7f, rim), metal);
+        Box(new(size.X / 2, 0, size.Y + rim / 2), new(size.X + 2 * rim, 0.7f, rim), metal);
+        Box(new(-rim / 2, 0, size.Y / 2), new(rim, 0.7f, size.Y), metal);
+        Box(new(size.X + rim / 2, 0, size.Y / 2), new(rim, 0.7f, size.Y), metal);
+        Box(new(size.X / 2, -0.6f, size.Y / 2), new(400, 0.2f, 400), table);
+    }
+
+    private void AddLight()
+    {
+        _content.AddChild(new DirectionalLight3D
+        {
+            RotationDegrees = new Vector3(-48, -38, 0),
+            LightColor = new Color(1f, 0.95f, 0.86f),
+            LightEnergy = 1.2f,
+            ShadowEnabled = true,
+            DirectionalShadowMaxDistance = 70f,
+        });
+        _content.AddChild(new WorldEnvironment
+        {
+            Environment = new Godot.Environment
+            {
+                BackgroundMode = Godot.Environment.BGMode.Color,
+                BackgroundColor = new Color(0.02f, 0.02f, 0.025f),
+                AmbientLightSource = Godot.Environment.AmbientSource.Color,
+                AmbientLightColor = new Color(0.75f, 0.82f, 0.95f),
+                AmbientLightEnergy = 0.45f,
+                TonemapMode = Godot.Environment.ToneMapper.Filmic,
+            },
+        });
+    }
+
+    private CountryView AddCountry(CountryScene scene)
+    {
+        Label3D name = MakeLabel(30, 15);
+        name.Width = scene.Size.X * 2;
+        name.AutowrapMode = TextServer.AutowrapMode.Word;
+        CountryView view = new(scene, name, MakeLabel(50, 25), new Sprite3D(), new Sprite3D(), new Sprite3D());
+        foreach (Node3D node in new Node3D[] { view.Name, view.Score, view.Star, view.Home, view.Strait }) _content.AddChild(node);
+        foreach (Sprite3D sprite in new[] { view.Star, view.Home, view.Strait })
+        {
+            sprite.Axis = Vector3.Axis.Y; // lies on the ground
+            sprite.TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic;
+            sprite.RenderPriority = 1;
+        }
+        return view;
+    }
+
+    /// <summary>A label facing the camera, drawn over everything, at twice the resolution for sharpness.</summary>
+    public static Label3D MakeLabel(int fontSize, int outline) => new()
+    {
+        FontSize = fontSize * 2,
+        OutlineSize = outline * 2,
+        PixelSize = BoardTerrain.Unit / 2,
+        Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
+        NoDepthTest = true,
+        RenderPriority = 10,
+        OutlineRenderPriority = 9,
+        Visible = false,
+    };
+
+    // ── Mirroring the 2D board ───────────────────────────────────────────────
+
+    /// <summary>Looks at the 2D camera's point from as far off as shows the same width of board, leaning in as it zooms.</summary>
+    private void FollowCamera(float delta)
+    {
+        Camera2D source = InputManager.Current?.Camera;
+        if (source == null) return;
+
+        float ease = _zoom <= 0 ? 1 : 1 - Mathf.Exp(-CameraEase * delta);
+        _zoom = _zoom <= 0 ? source.Zoom.X : Mathf.Lerp(_zoom, source.Zoom.X, ease);
+        _eye = _eye.Lerp(source.GlobalPosition, ease);
+
+        Vector2 at = (_eye + source.Offset - _mapOrigin) * BoardTerrain.Unit;
+        float visibleHeight = GetViewport().GetVisibleRect().Size.Y / _zoom * BoardTerrain.Unit;
+        float distance = visibleHeight / 2 / Mathf.Tan(Mathf.DegToRad(FieldOfView / 2));
+        float tilt = Mathf.DegToRad(Mathf.Lerp(24, 46, Mathf.SmoothStep(0.3f, 1.3f, _zoom)));
+        Vector3 target = new(at.X, 0, at.Y);
+        _camera.LookAtFromPosition(target + new Vector3(0, Mathf.Cos(tilt), Mathf.Sin(tilt)) * distance, target, Vector3.Forward);
+    }
+
+    private void MirrorPieces()
+    {
+        foreach (UnitState state in MultiplayerSession.Instance.GameState.UnitStates)
+        {
+            UnitScene unit = state.UnitScene;
+            if (!IsInstanceValid(unit)) continue;
+            if (!_pieces.TryGetValue(unit, out Piece3D piece))
+            {
+                if (!unit.Visible) continue;
+                _pieces[unit] = piece = Piece3D.Create(unit);
+                _content.AddChild(piece);
+            }
+            piece.Mirror(this, piece == _hoveredPiece);
+        }
+    }
+
+    private void MirrorCountries(double delta)
+    {
+        _stripesDue -= delta;
+        bool stripes = _stripesDue <= 0;
+        if (stripes) _stripesDue = 0.2;
+        bool changed = false;
+        foreach (CountryView view in _countries)
+        {
+            CountryScene scene = view.Scene;
+            int column = scene.CountryId + 1;
+            changed |= Paint(column, 0, scene.BoardGlow);
+            if (stripes) changed |= PaintStripes(column, scene);
+
+            CopyLabel(scene.CountryLabel, view.Name);
+            CopyLabel(scene.VpScoreLabel, view.Score);
+            CopySprite(scene.SupplyStarSprite, view.Star, Colors.White);
+            CopySprite(scene.HomeMarkerSprite, view.Home, Colors.White);
+            CopySprite(scene.StraightSpriteNode, view.Strait, scene.StraightColor);
+        }
+        if (changed) _palette.Update(_paletteImage);
+    }
+
+    private bool PaintStripes(int column, CountryScene scene)
+    {
+        List<Color> stripes = scene.BoardStripes;
+        // Nobody here still shows as tactical: a plain dark ground.
+        if (stripes is { Count: 0 }) stripes.Add(new Color(0.16f, 0.17f, 0.17f));
+        bool changed = false;
+        for (int row = 1; row < PaletteRows; row++)
+            changed |= Paint(column, row, row <= (stripes?.Count ?? 0) ? stripes[row - 1] with { A = 1 } : Colors.Transparent);
+        return changed;
+    }
+
+    private bool Paint(int column, int row, Color color)
+    {
+        if (_paletteImage.GetPixel(column, row).ToRgba32() == color.ToRgba32()) return false;
+        _paletteImage.SetPixel(column, row, color);
+        return true;
+    }
+
+    /// <summary><paramref name="on"/> is the node the label hangs off, when that is not the board itself.</summary>
+    public void CopyLabel(Label from, Label3D to, Node3D on = null)
+    {
+        to.Visible = from.Visible;
+        if (!from.Visible) return;
+        to.Text = from.Tr(from.Text);
+        to.Modulate = from.Modulate * from.SelfModulate;
+        // Close up the text stops growing with the board, or names cover the pieces.
+        to.PixelSize = BoardTerrain.Unit / 2 * Mathf.Min(1, LabelFullSizeZoom / _zoom);
+        to.OutlineModulate = Colors.Black with { A = to.Modulate.A };
+        to.GlobalPosition = ToWorld(from.GetGlobalTransform() * (from.Size / 2)) + new Vector3(0, on == null ? 0.12f : 0.6f, 0);
+    }
+
+    private void CopySprite(TextureRect from, Sprite3D to, Color tint)
+    {
+        to.Visible = from.Visible && from.Texture != null;
+        if (!to.Visible) return;
+        Transform2D placed = from.GetGlobalTransform();
+        Vector2 texture = from.Texture.GetSize();
+        to.Texture = from.Texture;
+        to.PixelSize = Mathf.Min(from.Size.X / texture.X, from.Size.Y / texture.Y) * placed.Scale.X * BoardTerrain.Unit;
+        to.Rotation = new Vector3(0, -placed.Rotation, 0);
+        to.Modulate = tint;
+        Vector3 center = ToWorld(placed * (from.Size / 2));
+        // Lies on the highest ground under it, or a slope would swallow part of the icon.
+        for (int i = 0; i < 9; i++)
+            center.Y = Mathf.Max(center.Y, ToWorld(placed * (from.Size * new Vector2(i % 3, i / 3) / 2)).Y);
+        to.Position = center + new Vector3(0, 0.03f, 0);
+    }
+
+    // ── Mouse ────────────────────────────────────────────────────────────────
+
+    private void UpdateHover()
+    {
+        // A control under the cursor means the HUD has the mouse: the 2D board takes none while 3D is on.
+        if (GetViewport().GuiGetHoveredControl() != null) Hover(null, null);
+        else
+        {
+            Pick(GetViewport().GetMousePosition(), out Piece3D piece, out CountryScene country);
+            Hover(piece, country);
+        }
+    }
+
+    private void Hover(Piece3D piece, CountryScene country)
+    {
+        _hoveredPiece = piece;
+        if (country == _hoveredCountry) return;
+        if (IsInstanceValid(_hoveredCountry)) _hoveredCountry.SetBoardHover(false);
+        _hoveredCountry = country;
+        country?.SetBoardHover(true);
+    }
+
+    public override void _UnhandledInput(InputEvent e)
+    {
+        if (e is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click) return;
+        Pick(click.Position, out Piece3D piece, out CountryScene country);
+        if (piece != null) EventBus.Emit(EventBus.SignalName.UnitClicked, piece.Unit.UnitId);
+        else country?.ClickFromBoard();
+    }
+
+    /// <summary>The offered target under the cursor: a piece before a country, land before sea.</summary>
+    private void Pick(Vector2 screen, out Piece3D piece, out CountryScene country)
+    {
+        Vector3 origin = _camera.ProjectRayOrigin(screen), direction = _camera.ProjectRayNormal(screen);
+        piece = _pieces.Values.Where(p => p.IsClickable)
+            .Select(p => (Piece: p, Distance: p.HitBy(origin, direction)))
+            .Where(hit => hit.Distance != null).OrderBy(hit => hit.Distance).FirstOrDefault().Piece;
+        country = null;
+        if (piece != null || GroundUnder(origin, direction) is not Vector2 at) return;
+        country = _countries.Select(view => view.Scene)
+            .Where(scene => scene.IsClickable && _terrain.Covers(scene.CountryId, at))
+            .OrderByDescending(scene => CountryState.ForId(scene.CountryId).IsLand).FirstOrDefault();
+    }
+
+    /// <summary>Walks the ray down through the relief to the first ground or water it meets.</summary>
+    private Vector2? GroundUnder(Vector3 origin, Vector3 direction)
+    {
+        const float highest = 1.2f, step = 0.04f;
+        if (direction.Y >= -0.01f) return null;
+        Vector3 at = origin + direction * Mathf.Max(0, (highest - origin.Y) / direction.Y);
+        while (at.Y > 0 && at.Y > _terrain.HeightAt(new Vector2(at.X, at.Z) / BoardTerrain.Unit)) at += direction * step;
+        return new Vector2(at.X, at.Z) / BoardTerrain.Unit;
+    }
+}

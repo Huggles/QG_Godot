@@ -19,6 +19,7 @@ public partial class MiniMenu : Control
 	public Button ToggleCountryLabelsButton => GetNode<Button>("%CountryLabelsButton");
 	public Button WorldPresentationButton => GetNode<Button>("%WorldPresentationButton");
 	public Button PlayersButton => GetNode<Button>("%PlayersButton");
+	public Button Board3DButton => GetNode<Button>("%Board3DButton");
 
 	public bool VisibilityModalOpen = false;
 
@@ -68,6 +69,9 @@ public partial class MiniMenu : Control
 			GameSettings.Instance.SetShowPlayersPanel(PlayersButton.ButtonPressed);
 			PlayersPanel.Current?.Refresh();
 		};
+
+		Board3DButton.Pressed += ToggleBoard3D;
+		RefreshBoard3DButton();
 
 		WorldPresentationButton.Pressed += CycleWorldPresentationMode;
 		RefreshWorldPresentationButton();
@@ -300,6 +304,15 @@ public partial class MiniMenu : Control
 		EventBus.Emit(EventBus.SignalName.WorldPresentationViewChanged, (int)_worldPresentationMode);
 		RefreshWorldPresentationButton();
 	}
+
+	/// <summary>Board3D reads the setting every frame, so saving it is what switches the board.</summary>
+	private void ToggleBoard3D()
+	{
+		GameSettings.Instance.SetShowBoard3D(!GameSettings.ShowBoard3D);
+		RefreshBoard3DButton();
+	}
+
+	private void RefreshBoard3DButton() => Board3DButton.Text = GameSettings.ShowBoard3D ? "Board: 3D" : "Board: 2D";
 
 	/// <summary>
 	/// Labels the button with the view currently on screen, not the one the next press would bring up:
