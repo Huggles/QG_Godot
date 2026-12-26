@@ -1,4 +1,5 @@
 using Godot;
+using System.Linq;
 
 /// <summary>
 /// One unit on the 3D board. It copies its <see cref="UnitScene"/> every frame, animations included, so
@@ -6,38 +7,32 @@ using Godot;
 /// </summary>
 public partial class Piece3D : Node3D
 {
-    private const float FlightHeight = 0.55f;
+    public const float FlightHeight = 0.55f;
     private const float DropScale = 4f; // the 2D drop is 40px, too low to read from a tilted camera
-    private static readonly StringName Burn = "burn", Sink = "sink";
+    private static readonly StringName Burn = "burn", Sink = "sink", Albedo = "albedo", NoiseOffset = "noise_offset";
     private static readonly Vector3 PickSize = new(1.0f, 0.75f, 0.6f);
 
-    // The black shell round each piece, so it stands out on ground of its own color.
-    private static StandardMaterial3D Outline => new()
-    {
-        AlbedoColor = Colors.Black,
-        ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-        CullMode = BaseMaterial3D.CullModeEnum.Front,
-        Grow = true,
-        GrowAmount = 0.013f,
-    };
+    private static readonly Shader PieceShader = GD.Load<Shader>("res://assets/materials/shaders/Piece3D.gdshader");
+    private static readonly Shader OutlineShader = GD.Load<Shader>("res://assets/materials/shaders/Piece3DOutline.gdshader");
+    private static readonly Color Fittings = new(0.13f, 0.13f, 0.12f);
 
     public UnitScene Unit { get; private set; }
 
     private MeshInstance3D _body;
-    private StandardMaterial3D _paint, _trim;
+    private ShaderMaterial[] _materials; // one per mesh surface: paint, fittings, trim, outline
+    private Color _paint;
+    private float _burnt;
     private Sprite3D _marker, _outOfSupply, _protected;
     private Label3D _score;
 
     public static Piece3D Create(UnitScene unit)
     {
         Piece3D piece = new() { Unit = unit, Name = unit.Name };
-        piece._paint = new StandardMaterial3D { Roughness = 0.55f, Metallic = 0.1f };
-        piece._trim = new StandardMaterial3D { Roughness = 0.65f };
         piece._body = new MeshInstance3D { Mesh = PieceMeshes.For(unit.UnitType), RotationDegrees = new Vector3(0, 18, 0) };
-        piece._body.SetSurfaceOverrideMaterial(0, piece._paint);
-        piece._body.SetSurfaceOverrideMaterial(1, new StandardMaterial3D { AlbedoColor = new Color(0.13f, 0.13f, 0.12f), Roughness = 0.7f });
-        piece._body.SetSurfaceOverrideMaterial(2, piece._trim);
-        piece._body.SetSurfaceOverrideMaterial(3, Outline);
+        piece._materials = new Shader[] { PieceShader, PieceShader, PieceShader, OutlineShader }.Select(shader => new ShaderMaterial { Shader = shader }).ToArray();
+        for (int i = 0; i < piece._materials.Length; i++) piece._body.SetSurfaceOverrideMaterial(i, piece._materials[i]);
+        piece._materials[1].SetShaderParameter(Albedo, Fittings);
+        piece._body.Layers = Board3D.PieceLayer;
         piece.AddChild(piece._body);
 
         piece._marker = Icon(unit.TargetSprite.Texture, 1.15f);
@@ -70,13 +65,13 @@ public partial class Piece3D : Node3D
         float burnt = shader?.GetShaderParameter(Burn).AsSingle() ?? 0f;
         float sunk = shader?.GetShaderParameter(Sink).AsSingle() ?? 0f;
 
-        Position = board.ToWorld(Unit.GlobalPosition) + new Vector3(0, Unit.IsAirForce ? FlightHeight : 0, 0);
+        Position = board.ToWorld(Unit.GlobalPosition) + new Vector3(0, Unit.IsAirForce ? FlightHeight * (1 - burnt * burnt) : 0, 0);
         float lift = Mathf.Max(0, -sprite.Position.Y) * DropScale * BoardTerrain.Unit;
         _body.Position = new Vector3(0, lift - sunk * 0.6f, 0);
         _body.Rotation = new Vector3(0, _body.Rotation.Y, -sprite.Rotation * 2f);
-        _body.Scale = Vector3.One * (Unit.IsAirForce ? 0.8f : 0.92f) * Mathf.Max(1 - burnt, 0.01f);
-        _paint.AlbedoColor = Unit.FactionData.FactionColor.Lerp(Colors.Black, Mathf.Min(burnt * 1.5f, 0.9f));
-        _trim.AlbedoColor = _paint.AlbedoColor.Darkened(0.35f);
+        _body.Scale = Vector3.One * (Unit.IsAirForce ? 0.8f : 0.92f);
+        SetBurn(burnt);
+        SetPaint(Unit.FactionData.FactionColor.Darkened(Unit.OutOfSupplyNode.Visible ? OutOfSupplyDarkness() : 0f));
 
         ClickableTextureRect target = Unit.TargetSprite;
         _marker.Visible = target.Visible && target.VisibilityLayer == WorldMirrorViewport.WorldLayer;
@@ -90,6 +85,35 @@ public partial class Piece3D : Node3D
         _protected.Visible = Unit.ProtectedNode.Visible;
         _protected.Position = new Vector3(-0.3f, 0.75f, 0);
         board.CopyLabel(Unit.GetNode<Label>("%VpScoreLabel"), _score, this);
+    }
+
+    /// <summary>The slow darkening of OutOfSupply.gdshader, in step for every piece.</summary>
+    private static float OutOfSupplyDarkness()
+    {
+        const float cycle = 6f, dark = 0.35f, fade = 0.15f, darkness = 0.45f;
+        float t = Time.GetTicksMsec() / 1000f % cycle / cycle;
+        return darkness * Mathf.SmoothStep(0, fade, t) * (1 - Mathf.SmoothStep(dark - fade, dark, t));
+    }
+
+    private void SetPaint(Color color)
+    {
+        if (color == _paint) return;
+        _paint = color;
+        _materials[0].SetShaderParameter(Albedo, color);
+        _materials[2].SetShaderParameter(Albedo, color.Darkened(0.35f));
+    }
+
+    /// <summary>Eats the piece away as <paramref name="burnt"/> goes from 0 to 1, each time in a different pattern.</summary>
+    private void SetBurn(float burnt)
+    {
+        if (burnt == _burnt) return;
+        Vector3 pattern = new(GD.Randf() * 100, GD.Randf() * 100, GD.Randf() * 100);
+        foreach (ShaderMaterial material in _materials)
+        {
+            if (_burnt == 0) material.SetShaderParameter(NoiseOffset, pattern);
+            material.SetShaderParameter(Burn, burnt);
+        }
+        _burnt = burnt;
     }
 
     /// <summary>Distance along the ray to this piece, or null when it misses.</summary>

@@ -15,6 +15,9 @@ public partial class Board3D : Node3D
     private const float LabelFullSizeZoom = 0.6f;
     private const float TopGap = 0.02f, IntroTopGap = 0.10f; // part of the screen left above the frame; the intro covers more with its black bar
 
+    /// <summary>Render layers: ripples are painted on the ground but not on the pieces.</summary>
+    public const uint GroundLayer = 1, PieceLayer = 2;
+
     private static Board3D _active;
     /// <summary>The 3D board when it is what the player sees, else null.</summary>
     public static Board3D Active => IsInstanceValid(_active) ? _active : null;
@@ -74,6 +77,21 @@ public partial class Board3D : Node3D
     }
 
     public Vector2 ToScreen(Vector2 boardPoint) => _camera.UnprojectPosition(ToWorld(boardPoint));
+
+    /// <summary>Whether a 2D board point is on screen and clear of the HUD at the edges and the hand at the bottom.</summary>
+    public bool Shows(Vector2 boardPoint)
+    {
+        Vector2 at = ToScreen(boardPoint) / GetViewport().GetVisibleRect().Size;
+        return at.X is > 0.08f and < 0.95f && at.Y is > 0.06f and < 0.78f;
+    }
+
+    /// <summary>Puts an effect over a 2D board point, so many units above the ground there. It goes when the 3D board does.</summary>
+    public void Place(Node3D effect, Vector2 boardPoint, float above)
+    {
+        // Placed before it enters the tree: a burst releases all its particles right then.
+        effect.Position = ToWorld(boardPoint) + new Vector3(0, above, 0);
+        _content.AddChild(effect);
+    }
 
     // ── Building ─────────────────────────────────────────────────────────────
 
@@ -305,6 +323,7 @@ public partial class Board3D : Node3D
         PixelSize = BoardTerrain.Unit / 2,
         Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
         NoDepthTest = true,
+        Layers = PieceLayer,
         RenderPriority = 10,
         OutlineRenderPriority = 9,
         Visible = false,

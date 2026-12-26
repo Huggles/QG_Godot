@@ -3,10 +3,13 @@ using System.Threading.Tasks;
 
 /// <summary>
 /// Battle particles and camera shake, built from gradients in code so there are no textures to import.
-/// Sizes are in units of one piece (~100 world px); every effect frees itself.
+/// Each plays on the 3D board too, through <see cref="BattleFx3D"/>. Sizes are in units of one piece (~100 world px); every effect frees itself.
 /// </summary>
 public static class BattleFx
 {
+    /// <summary>Metadata on particles that spread over the ground rather than into the air, which only shows in 3D.</summary>
+    public static readonly StringName AlongGround = "along_ground";
+
     private const int FxZIndex = 70;
 
     /// <summary>1 at Normal speed, smaller when faster, 0 when pacing is skipped (restore, headless).</summary>
@@ -21,23 +24,24 @@ public static class BattleFx
     public static async Task Wait(Node node, double seconds) =>
         await node.ToSignal(node.GetTree().CreateTimer(seconds * Pace), SceneTreeTimer.SignalName.Timeout);
 
-    /// <summary>Shell hit: flash, fire, flying dirt and a smoke puff.</summary>
-    public static void Impact(Vector2 at, float size = 1f, bool dirt = true)
+    /// <summary>Shell hit: flash, fire, flying dirt and a smoke puff. <paramref name="altitude"/> is the height on the 3D board, for a plane.</summary>
+    public static void Impact(Vector2 at, float size = 1f, bool dirt = true, float altitude = 0f)
     {
-        Smoke(at, size, 8, 1.4f);
+        BattleFx3D.Flash(at, size, altitude, 0.35 * Pace);
+        Smoke(at, size, 8, 1.4f, altitude);
         Burst(at, new CpuParticles2D
         {
             Amount = 1, Lifetime = 0.2f, Material = Additive, Gravity = Vector2.Zero,
             ScaleAmountMin = 2.4f * size, ScaleAmountMax = 2.4f * size, ScaleAmountCurve = Fade(1f, 0.3f),
             ColorRamp = Grad((0f, new Color(1f, 0.97f, 0.85f, 1f)), (1f, new Color(1f, 0.8f, 0.4f, 0f))),
-        });
+        }, altitude);
         Burst(at, new CpuParticles2D
         {
             Amount = 22, Lifetime = 0.55f, Spread = 180f, Gravity = new Vector2(0, -60), Material = Additive,
             InitialVelocityMin = 60f * size, InitialVelocityMax = 210f * size, DampingMin = 250f, DampingMax = 350f,
             ScaleAmountMin = 0.35f * size, ScaleAmountMax = 0.85f * size, ScaleAmountCurve = Fade(1f, 0.2f),
             ColorRamp = Grad((0f, new Color(1f, 0.9f, 0.6f)), (0.3f, new Color(1f, 0.45f, 0.1f)), (0.7f, new Color(0.4f, 0.08f, 0f)), (1f, new Color(0f, 0f, 0f, 0f))),
-        });
+        }, altitude);
         if (dirt)
             Burst(at, new CpuParticles2D
             {
@@ -45,7 +49,7 @@ public static class BattleFx
                 InitialVelocityMin = 160f * size, InitialVelocityMax = 340f * size,
                 ScaleAmountMin = 0.08f * size, ScaleAmountMax = 0.18f * size,
                 ColorRamp = Grad((0f, new Color(0.25f, 0.2f, 0.14f)), (0.8f, new Color(0.2f, 0.16f, 0.12f)), (1f, new Color(0.2f, 0.16f, 0.12f, 0f))),
-            });
+            }, altitude);
         Shake(7f * size, 0.25f);
     }
 
@@ -81,30 +85,33 @@ public static class BattleFx
         tween.TweenProperty(ring, "scale", Vector2.One * 2.6f * size, seconds * Pace).SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Cubic);
         tween.TweenProperty(ring, "modulate:a", 0f, seconds * Pace).SetEase(Tween.EaseType.In);
         tween.Chain().TweenCallback(Callable.From(ring.QueueFree));
+        BattleFx3D.Ripple(Ring, at, 0.3f * size, 2.6f * size, seconds * Pace, ring.Modulate);
     }
 
     /// <summary>Dust kicked outward in a ring, for a battle in an empty land space.</summary>
     public static void DustRing(Vector2 at, float size = 1f)
     {
-        Burst(at, new CpuParticles2D
+        CpuParticles2D dust = new()
         {
             Amount = 28, Lifetime = 1.1f, Spread = 180f, Gravity = new Vector2(0, -15),
             InitialVelocityMin = 170f * size, InitialVelocityMax = 260f * size, DampingMin = 220f, DampingMax = 260f,
             ScaleAmountMin = 0.5f * size, ScaleAmountMax = 0.9f * size, ScaleAmountCurve = Fade(0.6f, 1.5f),
             ColorRamp = Grad((0f, new Color(0.72f, 0.62f, 0.45f, 0.65f)), (1f, new Color(0.6f, 0.52f, 0.4f, 0f))),
-        });
+        };
+        dust.SetMeta(AlongGround, true);
+        Burst(at, dust);
         Ripple(at, size * 1.4f, 0.8f, new Color(1f, 0.9f, 0.7f, 0.7f));
     }
 
     /// <summary>Sparks rising off a burning piece; stop it with <see cref="StopAndFree"/>.</summary>
-    public static CpuParticles2D Embers(Vector2 at, Vector2 extents) => Stream(at, new CpuParticles2D
+    public static CpuParticles2D Embers(Vector2 at, Vector2 extents, float altitude = 0f) => Stream(at, new CpuParticles2D
     {
         Amount = 36, Lifetime = 1.0f, Direction = Vector2.Up, Spread = 25f, Gravity = new Vector2(0, -50), Material = Additive,
         EmissionShape = CpuParticles2D.EmissionShapeEnum.Rectangle, EmissionRectExtents = extents,
         InitialVelocityMin = 20f, InitialVelocityMax = 70f,
         ScaleAmountMin = 0.05f, ScaleAmountMax = 0.13f, ScaleAmountCurve = Fade(1f, 0.2f),
         ColorRamp = Grad((0f, new Color(1f, 0.9f, 0.5f)), (0.5f, new Color(1f, 0.45f, 0.08f)), (1f, new Color(0.6f, 0.1f, 0.0f, 0f))),
-    });
+    }, altitude);
 
     /// <summary>Air bubbles over a sinking ship; stop it with <see cref="StopAndFree"/>.</summary>
     public static CpuParticles2D Bubbles(Vector2 at, float width) => Stream(at, new CpuParticles2D
@@ -148,35 +155,36 @@ public static class BattleFx
         tween.TweenCallback(Callable.From(() => camera.Offset = Vector2.Zero));
     }
 
-    private static void Smoke(Vector2 at, float size, int amount, float lifetime) => Burst(at, new CpuParticles2D
+    private static void Smoke(Vector2 at, float size, int amount, float lifetime, float altitude) => Burst(at, new CpuParticles2D
     {
         Amount = amount, Lifetime = lifetime, Spread = 180f, Gravity = new Vector2(8, -35),
         InitialVelocityMin = 20f * size, InitialVelocityMax = 60f * size, DampingMin = 20f, DampingMax = 30f,
         ScaleAmountMin = 0.6f * size, ScaleAmountMax = 1.1f * size, ScaleAmountCurve = Fade(0.4f, 1.5f),
         ColorRamp = Grad((0f, new Color(0.3f, 0.28f, 0.26f, 0.7f)), (1f, new Color(0.5f, 0.48f, 0.46f, 0f))),
-    });
+    }, altitude);
 
-    private static void Burst(Vector2 at, CpuParticles2D particles)
+    private static void Burst(Vector2 at, CpuParticles2D particles, float altitude = 0f)
     {
         particles.OneShot = true;
         particles.Explosiveness = 1f;
-        Start(particles, at);
+        Start(particles, at, altitude);
         particles.GetTree().CreateTimer(particles.Lifetime / particles.SpeedScale + 0.2).Timeout += particles.QueueFree;
     }
 
-    private static CpuParticles2D Stream(Vector2 at, CpuParticles2D particles)
+    private static CpuParticles2D Stream(Vector2 at, CpuParticles2D particles, float altitude = 0f)
     {
-        Start(particles, at);
+        Start(particles, at, altitude);
         return particles;
     }
 
-    private static void Start(CpuParticles2D particles, Vector2 at)
+    private static void Start(CpuParticles2D particles, Vector2 at, float altitude)
     {
         particles.Texture ??= SoftDot;
         particles.ZIndex = FxZIndex;
         particles.SpeedScale = 1f / Mathf.Max(Pace, 0.1f);
         Add(particles, at);
         particles.Emitting = true;
+        BattleFx3D.Mirror(particles, at, altitude);
     }
 
     private static void Add(Node2D node, Vector2 at)

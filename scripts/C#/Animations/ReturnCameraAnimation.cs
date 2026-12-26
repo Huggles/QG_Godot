@@ -35,7 +35,7 @@ public class ReturnCameraAnimation : ChangeEventAnimation
         Camera2D camera = InputManager.Current?.Camera;
         // Re-checked rather than trusted from the constructor: the queue runs this later, and the scene
         // can have gone away in between.
-        if (!_captured || camera == null) return;
+        if (!_captured || camera == null || !ZoomToCountryAnimation.MovedCamera) return;
 
         double duration = GameSettings.DurationMediumSeconds;
 

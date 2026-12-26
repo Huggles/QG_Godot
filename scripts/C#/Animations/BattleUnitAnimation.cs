@@ -21,15 +21,16 @@ public class BattleUnitAnimation : RemoveUnitAnimation
         Vector2 center = sprite.GlobalPosition;
         Vector2 half = PieceHalfSize(sprite);
         float size = half.X / 50f;
+        float altitude = unitScene.IsAirForce ? Piece3D.FlightHeight : 0f;
 
         for (int i = 0; i < 2; i++)
         {
-            BattleFx.Impact(center + Vector2.FromAngle(GD.Randf() * Mathf.Tau) * half.X * (float)GD.RandRange(0.8, 1.3), size * 0.7f);
+            BattleFx.Impact(center + Vector2.FromAngle(GD.Randf() * Mathf.Tau) * half.X * (float)GD.RandRange(0.8, 1.3), size * 0.7f, altitude: altitude);
             await BattleFx.Wait(unitScene, 0.2);
         }
-        BattleFx.Impact(center, size);
+        BattleFx.Impact(center, size, altitude: altitude);
 
-        CpuParticles2D embers = BattleFx.Embers(center, half * 0.8f);
+        CpuParticles2D embers = BattleFx.Embers(center, half * 0.8f, altitude / 2);
         await Burn(unitScene, GameSettings.DurationMediumSeconds);
         BattleFx.StopAndFree(embers);
         BattleFx.LingeringSmoke(center + new Vector2(0, half.Y * 0.3f), size, 2.5);
