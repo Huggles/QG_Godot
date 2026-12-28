@@ -71,9 +71,9 @@ void fragment() {
 		vec3 rock = mix(srgb(0.44, 0.39, 0.34), srgb(0.55, 0.50, 0.44), grain) * mix(vec3(1.0), ground.rgb * 3.0, 0.35);
 		soil = mix(soil, rock, clamp(mountain * 0.8 + smoothstep(0.10, 0.4, steep) * 0.5, 0.0, 0.95));
 		tilt += crag * mountain * 0.6;
-		float open_ground = smoothstep(6.0, 22.0, field.g);
+		float open_ground = smoothstep(2.0, 6.0, field.g);
 		float line = height + (crag.x + crag.y) * 0.10 - steep * 0.2 + north * 0.08 - smoothstep(900.0, 1150.0, at.y) * smoothstep(1950.0, 1700.0, at.y) * 0.07;
-		soil = mix(soil, vec3(0.72, 0.76, 0.82), smoothstep(0.36, 0.46, line) * 0.9 * open_ground);
+		soil = mix(soil, vec3(0.72, 0.76, 0.82), smoothstep(0.37, 0.50, line) * 0.9 * open_ground);
 		soil = mix(soil, vec3(0.58, 0.63, 0.68), smoothstep(190.0, 20.0, at.y + (patches - 0.5) * 150.0) * (0.35 + 0.45 * clumps));
 
 		// Beaches, thinner in the cold.
@@ -115,7 +115,7 @@ void fragment() {
 	float thin = max(1.6, px * 0.9);
 	float land_line = smoothstep(thin + max(px, 0.7), thin, field.g) * land;
 	float halo = smoothstep(13.0, 2.0, field.g) * land;
-	albedo *= 1.0 - halo * 0.35;
+	albedo *= 1.0 - halo * 0.30;
 	albedo = mix(albedo, vec3(0.012, 0.010, 0.008), land_line * 0.92);
 	float sea_line = smoothstep(thin + max(px, 0.7), thin, field.b) * (1.0 - land);
 	albedo *= 1.0 - smoothstep(9.0, 2.0, field.b) * (1.0 - land) * 0.4;
