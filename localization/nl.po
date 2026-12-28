@@ -589,13 +589,13 @@ msgstr "Normale AI"
 msgid "SKIRMISH_AI_HARD"
 msgstr "Moeilijke AI"
 
-#. en: YOUR FACTIONS
+#. en: FACTIONS
 msgid "SKIRMISH_HDR_YOUR_FACTIONS"
-msgstr "JOUW FACTIES"
+msgstr "FACTIES"
 
-#. en: Click a faction to hand it to the AI, or take it back.
+#. en: Choose who plays each faction: you, or an AI persona.
 msgid "SKIRMISH_SEATS_HINT"
-msgstr "Klik op een factie om hem aan de AI te geven; klik nog eens om een persona te kiezen of hem terug te nemen."
+msgstr "Kies wie elke factie speelt: jij, of een AI-persona."
 
 #. en: Start Game
 msgid "SKIRMISH_BTN_START"
@@ -633,13 +633,17 @@ msgstr "Jij voert {0} facties aan  ·  de AI speelt {1}"
 msgid "SKIRMISH_SUMMARY_AI_NONE"
 msgstr "geen"
 
-#. en: YOU
-msgid "SKIRMISH_SEAT_YOU"
-msgstr "JIJ"
+#. en: Let the AI play {0}
+msgid "SKIRMISH_SEAT_AI_TOOLTIP"
+msgstr "Laat de AI {0} spelen"
 
-#. en: Random persona
+#. en: Player
+msgid "SKIRMISH_SEAT_PLAYER"
+msgstr "Speler"
+
+#. en: Persona
 msgid "SKIRMISH_PERSONA_RANDOM"
-msgstr "Willekeurige persona"
+msgstr "Persona"
 
 #. en: Plays one of {0}'s personas, picked at random
 msgid "SKIRMISH_PERSONA_RANDOM_TOOLTIP"

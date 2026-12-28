@@ -457,10 +457,10 @@ msgid "SKIRMISH_AI_HARD"
 msgstr "Hard AI"
 
 msgid "SKIRMISH_HDR_YOUR_FACTIONS"
-msgstr "YOUR FACTIONS"
+msgstr "FACTIONS"
 
 msgid "SKIRMISH_SEATS_HINT"
-msgstr "Click a faction to hand it to the AI; click again to pick its persona, or to take it back."
+msgstr "Choose who plays each faction: you, or an AI persona."
 
 msgid "SKIRMISH_BTN_START"
 msgstr "Start Game"
@@ -489,11 +489,14 @@ msgstr "You command {0} factions  ·  the AI plays {1}"
 msgid "SKIRMISH_SUMMARY_AI_NONE"
 msgstr "none"
 
-msgid "SKIRMISH_SEAT_YOU"
-msgstr "YOU"
+msgid "SKIRMISH_SEAT_AI_TOOLTIP"
+msgstr "Let the AI play {0}"
+
+msgid "SKIRMISH_SEAT_PLAYER"
+msgstr "Player"
 
 msgid "SKIRMISH_PERSONA_RANDOM"
-msgstr "Random persona"
+msgstr "Persona"
 
 msgid "SKIRMISH_PERSONA_RANDOM_TOOLTIP"
 msgstr "Plays one of {0}'s personas, picked at random"
