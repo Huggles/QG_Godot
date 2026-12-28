@@ -23,8 +23,10 @@ public partial class Board3D : Node3D
     private static readonly Vector3 SunAngle = new(-48, -38, 0);
     private const float TopGap = 0.02f, IntroTopGap = 0.10f; // part of the screen left above the frame; the intro covers more with its black bar
 
-    /// <summary>Render layers: ripples are painted on the ground but not on the pieces.</summary>
-    public const uint GroundLayer = 1, PieceLayer = 2;
+    /// <summary>Render layers: ripples are painted on the ground but not on the pieces. The last two each show in one view only.</summary>
+    public const uint GroundLayer = 1, PieceLayer = 2, MainViewLayer = 4, FocusViewLayer = 8;
+    private const uint AllLayers = 0xFFFFF;
+    private const float FocusTilt = 30f; // degrees, steady: the focus view never zooms
 
     private static Board3D _active;
     /// <summary>The 3D board when it is what the player sees, else null.</summary>
@@ -55,7 +57,7 @@ public partial class Board3D : Node3D
     private float? _visitTiltZoom; // set during a visit: the zoom whose tilt is kept
 
     /// <summary>What is drawn over a country's ground, each copied from its 2D node.</summary>
-    private sealed record CountryView(CountryScene Scene, Label3D Name, Label3D Score, Sprite3D Star, Sprite3D Home, Sprite3D Strait);
+    private sealed record CountryView(CountryScene Scene, Label3D Name, Label3D FocusName, Label3D Score, Sprite3D Star, Sprite3D Home, Sprite3D Strait);
 
     public override void _Ready()
     {
@@ -134,7 +136,7 @@ public partial class Board3D : Node3D
         AddSurfaces(map.Texture);
         AddFrame();
         AddLight();
-        _camera = new Camera3D { Fov = FieldOfView, Near = 0.1f, Far = 400f };
+        _camera = new Camera3D { Fov = FieldOfView, Near = 0.1f, Far = 400f, CullMask = AllLayers & ~FocusViewLayer };
         _content.AddChild(_camera);
         _camera.MakeCurrent();
         _countries = scenes.Select(AddCountry).ToList();
@@ -167,7 +169,7 @@ public partial class Board3D : Node3D
         _cloudFade = 1;
     }
 
-    /// <summary>Hides the 2D board from the main window only (the focus view still draws it) and stops it taking the mouse.</summary>
+    /// <summary>Hides the 2D board from the main window and stops it taking the mouse.</summary>
     private void ShowFlatBoard(bool shown)
     {
         Viewport main = GetViewport();
@@ -247,7 +249,7 @@ public partial class Board3D : Node3D
             Mesh = new PlaneMesh { Size = size },
             Position = new Vector3(size.X / 2, CloudTop, size.Y / 2),
             MaterialOverride = _clouds,
-            Layers = PieceLayer,
+            Layers = MainViewLayer,
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         };
         _content.AddChild(_cloudLayer);
@@ -413,11 +415,16 @@ public partial class Board3D : Node3D
 
     private CountryView AddCountry(CountryScene scene)
     {
-        Label3D name = MakeLabel(30, 15);
-        name.Width = scene.Size.X * 2;
-        name.AutowrapMode = TextServer.AutowrapMode.Word;
-        CountryView view = new(scene, name, MakeLabel(50, 25), new Sprite3D(), new Sprite3D(), new Sprite3D());
-        foreach (Node3D node in new Node3D[] { view.Name, view.Score, view.Star, view.Home, view.Strait }) _content.AddChild(node);
+        Label3D NameOn(uint layer)
+        {
+            Label3D name = MakeLabel(30, 15);
+            name.Width = scene.Size.X * 2;
+            name.AutowrapMode = TextServer.AutowrapMode.Word;
+            name.Layers = layer;
+            return name;
+        }
+        CountryView view = new(scene, NameOn(MainViewLayer), NameOn(FocusViewLayer), MakeLabel(50, 25), new Sprite3D(), new Sprite3D(), new Sprite3D());
+        foreach (Node3D node in new Node3D[] { view.Name, view.FocusName, view.Score, view.Star, view.Home, view.Strait }) _content.AddChild(node);
         foreach (Sprite3D sprite in new[] { view.Star, view.Home, view.Strait })
         {
             sprite.Axis = Vector3.Axis.Y; // lies on the ground
@@ -477,6 +484,17 @@ public partial class Board3D : Node3D
         return (distance, Mathf.DegToRad(Mathf.Lerp(24, 46, Mathf.SmoothStep(0.3f, 1.3f, _visitTiltZoom ?? zoom))));
     }
 
+    /// <summary>A camera for the focus view, which shows the same 3D world as the main window.</summary>
+    public static Camera3D MakeFocusCamera() => new() { Fov = FieldOfView, Near = 0.1f, Far = 400f, CullMask = AllLayers & ~MainViewLayer };
+
+    /// <summary>Aims it at a 2D board point, as far off as shows this much board (map pixels) from top to bottom.</summary>
+    public void AimFocusCamera(Camera3D camera, Vector2 boardPoint, float boardHeight)
+    {
+        float distance = boardHeight * BoardTerrain.Unit / 2 / Mathf.Tan(Mathf.DegToRad(FieldOfView / 2)), tilt = Mathf.DegToRad(FocusTilt);
+        Vector3 target = Lift(boardPoint - _mapOrigin, 0);
+        camera.LookAtFromPosition(target + new Vector3(0, Mathf.Cos(tilt), Mathf.Sin(tilt)) * distance, target, Vector3.Forward);
+    }
+
     /// <summary>How far north (global Y) the 2D camera may look before the tilted view shows empty table beyond the frame.</summary>
     public float NorthLimit(float zoom, bool intro)
     {
@@ -515,6 +533,8 @@ public partial class Board3D : Node3D
             if (stripes) changed |= PaintStripes(column, scene);
 
             CopyLabel(scene.CountryLabel, view.Name);
+            CopyLabel(scene.CountryLabel, view.FocusName);
+            view.FocusName.PixelSize = BoardTerrain.Unit / 2; // the main view's zoom means nothing there
             CopyLabel(scene.VpScoreLabel, view.Score);
             CopySprite(scene.SupplyStarSprite, view.Star, Colors.White);
             CopySprite(scene.HomeMarkerSprite, view.Home, Colors.White);

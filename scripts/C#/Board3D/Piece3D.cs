@@ -18,7 +18,7 @@ public partial class Piece3D : Node3D
     private const float PlaneScale = 0.8f; // in 2D an air force and its target are drawn smaller too
     private const float DropScale = 4f; // the 2D drop is 40px, too low to read from a tilted camera
     private static readonly StringName Burn = "burn", Sink = "sink", Albedo = "albedo", NoiseOffset = "noise_offset",
-        CoinPaint = "paint", BorderColor = "border_color", BorderGlow = "border_glow", HaloColor = "color", HaloStrength = "strength";
+        CoinPaint = "paint", BorderColor = "border_color", BorderGlow = "border_glow", BorderLayers = "border_layers", HaloColor = "color", HaloStrength = "strength";
 
     private static readonly Shader PieceShader = GD.Load<Shader>("res://assets/materials/shaders/Piece3D.gdshader");
     private static readonly Shader OutlineShader = GD.Load<Shader>("res://assets/materials/shaders/Piece3DOutline.gdshader");
@@ -123,13 +123,16 @@ public partial class Piece3D : Node3D
     private void MarkTarget(bool hovered)
     {
         ClickableTextureRect target = Unit.TargetSprite;
-        bool marked = target.Visible && target.VisibilityLayer == WorldMirrorViewport.WorldLayer;
+        bool marked = target.Visible, focusOnly = target.VisibilityLayer != WorldMirrorViewport.WorldLayer; // a mark for the focus view alone
+        if (focusOnly) hovered = false;
         float wave = 0.5f + 0.5f * Mathf.Sin(Time.GetTicksMsec() * 0.004f);
         Color light = hovered ? ClickableTextureRect.HoverColor : TargetGlow;
         float border = !marked ? 0 : hovered ? 1 : 0.5f + 0.5f * wave;
         _coinMaterial.SetShaderParameter(BorderColor, light);
         _coinMaterial.SetShaderParameter(BorderGlow, border);
+        _coinMaterial.SetShaderParameter(BorderLayers, focusOnly ? Board3D.FocusViewLayer : Board3D.PieceLayer);
         _halo.Visible = marked;
+        _halo.Layers = focusOnly ? Board3D.FocusViewLayer : Board3D.PieceLayer;
         _haloMaterial.SetShaderParameter(HaloColor, light);
         _haloMaterial.SetShaderParameter(HaloStrength, border);
     }

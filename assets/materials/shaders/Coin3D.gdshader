@@ -5,16 +5,19 @@ shader_type spatial;
 uniform vec3 paint : source_color = vec3(1.0);
 uniform vec3 border_color : source_color = vec3(1.0);
 uniform float border_glow = 0.0; // 0-1, the light along the coin's edge
+uniform int border_layers = 2;     // only cameras that draw one of these layers see that light
 
 const float FACE = 0.965; // PieceMeshes.BuildCoin
 const float RING = 0.80;  // the darker middle ends here
 const float GLOW = 0.1;   // keeps the paint readable in the unit's shadow
 
 varying float facing_up;
+varying flat float border_light;
 
 void vertex() {
 	model_position = VERTEX;
 	facing_up = NORMAL.y;
+	border_light = (int(CAMERA_VISIBLE_LAYERS) & border_layers) != 0 ? border_glow : 0.0;
 }
 
 void fragment() {
@@ -30,7 +33,7 @@ void fragment() {
 		border = smoothstep(0.90, 0.97, r);
 	}
 	ALBEDO = color;
-	EMISSION = color * GLOW + border_color * border * border_glow * 1.3;
+	EMISSION = color * GLOW + border_color * border * border_light * 1.3;
 	ROUGHNESS = 0.5;
 	METALLIC = 0.1;
 	if (burn > 0.0) {
