@@ -8,7 +8,10 @@ using System.Linq;
 public partial class Piece3D : Node3D
 {
     public const float FlightHeight = 0.55f;
-    private const float MarkerSize = 0.9f; // small enough that neighbours leave each other's bullseye free
+    private const float CoinRadius = 0.52f;
+    private const float CoinBelowPlane = 0.2f;
+    private const float BodyReach = 0.3f; // how far from its middle the unit itself takes the mouse
+    private static readonly Color CoinEdge = new(0.62f, 0.47f, 0.20f);
     private const float PlaneScale = 0.8f; // in 2D an air force and its target are drawn smaller too
     private const float DropScale = 4f; // the 2D drop is 40px, too low to read from a tilted camera
     private static readonly StringName Burn = "burn", Sink = "sink", Albedo = "albedo", NoiseOffset = "noise_offset";
@@ -23,7 +26,9 @@ public partial class Piece3D : Node3D
     private ShaderMaterial[] _materials; // one per mesh surface: paint, fittings, trim, outline
     private Color _paint;
     private float _burnt;
-    private Sprite3D _marker, _outOfSupply, _protected;
+    private MeshInstance3D _coin; // the target marker, which the unit stands on
+    private StandardMaterial3D _coinFace, _coinEdge;
+    private Sprite3D _outOfSupply, _protected;
     private Label3D _score;
 
     public static Piece3D Create(UnitScene unit)
@@ -36,12 +41,35 @@ public partial class Piece3D : Node3D
         piece._body.Layers = Board3D.PieceLayer;
         piece.AddChild(piece._body);
 
-        piece._marker = Icon(unit.TargetSprite.Texture, piece.MarkerRadius * 2);
+        piece.AddCoin();
         piece._outOfSupply = Icon(unit.OutOfSupplyNode.Texture, 0.34f);
         piece._protected = Icon(unit.ProtectedNode.Texture, 0.34f);
         piece._score = Board3D.MakeLabel(50, 25);
-        foreach (Node3D child in new Node3D[] { piece._marker, piece._outOfSupply, piece._protected, piece._score }) piece.AddChild(child);
+        foreach (Node3D child in new Node3D[] { piece._outOfSupply, piece._protected, piece._score }) piece.AddChild(child);
         return piece;
+    }
+
+    private static Texture2D _coinArt;
+
+    private void AddCoin()
+    {
+        if (!IsInstanceValid(_coinArt)) _coinArt = Board3D.Mipmapped(Unit.TargetSprite.Texture);
+        _coinFace = new StandardMaterial3D
+        {
+            AlbedoTexture = _coinArt,
+            TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic,
+            Roughness = 0.55f,
+            EmissionEnabled = true, // keeps it readable in the unit's shadow
+            EmissionTexture = _coinArt,
+            EmissionOperator = BaseMaterial3D.EmissionOperatorEnum.Multiply,
+        };
+        _coinEdge = new StandardMaterial3D { Roughness = 0.4f, Metallic = 0.3f };
+        _coin = new MeshInstance3D { Mesh = PieceMeshes.Coin, Layers = Board3D.PieceLayer, Visible = false };
+        _coin.Scale = new Vector3(MarkerRadius, 1, MarkerRadius);
+        _coin.RotationDegrees = new Vector3(0.7f, 0, 0.7f); // too little to see; keeps the faces of overlapping coins apart
+        _coin.SetSurfaceOverrideMaterial(0, _coinFace);
+        _coin.SetSurfaceOverrideMaterial(1, _coinEdge);
+        AddChild(_coin);
     }
 
     private static Sprite3D Icon(Texture2D texture, float size) => new()
@@ -68,16 +96,12 @@ public partial class Piece3D : Node3D
 
         Position = board.ToWorld(Unit.GlobalPosition) + new Vector3(0, Unit.IsAirForce ? FlightHeight * (1 - burnt * burnt) : 0, 0);
         float lift = Mathf.Max(0, -sprite.Position.Y) * DropScale * BoardTerrain.Unit;
-        _body.Position = new Vector3(0, lift - sunk * 0.6f, 0);
+        float standing = PlaceCoin(board, hovered);
+        _body.Position = new Vector3(0, standing + lift - sunk * 0.6f, 0);
         _body.Rotation = new Vector3(0, _body.Rotation.Y, -sprite.Rotation * 2f);
         _body.Scale = Vector3.One * (Unit.IsAirForce ? PlaneScale : 0.92f);
         SetBurn(burnt);
         SetPaint(Unit.FactionData.FactionColor.Darkened(Unit.OutOfSupplyNode.Visible ? OutOfSupplyDarkness() : 0f));
-
-        ClickableTextureRect target = Unit.TargetSprite;
-        _marker.Visible = target.Visible && target.VisibilityLayer == WorldMirrorViewport.WorldLayer;
-        _marker.Modulate = hovered ? ClickableTextureRect.HoverColor : target.Modulate;
-        _marker.Position = new Vector3(0, 0.25f, 0);
 
         float blink = 0.55f + 0.45f * Mathf.Sin(Time.GetTicksMsec() * 0.006f);
         _outOfSupply.Visible = Unit.OutOfSupplyNode.Visible;
@@ -86,6 +110,33 @@ public partial class Piece3D : Node3D
         _protected.Visible = Unit.ProtectedNode.Visible;
         _protected.Position = new Vector3(-0.3f, 0.75f, 0);
         board.CopyLabel(Unit.GetNode<Label>("%VpScoreLabel"), _score, this);
+    }
+
+    /// <summary>Shows the coin while the unit is a target. Returns how much higher the unit stands because of it.</summary>
+    private float PlaceCoin(Board3D board, bool hovered)
+    {
+        ClickableTextureRect target = Unit.TargetSprite;
+        _coin.Visible = target.Visible && target.VisibilityLayer == WorldMirrorViewport.WorldLayer;
+        if (!_coin.Visible) return 0;
+
+        Color tint = hovered ? ClickableTextureRect.HoverColor : target.Modulate;
+        _coinFace.AlbedoColor = tint;
+        _coinFace.Emission = tint * (hovered ? 0.5f : 0.25f);
+        _coinEdge.AlbedoColor = CoinEdge * tint;
+
+        float height = -CoinBelowPlane;
+        if (!Unit.IsAirForce)
+        {
+            // Lies on the highest ground under it, or a slope would swallow part of the coin.
+            height = 0;
+            for (int i = 0; i < 8; i++)
+            {
+                Vector2 rim = Vector2.FromAngle(Mathf.Tau * i / 8) * MarkerRadius / BoardTerrain.Unit;
+                height = Mathf.Max(height, board.ToWorld(Unit.GlobalPosition + rim).Y - Position.Y);
+            }
+        }
+        _coin.Position = new Vector3(0, height, 0);
+        return Unit.IsAirForce ? 0 : height + PieceMeshes.CoinHeight;
     }
 
     /// <summary>The slow darkening of OutOfSupply.gdshader, in step for every piece.</summary>
@@ -117,13 +168,18 @@ public partial class Piece3D : Node3D
         _burnt = burnt;
     }
 
-    private float MarkerRadius => MarkerSize / 2 * (Unit.IsAirForce ? PlaneScale : 1f);
+    private float MarkerRadius => CoinRadius * (Unit.IsAirForce ? PlaneScale : 1f);
 
-    /// <summary>Distance along the ray to this piece's target marker, or null when it misses. The nearest is the one drawn on top.</summary>
+    /// <summary>Distance along the ray to this unit or the coin under it, or null when it misses both.</summary>
     public float? HitBy(Vector3 origin, Vector3 direction)
     {
-        Vector3 center = _marker.GlobalPosition;
-        float along = (center - origin).Dot(direction);
-        return along > 0 && (origin + direction * along).DistanceTo(center) <= MarkerRadius ? along : null;
+        Vector3 middle = _body.GlobalPosition + new Vector3(0, Unit.IsAirForce ? 0 : 0.2f, 0);
+        float along = (middle - origin).Dot(direction);
+        if (along > 0 && (origin + direction * along).DistanceTo(middle) <= BodyReach) return along;
+
+        Vector3 face = _coin.GlobalPosition + new Vector3(0, PieceMeshes.CoinHeight, 0);
+        if (direction.Y >= -0.01f) return null;
+        along = (face.Y - origin.Y) / direction.Y;
+        return along > 0 && (origin + direction * along).DistanceTo(face) <= MarkerRadius ? along : null;
     }
 }

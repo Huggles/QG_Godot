@@ -347,7 +347,7 @@ public partial class Board3D : Node3D
     }
 
     /// <summary>The 2D art is imported without mipmaps, which shimmers when seen at a slant.</summary>
-    private static Texture2D Mipmapped(Texture2D source)
+    public static Texture2D Mipmapped(Texture2D source)
     {
         Image image = source.GetImage();
         if (image.IsCompressed()) image.Decompress();
