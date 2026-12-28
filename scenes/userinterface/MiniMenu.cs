@@ -21,6 +21,7 @@ public partial class MiniMenu : Control
 	public Button PlayersButton => GetNode<Button>("%PlayersButton");
 	public Button Board3DButton => GetNode<Button>("%Board3DButton");
 	public Button CloudsButton => GetNode<Button>("%CloudsButton");
+	public Button WavesButton => GetNode<Button>("%WavesButton");
 
 	public bool VisibilityModalOpen = false;
 
@@ -73,6 +74,7 @@ public partial class MiniMenu : Control
 
 		Board3DButton.Pressed += ToggleBoard3D;
 		CloudsButton.Pressed += CycleClouds;
+		WavesButton.Pressed += ToggleWaves;
 		RefreshBoard3DButtons();
 
 		WorldPresentationButton.Pressed += CycleWorldPresentationMode;
@@ -321,12 +323,20 @@ public partial class MiniMenu : Control
 		RefreshBoard3DButtons();
 	}
 
-	/// <summary>Only the 3D board has clouds, so their row is greyed out in 2D.</summary>
+	private void ToggleWaves()
+	{
+		GameSettings.Instance.SetShowWaves(!GameSettings.ShowWaves);
+		RefreshBoard3DButtons();
+	}
+
+	/// <summary>Only the 3D board has clouds and waves, so their rows are greyed out in 2D.</summary>
 	private void RefreshBoard3DButtons()
 	{
 		Board3DButton.Text = GameSettings.ShowBoard3D ? "Board: 3D" : "Board: 2D";
 		CloudsButton.Disabled = !GameSettings.ShowBoard3D;
 		CloudsButton.Text = $"Clouds: {GameSettings.Clouds}";
+		WavesButton.Disabled = !GameSettings.ShowBoard3D;
+		WavesButton.Text = GameSettings.ShowWaves ? "Waves: On" : "Waves: Off";
 	}
 
 	/// <summary>

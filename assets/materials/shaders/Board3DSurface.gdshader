@@ -9,6 +9,7 @@ uniform sampler2D palette : source_color, filter_nearest, repeat_disable;
 uniform sampler2D wave_normals : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform vec2 map_size = vec2(4000.0, 2089.0);
 uniform bool is_water = false;
+uniform bool waves = false; // swell and whitecaps on the water
 uniform vec2 sun_shift; // ground distance sunlight covers per unit it falls
 
 #include "Clouds3D.gdshaderinc"
@@ -19,6 +20,7 @@ const float BORDER_PX = 3.5;
 const float HEIGHT_CELL_PX = 4.0; // BoardTerrain.Cell
 
 const float CLOUD_SHADE = 0.28;
+const vec2 SWELL_HEADING = vec2(0.94, 0.34);
 
 varying float height;
 varying vec2 ground_at;
@@ -34,6 +36,12 @@ vec3 stripe_at(int id, vec2 uv, vec3 ground) {
 	float band = floor(dot(uv * map_size, vec2(0.7071)) / STRIPE_PX);
 	vec3 stripe = texelFetch(palette, ivec2(id, 1 + int(mod(band, float(count)))), 0).rgb;
 	return mix(ground * 0.4, stripe * 0.5, 0.8);
+}
+
+// One train of rolling waves: its slope in xy, and in z how close to a crest (0-1). Speed is in waves per hour, whole as TIME starts over then.
+vec3 wave_train(vec2 at, vec2 heading, float wavelength, float per_hour, float bend) {
+	float phase = TAU * (dot(at, heading) / wavelength - per_hour / 3600.0 * TIME) + bend;
+	return vec3(heading * cos(phase), 0.5 + 0.5 * sin(phase));
 }
 
 void vertex() {
@@ -52,6 +60,25 @@ void fragment() {
 		vec2 a = texture(wave_normals, p + vec2(TIME * 0.010, TIME * 0.006)).xy * 2.0 - 1.0;
 		vec2 b = texture(wave_normals, p * 1.7 - vec2(TIME * 0.008, TIME * 0.011)).xy * 2.0 - 1.0;
 		vec2 slope = (a + b) * 0.16;
+		if (waves) {
+			vec2 at = UV * map_size / 100.0;
+			vec2 bend = texture(wave_normals, at / 11.0 + vec2(TIME * 0.0025, 0.0)).xy * 2.0 - 1.0;
+			vec3 swell = wave_train(at, SWELL_HEADING, 1.05, 900.0, bend.x * 5.0);
+			vec3 chop = wave_train(at, vec2(0.77, -0.64), 0.58, 1500.0, bend.y * 5.0);
+			// Waves come in groups, with calmer water between.
+			float group = smoothstep(0.30, 0.65, texture(cloud_noise, at / 14.0 - vec2(TIME * 0.004, 0.0)).r);
+			slope -= (swell.xy * 0.34 + chop.xy * 0.14) * mix(0.35, 1.0, group);
+			float crest = pow(swell.z, 2.5) * 0.75 + chop.z * 0.25; // narrow crests, wide troughs
+			// The painted sea borders stay free of foam.
+			float open_sea = smoothstep(0.04, 0.16, dot(albedo, vec3(0.333)));
+			albedo *= 1.0 + (crest - 0.4) * 0.75 * mix(0.35, 1.0, group);
+			// Foam runs along the crests: its noise is stretched that way.
+			vec2 along = vec2(dot(at, SWELL_HEADING) * 0.8, dot(at, vec2(-SWELL_HEADING.y, SWELL_HEADING.x)) * 0.22);
+			float ragged = texture(cloud_noise, along - vec2(TIME * 0.01, 0.0)).r;
+			float lace = texture(cloud_noise, at * 1.3 - vec2(TIME * 0.03, TIME * 0.01)).r;
+			float foam = smoothstep(0.86, 1.0, swell.z - (1.0 - lace) * 0.12) * smoothstep(0.45, 0.70, ragged) * smoothstep(0.30, 0.65, lace) * group;
+			albedo = mix(albedo, vec3(0.80, 0.88, 0.92), foam * 0.75 * open_sea);
+		}
 		NORMAL = normalize((VIEW_MATRIX * vec4(normalize(vec3(slope.x, 1.0, slope.y)), 0.0)).xyz);
 		ROUGHNESS = 0.35;
 		SPECULAR = 0.5;

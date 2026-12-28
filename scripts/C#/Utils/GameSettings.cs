@@ -220,6 +220,8 @@ public partial class GameSettings : SingletonNode<GameSettings>
     public static bool ShowBoard3D = false;
     /// <summary>How many clouds drift over the 3D board.</summary>
     public static CloudAmount Clouds = CloudAmount.None;
+    /// <summary>Rolling waves on the 3D board's sea.</summary>
+    public static bool ShowWaves = false;
 
     public void SetPresentationSpeed(GameSpeed speed) { PresentationSpeed = speed; Save(); }
     public void SetDebugLevel(DebugVerbosity level)   { DebugLevel        = level; Save(); }
@@ -301,6 +303,7 @@ public partial class GameSettings : SingletonNode<GameSettings>
     public void SetShowPlayersPanel(bool value) { ShowPlayersPanel = value; Save(); }
     public void SetShowBoard3D(bool value) { ShowBoard3D = value; Save(); }
     public void SetClouds(CloudAmount value) { Clouds = value; Save(); }
+    public void SetShowWaves(bool value) { ShowWaves = value; Save(); }
 
     /// <summary>False until a display choice has been saved, so a first launch picks its own size.</summary>
     private bool _hasSavedDisplay;
@@ -369,6 +372,7 @@ public partial class GameSettings : SingletonNode<GameSettings>
             ShowPlayersPanel = config.GetValue(Section, "show_players_panel", true).As<bool>();
             ShowBoard3D = config.GetValue(Section, "show_board_3d", false).As<bool>();
             Clouds = (CloudAmount)Math.Clamp(config.GetValue(Section, "board_3d_clouds", (int)CloudAmount.None).As<int>(), 0, (int)CloudAmount.Many);
+            ShowWaves = config.GetValue(Section, "board_3d_waves", false).As<bool>();
 
             MasterVolume = Mathf.Clamp(config.GetValue(Section, "master_volume", MasterVolume).As<float>(), 0f, 1f);
             MusicVolume  = Mathf.Clamp(config.GetValue(Section, "music_volume",  MusicVolume).As<float>(), 0f, 1f);
@@ -452,6 +456,7 @@ public partial class GameSettings : SingletonNode<GameSettings>
         config.SetValue(Section, "show_players_panel",    ShowPlayersPanel);
         config.SetValue(Section, "show_board_3d",         ShowBoard3D);
         config.SetValue(Section, "board_3d_clouds",       (int)Clouds);
+        config.SetValue(Section, "board_3d_waves",        ShowWaves);
         config.SetValue(Section, "master_volume",         MasterVolume);
         config.SetValue(Section, "music_volume",          MusicVolume);
         config.SetValue(Section, "sfx_volume",            SfxVolume);

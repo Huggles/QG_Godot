@@ -28,6 +28,7 @@ public partial class Board3D : Node3D
 
     private Node3D _content;
     private Camera3D _camera;
+    private ShaderMaterial _water;
     private ShaderMaterial _clouds;
     private MeshInstance3D _cloudLayer;
     private readonly List<ShaderMaterial> _cloudShaded = new(); // land and water, which show the shadows
@@ -72,6 +73,7 @@ public partial class Board3D : Node3D
 
         FollowCamera((float)delta);
         ShowClouds(GameSettings.Clouds);
+        _water.SetShaderParameter("waves", GameSettings.ShowWaves);
         UpdateHover();
         MirrorPieces();
         MirrorCountries(delta);
@@ -146,6 +148,7 @@ public partial class Board3D : Node3D
         _content = null;
         _countries = null;
         _terrain = null;
+        _water = null;
         _clouds = null;
         _cloudLayer = null;
         _cloudShaded.Clear();
@@ -198,12 +201,13 @@ public partial class Board3D : Node3D
 
         Vector2 size = _terrain.MapSize * BoardTerrain.Unit;
         _content.AddChild(new MeshInstance3D { Name = "Land", Mesh = _terrain.BuildLandMesh(), MaterialOverride = Surface(false) });
+        _water = Surface(true);
         _content.AddChild(new MeshInstance3D
         {
             Name = "Water",
             Mesh = new PlaneMesh { Size = size },
             Position = new Vector3(size.X / 2, 0, size.Y / 2),
-            MaterialOverride = Surface(true),
+            MaterialOverride = _water,
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         });
 
