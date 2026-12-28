@@ -218,6 +218,8 @@ public partial class GameSettings : SingletonNode<GameSettings>
     public static bool ShowPlayersPanel = true;
     /// <summary>Draws the board in 3D (<see cref="Board3D"/>) instead of the flat map.</summary>
     public static bool ShowBoard3D = false;
+    /// <summary>Whether the 3D board shows the painted map or realistic land and sea.</summary>
+    public static BoardLook BoardLook = BoardLook.Painted;
     /// <summary>How many clouds drift over the 3D board.</summary>
     public static BoardEffectAmount Clouds = BoardEffectAmount.None;
     /// <summary>Rolling waves on the 3D board's sea.</summary>
@@ -302,6 +304,7 @@ public partial class GameSettings : SingletonNode<GameSettings>
     public void SetShowCountryLabels(bool value) { ShowCountryLabels = value; Save(); }
     public void SetShowPlayersPanel(bool value) { ShowPlayersPanel = value; Save(); }
     public void SetShowBoard3D(bool value) { ShowBoard3D = value; Save(); }
+    public void SetBoardLook(BoardLook value) { BoardLook = value; Save(); }
     public void SetClouds(BoardEffectAmount value) { Clouds = value; Save(); }
     public void SetWaves(BoardEffectAmount value) { Waves = value; Save(); }
 
@@ -371,6 +374,7 @@ public partial class GameSettings : SingletonNode<GameSettings>
             ShowCountryLabels = config.GetValue(Section, "show_country_labels", true).As<bool>();
             ShowPlayersPanel = config.GetValue(Section, "show_players_panel", true).As<bool>();
             ShowBoard3D = config.GetValue(Section, "show_board_3d", false).As<bool>();
+            BoardLook = (BoardLook)Math.Clamp(config.GetValue(Section, "board_3d_look", (int)BoardLook.Painted).As<int>(), 0, (int)BoardLook.Realistic);
             Clouds = (BoardEffectAmount)Math.Clamp(config.GetValue(Section, "board_3d_clouds", (int)BoardEffectAmount.None).As<int>(), 0, (int)BoardEffectAmount.Many);
             // Saved as on or off at first: on is what Many shows now.
             Variant waves = config.GetValue(Section, "board_3d_waves", (int)BoardEffectAmount.None);
@@ -459,6 +463,7 @@ public partial class GameSettings : SingletonNode<GameSettings>
         config.SetValue(Section, "show_country_labels",   ShowCountryLabels);
         config.SetValue(Section, "show_players_panel",    ShowPlayersPanel);
         config.SetValue(Section, "show_board_3d",         ShowBoard3D);
+        config.SetValue(Section, "board_3d_look",         (int)BoardLook);
         config.SetValue(Section, "board_3d_clouds",       (int)Clouds);
         config.SetValue(Section, "board_3d_waves",        (int)Waves);
         config.SetValue(Section, "master_volume",         MasterVolume);

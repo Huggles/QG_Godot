@@ -98,6 +98,18 @@ msgstr "The language the game is shown in. A change takes effect straight away."
 msgid "SETTINGS_GENERAL_BOARD_SECTION"
 msgstr "3D BOARD"
 
+msgid "SETTINGS_GENERAL_BOARD_LOOK_LABEL"
+msgstr "Landscape"
+
+msgid "SETTINGS_GENERAL_BOARD_LOOK_PAINTED"
+msgstr "Painted map"
+
+msgid "SETTINGS_GENERAL_BOARD_LOOK_REALISTIC"
+msgstr "Realistic"
+
+msgid "SETTINGS_GENERAL_BOARD_LOOK_HINT"
+msgstr "Draws the land and sea of the 3D board with the painted map, or with realistic terrain."
+
 msgid "SETTINGS_GENERAL_CLOUDS_LABEL"
 msgstr "Clouds"
 

@@ -27,6 +27,9 @@ public class BoardTerrain
     /// <summary>Map pixels to the nearest border between two land countries, up to 255, one texel per height sample.</summary>
     public ImageTexture BorderMap { get; private set; }
 
+    /// <summary>What the realistic look draws from, or null when the painted map is shown.</summary>
+    public BoardLandscape Landscape { get; }
+
     private readonly int _width, _depth;
     private readonly float[] _heights;
     private readonly Dictionary<int, Silhouette> _silhouettes = new();
@@ -41,7 +44,7 @@ public class BoardTerrain
         }
     }
 
-    public BoardTerrain(IReadOnlyList<CountryScene> countries, Texture2D map, Vector2 mapOrigin, Vector2 mapSize)
+    public BoardTerrain(IReadOnlyList<CountryScene> countries, Texture2D map, Vector2 mapOrigin, Vector2 mapSize, bool realistic)
     {
         MapSize = mapSize;
         _width = Mathf.CeilToInt(mapSize.X / Cell) + 1;
@@ -53,10 +56,30 @@ public class BoardTerrain
 
         byte[] ids = BuildIdMap(out int idWidth, out int idHeight);
         IdMap = ImageTexture.CreateFromImage(Image.CreateFromData(idWidth, idHeight, false, Image.Format.R8, ids));
-        float[] coast = CoastDistance(LandMask(map, ids, idWidth));
-        float[] border = BorderDistance(ids, idWidth, coast);
+        float[] coast, border;
+        if (realistic)
+        {
+            bool[] isLandId = new bool[256];
+            foreach (int id in _silhouettes.Keys) isLandId[id + 1] = CountryState.ForId(id).IsLand;
+            Landscape = new BoardLandscape(ids, idWidth, IdScale, isLandId, ReadRgba(map, out int paintWidth, out _), paintWidth, mapSize);
+            coast = Sample(Landscape.CoastAt);
+            border = Sample(Landscape.LandBorderAt);
+        }
+        else
+        {
+            coast = CoastDistance(LandMask(map, ids, idWidth));
+            border = BorderDistance(ids, idWidth, coast);
+        }
         BorderMap = ImageTexture.CreateFromImage(Image.CreateFromData(_width, _depth, false, Image.Format.R8, border.Select(d => (byte)Math.Min(d, 255)).ToArray()));
         _heights = BuildHeights(coast, border, FlatSpots(countries, mapOrigin));
+    }
+
+    /// <summary>A map-pixel field at each height sample.</summary>
+    private float[] Sample(Func<int, int, float> at)
+    {
+        float[] samples = new float[_width * _depth];
+        for (int i = 0; i < samples.Length; i++) samples[i] = at(i % _width * Cell, i / _width * Cell);
+        return samples;
     }
 
     /// <summary>Whether a map point is on this country's own silhouette, as 2D picking decides it.</summary>

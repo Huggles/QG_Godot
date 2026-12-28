@@ -124,6 +124,18 @@ msgstr "De taal waarin het spel wordt getoond. Een wijziging gaat direct in."
 msgid "SETTINGS_GENERAL_BOARD_SECTION"
 msgstr "3D-BORD"
 
+msgid "SETTINGS_GENERAL_BOARD_LOOK_LABEL"
+msgstr "Landschap"
+
+msgid "SETTINGS_GENERAL_BOARD_LOOK_PAINTED"
+msgstr "Geschilderde kaart"
+
+msgid "SETTINGS_GENERAL_BOARD_LOOK_REALISTIC"
+msgstr "Realistisch"
+
+msgid "SETTINGS_GENERAL_BOARD_LOOK_HINT"
+msgstr "Toont het land en de zee van het 3D-bord als geschilderde kaart, of als realistisch terrein."
+
 msgid "SETTINGS_GENERAL_CLOUDS_LABEL"
 msgstr "Wolken"
 

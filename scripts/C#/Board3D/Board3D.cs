@@ -9,7 +9,7 @@ using System.Linq;
 /// </summary>
 public partial class Board3D : Node3D
 {
-    private const int PaletteRows = 4;
+    private const int PaletteRows = 5, HomeRow = 4;
     private const float FieldOfView = 40f;
     private const float CameraEase = 14f;
     private const float LabelFullSizeZoom = 0.6f;
@@ -19,6 +19,7 @@ public partial class Board3D : Node3D
     private const float ManyWavesRarity = 0.52f, FewWavesRarity = 0.58f; // noise level a whitecap starts at
     private const float CloudShade = 0.28f;
     private const float CloudsLeave = 4f, CloudsReturn = 1.2f; // fade per second, around a visit
+    private static readonly Color NobodyColor = new(0.16f, 0.17f, 0.17f); // the tactical view of unoccupied ground
     private static readonly Vector3 SunAngle = new(-48, -38, 0);
     private const float TopGap = 0.02f, IntroTopGap = 0.10f; // part of the screen left above the frame; the intro covers more with its black bar
 
@@ -38,6 +39,7 @@ public partial class Board3D : Node3D
     private BoardEffectAmount? _cloudAmount;
     private float _cloudFade = 1; // 0 while a visit has the clouds out of the way
     private BoardTerrain _terrain;
+    private BoardLook _look; // what is built now
     private Vector2 _mapOrigin;
     private List<CountryView> _countries;
     private readonly Dictionary<UnitScene, Piece3D> _pieces = new();
@@ -68,6 +70,7 @@ public partial class Board3D : Node3D
 
     public override void _Process(double delta)
     {
+        if (_content != null && _look != GameSettings.BoardLook) TearDown(); // built anew right below
         if (GameSettings.ShowBoard3D != (_content != null))
         {
             if (_content != null) TearDown();
@@ -121,13 +124,14 @@ public partial class Board3D : Node3D
         TextureRect map = MapNode;
         List<CountryScene> scenes = NodeUtilities.Instance.CountriesNode.GetChildren().OfType<CountryScene>().ToList();
         _mapOrigin = map.GlobalPosition;
-        _terrain = new BoardTerrain(scenes, map.Texture, _mapOrigin, map.Size);
+        _look = GameSettings.BoardLook;
+        _terrain = new BoardTerrain(scenes, map.Texture, _mapOrigin, map.Size, _look == BoardLook.Realistic);
         _paletteImage = Image.CreateEmpty(scenes.Max(s => s.CountryId) + 2, PaletteRows, false, Image.Format.Rgba8);
         _palette = ImageTexture.CreateFromImage(_paletteImage);
 
         _content = new Node3D { Name = "Content" };
         AddChild(_content);
-        AddSurfaces(Mipmapped(map.Texture));
+        AddSurfaces(map.Texture);
         AddFrame();
         AddLight();
         _camera = new Camera3D { Fov = FieldOfView, Near = 0.1f, Far = 400f };
@@ -178,6 +182,7 @@ public partial class Board3D : Node3D
 
     private void AddSurfaces(Texture2D map)
     {
+        Texture2D painted = _terrain.Landscape == null ? Mipmapped(map) : null;
         Texture2D waves = new NoiseTexture2D
         {
             Width = 256, Height = 256, Seamless = true, AsNormalMap = true, GenerateMipmaps = true, BumpStrength = 6f,
@@ -192,14 +197,26 @@ public partial class Board3D : Node3D
         Vector2 sunShift = new Vector2(sun.X, sun.Z) / -sun.Y;
         ShaderMaterial Surface(bool water)
         {
-            ShaderMaterial material = new() { Shader = GD.Load<Shader>("res://assets/materials/shaders/Board3DSurface.gdshader") };
-            material.SetShaderParameter("map_texture", map);
-            material.SetShaderParameter("id_map", _terrain.IdMap);
-            material.SetShaderParameter("border_map", _terrain.BorderMap);
+            ShaderMaterial material = new();
+            if (_terrain.Landscape is { } landscape)
+            {
+                material.Shader = GD.Load<Shader>("res://assets/materials/shaders/Board3DRealistic.gdshader");
+                material.SetShaderParameter("id_map", landscape.OwnerMap);
+                material.SetShaderParameter("field_map", landscape.FieldMap);
+                material.SetShaderParameter("ground_map", landscape.GroundMap);
+                material.SetShaderParameter("forest_map", landscape.ForestMap);
+            }
+            else
+            {
+                material.Shader = GD.Load<Shader>("res://assets/materials/shaders/Board3DSurface.gdshader");
+                material.SetShaderParameter("map_texture", painted);
+                material.SetShaderParameter("id_map", _terrain.IdMap);
+                material.SetShaderParameter("border_map", _terrain.BorderMap);
+                material.SetShaderParameter("is_water", water);
+            }
             material.SetShaderParameter("palette", _palette);
             material.SetShaderParameter("wave_normals", waves);
             material.SetShaderParameter("map_size", _terrain.MapSize);
-            material.SetShaderParameter("is_water", water);
             material.SetShaderParameter("cloud_noise", cloudNoise);
             material.SetShaderParameter("sun_shift", sunShift);
             _cloudShaded.Add(material);
@@ -488,7 +505,7 @@ public partial class Board3D : Node3D
         _stripesDue -= delta;
         bool stripes = _stripesDue <= 0;
         if (stripes) _stripesDue = 0.2;
-        bool changed = false;
+        bool changed = stripes && PaintHomes();
         foreach (CountryView view in _countries)
         {
             CountryScene scene = view.Scene;
@@ -502,16 +519,31 @@ public partial class Board3D : Node3D
             CopySprite(scene.HomeMarkerSprite, view.Home, Colors.White);
             CopySprite(scene.StraightSpriteNode, view.Strait, scene.StraightColor, Outlined(scene.StraightSpriteNode.Texture));
         }
+        // Islets and lakes no country owns go dark with the rest. In the painted map that is the ink, which stays.
+        if (stripes && _terrain.Landscape != null)
+            changed |= Paint(0, 1, _countries.Any(view => view.Scene.BoardStripes != null) ? NobodyColor : Colors.Transparent);
         if (changed) _palette.Update(_paletteImage);
+    }
+
+    /// <summary>Home spaces in their faction's color, wherever a card has moved them. The painted map has its own.</summary>
+    private bool PaintHomes()
+    {
+        Dictionary<int, Color> homes = new();
+        foreach (Faction faction in StaticGameData.PlayableFactions)
+            if (BoardState.Live.HomeSpaceOf(faction) is { } home) homes[home.Id] = StaticGameData.FactionDataMap[faction].FactionColor;
+        bool changed = false;
+        foreach (CountryView view in _countries)
+            changed |= Paint(view.Scene.CountryId + 1, HomeRow, homes.GetValueOrDefault(view.Scene.CountryId, Colors.Transparent));
+        return changed;
     }
 
     private bool PaintStripes(int column, CountryScene scene)
     {
         List<Color> stripes = scene.BoardStripes;
         // Nobody here still shows as tactical: a plain dark ground.
-        if (stripes is { Count: 0 }) stripes.Add(new Color(0.16f, 0.17f, 0.17f));
+        if (stripes is { Count: 0 }) stripes.Add(NobodyColor);
         bool changed = false;
-        for (int row = 1; row < PaletteRows; row++)
+        for (int row = 1; row < HomeRow; row++)
             changed |= Paint(column, row, row <= (stripes?.Count ?? 0) ? stripes[row - 1] with { A = 1 } : Colors.Transparent);
         return changed;
     }
