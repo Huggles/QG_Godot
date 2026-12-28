@@ -7,6 +7,8 @@ uniform sampler2D bullseye : source_color, filter_linear_mipmap_anisotropic, rep
 uniform bool is_target = false;
 uniform vec3 tint : source_color = vec3(1.0);
 uniform float glow = 0.0;
+uniform vec3 border_color : source_color = vec3(1.0);
+uniform float border_glow = 0.0; // 0-1, the light along the coin's edge
 
 const float FACE = 0.965; // PieceMeshes.BuildCoin
 const float RING = 0.80;  // the bullseye ends and the plain paint starts here
@@ -23,6 +25,7 @@ void vertex() {
 void fragment() {
 	float r = length(model_position.xz) / FACE;
 	vec3 color = paint * 0.62;
+	float border = 1.0;
 	if (facing_up > 0.99) {
 		float soft = max(fwidth(r), 0.004);
 		vec2 uv = ART_CENTER + model_position.xz / (FACE * RING) * ART_RADIUS;
@@ -31,9 +34,10 @@ void fragment() {
 		float groove = 1.0 - smoothstep(0.012, 0.012 + soft, abs(r - RING));
 		float lip = smoothstep(0.975 - soft, 0.975, r);
 		color *= 1.0 - 0.8 * max(groove, lip);
+		border = smoothstep(0.90, 0.97, r);
 	}
 	ALBEDO = color * tint;
-	EMISSION = color * tint * glow;
+	EMISSION = color * tint * glow + border_color * border * border_glow * 1.3;
 	ROUGHNESS = 0.5;
 	METALLIC = 0.1;
 	if (burn > 0.0) {

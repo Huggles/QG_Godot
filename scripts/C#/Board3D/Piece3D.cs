@@ -9,6 +9,8 @@ public partial class Piece3D : Node3D
 {
     public const float FlightHeight = 0.55f;
     private const float CoinRadius = 0.5f;
+    private const float HaloSize = 1.6f; // times the coin
+    private static readonly Color TargetGlow = new(1f, 0.78f, 0.2f);
     private const float CoinBelowPlane = 0.2f;
     private const float BodyReach = 0.3f; // how far from its middle the unit itself takes the mouse
     private const float FactionTint = 0.04f; // how much of its faction color a unit itself shows; the coin carries the rest
@@ -16,11 +18,13 @@ public partial class Piece3D : Node3D
     private const float PlaneScale = 0.8f; // in 2D an air force and its target are drawn smaller too
     private const float DropScale = 4f; // the 2D drop is 40px, too low to read from a tilted camera
     private static readonly StringName Burn = "burn", Sink = "sink", Albedo = "albedo", NoiseOffset = "noise_offset",
-        CoinPaint = "paint", IsTarget = "is_target", Tint = "tint", Glow = "glow";
+        CoinPaint = "paint", IsTarget = "is_target", Tint = "tint", Glow = "glow",
+        BorderColor = "border_color", BorderGlow = "border_glow", HaloColor = "color", HaloStrength = "strength";
 
     private static readonly Shader PieceShader = GD.Load<Shader>("res://assets/materials/shaders/Piece3D.gdshader");
     private static readonly Shader OutlineShader = GD.Load<Shader>("res://assets/materials/shaders/Piece3DOutline.gdshader");
     private static readonly Shader CoinShader = GD.Load<Shader>("res://assets/materials/shaders/Coin3D.gdshader");
+    private static readonly Shader HaloShader = GD.Load<Shader>("res://assets/materials/shaders/CoinHalo3D.gdshader");
     private static readonly Color Fittings = new(0.13f, 0.13f, 0.12f);
 
     public UnitScene Unit { get; private set; }
@@ -30,7 +34,8 @@ public partial class Piece3D : Node3D
     private Color _paint;
     private float _burnt;
     private MeshInstance3D _coin; // shows the faction, and the bullseye while the unit is a target
-    private ShaderMaterial _coinMaterial;
+    private ShaderMaterial _coinMaterial, _haloMaterial;
+    private MeshInstance3D _halo;
     private Sprite3D _outOfSupply, _protected;
     private Label3D _score;
 
@@ -63,6 +68,18 @@ public partial class Piece3D : Node3D
         _coin.Scale = new Vector3(MarkerRadius, 1, MarkerRadius);
         _coin.RotationDegrees = new Vector3(0.7f, 0, 0.7f); // too little to see; keeps the faces of overlapping coins apart
         AddChild(_coin);
+
+        _haloMaterial = new ShaderMaterial { Shader = HaloShader, RenderPriority = 2 }; // over the icons on the ground
+        _halo = new MeshInstance3D
+        {
+            Mesh = new PlaneMesh { Size = Vector2.One * 2 * HaloSize },
+            Position = new Vector3(0, PieceMeshes.CoinHeight * 0.6f, 0),
+            MaterialOverride = _haloMaterial,
+            Layers = Board3D.PieceLayer,
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            Visible = false,
+        };
+        _coin.AddChild(_halo);
     }
 
     private static Sprite3D Icon(Texture2D texture, float size) => new()
@@ -107,15 +124,23 @@ public partial class Piece3D : Node3D
         board.CopyLabel(Unit.GetNode<Label>("%VpScoreLabel"), _score, this);
     }
 
-    /// <summary>The bullseye on the coin, pulsing so it stands out from the plain coins, and green under the mouse.</summary>
+    /// <summary>The bullseye on the coin and the light round its border, pulsing, and green under the mouse.</summary>
     private void MarkTarget(bool hovered)
     {
         ClickableTextureRect target = Unit.TargetSprite;
         bool marked = target.Visible && target.VisibilityLayer == WorldMirrorViewport.WorldLayer;
-        float pulse = 0.35f + 0.25f * Mathf.Sin(Time.GetTicksMsec() * 0.004f);
+        float wave = 0.5f + 0.5f * Mathf.Sin(Time.GetTicksMsec() * 0.004f);
         _coinMaterial.SetShaderParameter(IsTarget, marked);
         _coinMaterial.SetShaderParameter(Tint, !marked ? Colors.White : hovered ? ClickableTextureRect.HoverColor : target.Modulate);
-        _coinMaterial.SetShaderParameter(Glow, !marked ? 0.1f : hovered ? 0.6f : pulse);
+        _coinMaterial.SetShaderParameter(Glow, !marked ? 0.1f : hovered ? 0.6f : 0.1f + 0.5f * wave);
+
+        Color light = hovered ? ClickableTextureRect.HoverColor : TargetGlow;
+        float border = !marked ? 0 : hovered ? 1 : 0.5f + 0.5f * wave;
+        _coinMaterial.SetShaderParameter(BorderColor, light);
+        _coinMaterial.SetShaderParameter(BorderGlow, border);
+        _halo.Visible = marked;
+        _haloMaterial.SetShaderParameter(HaloColor, light);
+        _haloMaterial.SetShaderParameter(HaloStrength, border);
     }
 
     /// <summary>Where the coin lies: on the highest ground under it, or a slope would swallow part of it. A plane's hangs just below the plane.</summary>
