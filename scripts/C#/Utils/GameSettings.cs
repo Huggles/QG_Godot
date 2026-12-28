@@ -219,7 +219,7 @@ public partial class GameSettings : SingletonNode<GameSettings>
     /// <summary>Draws the board in 3D (<see cref="Board3D"/>) instead of the flat map.</summary>
     public static bool ShowBoard3D = false;
     /// <summary>Whether the 3D board shows the painted map or realistic land and sea.</summary>
-    public static BoardLook BoardLook = BoardLook.Painted;
+    public static BoardLook BoardLook = BoardLook.Realistic;
     /// <summary>How many clouds drift over the 3D board.</summary>
     public static BoardEffectAmount Clouds = BoardEffectAmount.None;
     /// <summary>Rolling waves on the 3D board's sea.</summary>
@@ -374,7 +374,7 @@ public partial class GameSettings : SingletonNode<GameSettings>
             ShowCountryLabels = config.GetValue(Section, "show_country_labels", true).As<bool>();
             ShowPlayersPanel = config.GetValue(Section, "show_players_panel", true).As<bool>();
             ShowBoard3D = config.GetValue(Section, "show_board_3d", false).As<bool>();
-            BoardLook = (BoardLook)Math.Clamp(config.GetValue(Section, "board_3d_look", (int)BoardLook.Painted).As<int>(), 0, (int)BoardLook.Realistic);
+            BoardLook = (BoardLook)Math.Clamp(config.GetValue(Section, "board_3d_look", (int)BoardLook.Realistic).As<int>(), 0, (int)BoardLook.Realistic);
             Clouds = (BoardEffectAmount)Math.Clamp(config.GetValue(Section, "board_3d_clouds", (int)BoardEffectAmount.None).As<int>(), 0, (int)BoardEffectAmount.Many);
             // Saved as on or off at first: on is what Many shows now.
             Variant waves = config.GetValue(Section, "board_3d_waves", (int)BoardEffectAmount.None);
