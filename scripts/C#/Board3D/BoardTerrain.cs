@@ -18,7 +18,8 @@ public class BoardTerrain
     private const float GapCells = 3; // land gaps up to twice this wide (the drawn borders) are closed
     private const byte OpaqueAlpha = 25;
     private const float MountainScale = 0.7f;              // low enough to hide nothing behind them
-    private const float BorderFlat = 10, BorderSlope = 42; // map pixels from a border: no mountain, full mountain
+    private const float BorderFlat = 10, BorderSlope = 42; // map pixels from a border: lowest, full mountain
+    private const float BorderHeight = 0.5f;               // how much of a mountain is left on the border itself
 
     public Vector2 MapSize { get; }
     public ImageTexture IdMap { get; private set; }
@@ -208,25 +209,27 @@ public class BoardTerrain
 
     private static Vector2 P(float x, float y) => new(x, y);
 
-    /// <summary>Peak height in world units, half-width in map pixels, then the crest line.</summary>
+    /// <summary>Peak height in world units, half-width in map pixels, then the crest line, kept inside a country where there is room.</summary>
     private static readonly Ridge[] Ranges =
     {
         new(0.75f, 60, P(318, 1130), P(335, 1275), P(395, 1400), P(372, 1555), P(350, 1710), P(350, 1850)),   // Andes
         new(0.60f, 65, P(3850, 390), P(3885, 515), P(3930, 655), P(3985, 780)),                               // Rockies
-        new(0.35f, 45, P(45, 810), P(155, 870), P(280, 965)),                                                 // Sierra Madre
-        new(0.28f, 40, P(420, 575), P(480, 510)),                                                             // Appalachians
-        new(0.55f, 38, P(1245, 600), P(1320, 582), P(1385, 612)),                                             // Alps
-        new(0.45f, 45, P(1290, 140), P(1350, 62), P(1400, 15)),                                               // Scandinavia
-        new(0.40f, 40, P(2005, 30), P(1990, 125), P(2005, 200)),                                              // Urals
-        new(0.45f, 32, P(1800, 683), P(1880, 730)),                                                           // Caucasus
+        new(0.50f, 45, P(45, 810), P(155, 870), P(280, 965)),                                                 // Sierra Madre
+        new(0.45f, 40, P(420, 575), P(480, 510)),                                                             // Appalachians
+        new(0.50f, 34, P(1192, 650), P(1195, 700)),                                                           // Alps
+        new(0.55f, 30, P(1520, 535), P(1575, 500)),                                                           // Carpathians
+        new(0.60f, 45, P(1290, 140), P(1350, 62), P(1400, 15)),                                               // Scandinavia
+        new(0.55f, 32, P(2090, 30), P(2040, 95), P(2035, 150), P(2075, 190), P(2130, 270)),                   // Urals
+        new(0.55f, 32, P(1815, 630), P(1865, 665)),                                                           // Caucasus
         new(0.95f, 70, P(2285, 775), P(2370, 790), P(2425, 930), P(2550, 965)),                               // Himalaya
         new(0.60f, 60, P(2300, 745), P(2375, 650), P(2420, 545)),                                             // Tien Shan
-        new(0.45f, 55, P(2420, 510), P(2485, 405), P(2640, 365)),                                             // Altai
+        new(0.60f, 38, P(2450, 505), P(2500, 445), P(2560, 405)),                                             // Altai
+        new(0.50f, 32, P(2375, 440), P(2430, 350), P(2470, 325)),                                             // Sayan
         new(0.45f, 50, P(1740, 760), P(1940, 885), P(2065, 915)),                                             // Zagros
-        new(0.35f, 40, P(1010, 916), P(1135, 885)),                                                           // Atlas
-        new(0.40f, 55, P(1645, 1225), P(1645, 1320)),                                                         // Ethiopia
-        new(0.32f, 45, P(1490, 1755), P(1555, 1675)),                                                         // Drakensberg
-        new(0.32f, 45, P(3150, 1490), P(3260, 1630), P(3245, 1785)),                                          // Great Dividing
+        new(0.50f, 40, P(1010, 916), P(1135, 885)),                                                           // Atlas
+        new(0.50f, 55, P(1645, 1225), P(1645, 1320)),                                                         // Ethiopia
+        new(0.45f, 45, P(1490, 1755), P(1555, 1675)),                                                         // Drakensberg
+        new(0.45f, 45, P(3150, 1490), P(3260, 1630), P(3245, 1785)),                                          // Great Dividing
         new(0.45f, 60, P(2950, 200), P(3045, 95), P(3260, 78)),                                               // East Siberia
         new(0.30f, 22, P(3137, 650), P(3150, 590)),                                                           // Japan
     };
@@ -271,9 +274,9 @@ public class BoardTerrain
                 float inland = Mathf.SmoothStep(0, 45, shore);
                 float relief = 0.05f + 0.05f * rolling.GetNoise2Dv(at);
                 float mountain = Ranges.Max(range => range.Height * Falloff(range, at));
-                mountain *= MountainScale * Mathf.SmoothStep(BorderFlat, BorderSlope, border[i]); // borders run through valleys
+                mountain *= MountainScale * Mathf.Lerp(BorderHeight, 1f, Mathf.SmoothStep(BorderFlat, BorderSlope, border[i])); // borders cross ranges over a low saddle
                 if (mountain > 0.01f) relief += mountain * (0.55f + 0.45f * rough.GetNoise2Dv(at));
-                relief *= Mathf.Lerp(0.12f, 1f, Mathf.SmoothStep(35, 95, toFlat[i] * Cell));
+                relief *= Mathf.Lerp(0.12f, 1f, Mathf.SmoothStep(50, 88, toFlat[i] * Cell));
                 float edge = Mathf.Min(Mathf.Min(at.X, MapSize.X - at.X), Mathf.Min(at.Y, MapSize.Y - at.Y));
                 relief *= Mathf.Lerp(0.15f, 1f, Mathf.SmoothStep(0, 110, edge)); // stays below the frame
                 heights[i] = 0.13f * (1 - Mathf.Exp(-shore / 7f)) + relief * inland;

@@ -51,14 +51,14 @@ void fragment() {
 	} else {
 		vec3 up = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 		float steep = 1.0 - clamp(dot(NORMAL, up), 0.0, 1.0);
-		// Rock and snow keep off the borders, so the map's own ink stays readable; a soft line under it backs it up.
+		// Snow keeps off the borders and rock only darkens the map, so its own ink stays readable; a soft line backs it up.
 		float border = texture(border_map, (UV * map_size / HEIGHT_CELL_PX + 0.5) / vec2(textureSize(border_map, 0))).r * 255.0;
 		float open_ground = smoothstep(BORDER_PX * 2.0, BORDER_PX * 7.0, border);
-		albedo = mix(albedo, albedo * 0.5, smoothstep(0.12, 0.45, steep) * 0.7 * open_ground);
+		albedo = mix(albedo, albedo * 0.5, smoothstep(0.12, 0.45, steep) * 0.7 * mix(0.5, 1.0, open_ground));
 		// Mountains get crags from the noise, and snow only on the highest tips.
 		vec2 crag = texture(wave_normals, UV * map_size / 170.0).xy * 2.0 - 1.0 + (texture(wave_normals, UV * map_size / 61.0).xy * 2.0 - 1.0) * 0.7;
-		float mountain = smoothstep(0.20, 0.34, height) * open_ground;
-		NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(crag.x, 0.0, crag.y, 0.0)).xyz * mountain * 0.75);
+		float mountain = smoothstep(0.20, 0.34, height);
+		NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(crag.x, 0.0, crag.y, 0.0)).xyz * mountain * mix(0.35, 0.75, open_ground));
 		float line = height + (crag.x + crag.y) * 0.12 - steep * 0.2;
 		albedo = mix(albedo, albedo * vec3(0.62, 0.60, 0.60), mountain * 0.75);
 		albedo = mix(albedo, vec3(0.58, 0.60, 0.63), smoothstep(0.38, 0.50, line) * 0.75 * open_ground);
