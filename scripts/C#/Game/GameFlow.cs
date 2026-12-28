@@ -361,7 +361,7 @@ public partial class GameFlow : SingletonNode<GameFlow>
             DebugUtilities.PrintPeer($"Game over ({result.EndReason}) — Axis {axis} / Allies {allies}, winner {result.WinningTeam}");
             RankedRating.Settle(result, this, MultiplayerSession.Instance.GameState.GameMessages);
             // Before BeginEndGame: a headless run quits on GameEnded. Opt-in under CLI so sim batches don't flood the saves folder.
-            if (!GameContext.IsCli || CliArgs.GetBool("save_completed"))
+            if (!restoredFinishedGame && (!GameContext.IsCli || CliArgs.GetBool("save_completed")))
                 SaveCapture.CaptureCompleted(result);
             MultiplayerSession.Instance.Rpc(nameof(MultiplayerSession.BeginEndGame), JsonSerializer.Serialize(result));
             return; // stop the loop: do NOT start a new turn / round
@@ -523,19 +523,26 @@ public partial class GameFlow : SingletonNode<GameFlow>
         // resumed step's condition checks see current state.
         GameStateCalculator.CalculateAll();
 
-        // The branch is required, not defensive. The dispatch indexes [counter - 1], so a failure during
-        // TurnStep.END (the last entry) would make TurnStepCounter++ index past the table and throw
-        // ArgumentOutOfRangeException from inside the recovery path itself.
-        //
-        // Re-running the LAST entry's handler rather than naming StartNewTurn: those are the same
-        // thing for the default table, and stay the same thing for a program that supplies its own.
-        if (TurnStepCounter >= TurnSteps.Count)
-        {
-            GameTurnStep last = TurnSteps[TurnSteps.Count - 1];
-            Guard.FireAndForget(last.Handler, $"resume:{last.TurnStep}", stallsLoop: true);
-        }
+        if (IsAtLastStep)
+            RerunLastStep();
         else
             TurnStepCounter++;
+    }
+
+    /// <summary>The counter names TurnStep.END, the last entry: there is no step after it to advance to.</summary>
+    private bool IsAtLastStep => TurnStepCounter >= TurnSteps.Count;
+
+    /// <summary>The last turn has been played and the game-end check has ended the game.</summary>
+    public bool IsGameOver => GameStarted && IsAtLastStep && StepRules.GameEndReason(BoardState.Live, MaxRound) != null;
+
+    /// <summary>
+    /// Resume from the last step by running its handler again, since advancing would index past the table.
+    /// The table's own last handler rather than StartNewTurn by name, so a program's table works too.
+    /// </summary>
+    private void RerunLastStep()
+    {
+        GameTurnStep last = TurnSteps[TurnSteps.Count - 1];
+        Guard.FireAndForget(last.Handler, $"resume:{last.TurnStep}", stallsLoop: true);
     }
 
     /// <summary>
@@ -577,6 +584,9 @@ public partial class GameFlow : SingletonNode<GameFlow>
     /// <see cref="ApplyFlowSnapshot"/> from the save.
     /// </summary>
     private ResumeMode resumeMode = ResumeMode.NextStep;
+
+    /// <summary>The loaded save was already over, so its completed-game record exists and is not written again.</summary>
+    private bool restoredFinishedGame;
 
     /// <summary>
     /// A save the player asked for at a moment the game could not honour, to be written at the next
@@ -631,10 +641,14 @@ public partial class GameFlow : SingletonNode<GameFlow>
     /// <see cref="IUnsavedModifier"/>. Both checkpoints above already fall outside the window in which
     /// one can exist, so this only fires if a future card registers a step-local modifier somewhere new.
     /// Better a refused save than a silently missing effect on reload.
+    ///
+    /// The last step is refused because nothing follows it to resume: the game is over or the turn is
+    /// rolling over. <see cref="SaveCapture.CaptureCompleted"/> writes finished games without this gate.
     /// </summary>
     public bool CanSave =>
         GameStarted
         && Program?.AllowsSaving != false
+        && !IsAtLastStep
         && (IsSafeToSave || IsAtStepStart)
         && !ModifierRegistry.HasUnsavedModifiers;
 
@@ -650,6 +664,7 @@ public partial class GameFlow : SingletonNode<GameFlow>
             // Above the rest: a program that refuses saving refuses at every moment, so the honest
             // answer is its reason and not whichever transient one happens to apply right now.
             if (Program?.AllowsSaving == false)      return Program.SaveBlockedReason;
+            if (IsAtLastStep)                        return IsGameOver ? "the game is over" : "the turn is ending";
             if (ModifierRegistry.HasUnsavedModifiers) return "a card effect is still waiting for the end of this step";
             if (IsSafeToSave || IsAtStepStart) return null;
 
@@ -751,6 +766,12 @@ public partial class GameFlow : SingletonNode<GameFlow>
 
         if (resumeMode == ResumeMode.ReRunCurrentStep)
             Guard.FireAndForget(() => RestartStepBody(TurnStep), $"resume:{TurnStep}", CurrentFaction, stallsLoop: true);
+        else if (IsAtLastStep)
+        {
+            // A finished game's save: END's game-end check fires again and brings the victory screen back.
+            restoredFinishedGame = IsGameOver;
+            RerunLastStep();
+        }
         else
             StartNextStep();
     }
