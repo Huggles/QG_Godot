@@ -4,6 +4,7 @@ shader_type spatial;
 // from `palette`: one column per country (id + 1; 0 is none), row 0 the glow (strength in alpha), rows 1-3 the stripes.
 uniform sampler2D map_texture : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D id_map : filter_nearest, repeat_disable;
+uniform sampler2D border_map : filter_linear, repeat_disable; // 255ths: map pixels to the nearest land border
 uniform sampler2D palette : source_color, filter_nearest, repeat_disable;
 uniform sampler2D wave_normals : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform vec2 map_size = vec2(4000.0, 2089.0);
@@ -11,6 +12,8 @@ uniform bool is_water = false;
 
 const float EDGE_PX = 16.0;
 const float STRIPE_PX = 56.0;
+const float BORDER_PX = 3.5;
+const float HEIGHT_CELL_PX = 4.0; // BoardTerrain.Cell
 
 varying float height;
 
@@ -48,14 +51,18 @@ void fragment() {
 	} else {
 		vec3 up = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 		float steep = 1.0 - clamp(dot(NORMAL, up), 0.0, 1.0);
-		albedo = mix(albedo, vec3(0.20, 0.17, 0.13), smoothstep(0.12, 0.45, steep) * 0.7);
-		// Mountains get crags from the noise, and snow only where it is high and not too steep.
+		// Rock and snow keep off the borders, so the map's own ink stays readable; a soft line under it backs it up.
+		float border = texture(border_map, (UV * map_size / HEIGHT_CELL_PX + 0.5) / vec2(textureSize(border_map, 0))).r * 255.0;
+		float open_ground = smoothstep(BORDER_PX * 2.0, BORDER_PX * 7.0, border);
+		albedo = mix(albedo, albedo * 0.5, smoothstep(0.12, 0.45, steep) * 0.7 * open_ground);
+		// Mountains get crags from the noise, and snow only on the highest tips.
 		vec2 crag = texture(wave_normals, UV * map_size / 170.0).xy * 2.0 - 1.0 + (texture(wave_normals, UV * map_size / 61.0).xy * 2.0 - 1.0) * 0.7;
-		float mountain = smoothstep(0.22, 0.48, height);
+		float mountain = smoothstep(0.20, 0.34, height) * open_ground;
 		NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(crag.x, 0.0, crag.y, 0.0)).xyz * mountain * 0.75);
-		float line = height + (crag.x + crag.y) * 0.22 - steep * 0.35;
-		albedo = mix(albedo, vec3(0.26, 0.23, 0.19), mountain * 0.45);
-		albedo = mix(albedo, vec3(0.56, 0.60, 0.67), smoothstep(0.52, 0.64, line) * 0.85);
+		float line = height + (crag.x + crag.y) * 0.12 - steep * 0.2;
+		albedo = mix(albedo, albedo * vec3(0.62, 0.60, 0.60), mountain * 0.75);
+		albedo = mix(albedo, vec3(0.58, 0.60, 0.63), smoothstep(0.38, 0.50, line) * 0.75 * open_ground);
+		albedo *= mix(0.35, 1.0, smoothstep(BORDER_PX * 0.3, BORDER_PX * 1.6, border));
 	}
 
 	// The four nearest id texels, blended, so country edges are not stair-stepped.

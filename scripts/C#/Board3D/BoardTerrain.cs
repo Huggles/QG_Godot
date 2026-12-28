@@ -17,9 +17,14 @@ public class BoardTerrain
     private const int IdScale = 2;    // map pixels per id-map pixel
     private const float GapCells = 3; // land gaps up to twice this wide (the drawn borders) are closed
     private const byte OpaqueAlpha = 25;
+    private const float MountainScale = 0.7f;              // low enough to hide nothing behind them
+    private const float BorderFlat = 10, BorderSlope = 42; // map pixels from a border: no mountain, full mountain
 
     public Vector2 MapSize { get; }
     public ImageTexture IdMap { get; private set; }
+
+    /// <summary>Map pixels to the nearest border between two land countries, up to 255, one texel per height sample.</summary>
+    public ImageTexture BorderMap { get; private set; }
 
     private readonly int _width, _depth;
     private readonly float[] _heights;
@@ -47,7 +52,10 @@ public class BoardTerrain
 
         byte[] ids = BuildIdMap(out int idWidth, out int idHeight);
         IdMap = ImageTexture.CreateFromImage(Image.CreateFromData(idWidth, idHeight, false, Image.Format.R8, ids));
-        _heights = BuildHeights(CoastDistance(LandMask(map, ids, idWidth)), FlatSpots(countries, mapOrigin));
+        float[] coast = CoastDistance(LandMask(map, ids, idWidth));
+        float[] border = BorderDistance(ids, idWidth, coast);
+        BorderMap = ImageTexture.CreateFromImage(Image.CreateFromData(_width, _depth, false, Image.Format.R8, border.Select(d => (byte)Math.Min(d, 255)).ToArray()));
+        _heights = BuildHeights(coast, border, FlatSpots(countries, mapOrigin));
     }
 
     /// <summary>Whether a map point is on this country's own silhouette, as 2D picking decides it.</summary>
@@ -140,6 +148,31 @@ public class BoardTerrain
         return result;
     }
 
+    /// <summary>Map pixels to the nearest land border: where the countries, grown over the drawn lines between them, meet.</summary>
+    private float[] BorderDistance(byte[] ids, int idWidth, float[] coast)
+    {
+        const int reach = 8; // cells, wider than half of any drawn line
+        int idHeight = ids.Length / idWidth;
+        int[] owner = new int[coast.Length];
+        for (int i = 0; i < owner.Length; i++)
+        {
+            int id = ids[Math.Min(i / _width * Cell / IdScale, idHeight - 1) * idWidth + Math.Min(i % _width * Cell / IdScale, idWidth - 1)];
+            owner[i] = id > 0 && CountryState.ForId(id - 1).IsLand ? id : 0;
+        }
+        for (int step = 0; step < reach; step++)
+        {
+            int[] grown = (int[])owner.Clone();
+            for (int i = _width; i < owner.Length - _width; i++)
+                if (owner[i] == 0 && coast[i] > 0)
+                    grown[i] = new[] { owner[i - 1], owner[i + 1], owner[i - _width], owner[i + _width] }.Max();
+            owner = grown;
+        }
+        bool[] border = new bool[owner.Length];
+        for (int i = 0; i < owner.Length - _width; i++)
+            border[i] = owner[i] > 0 && new[] { owner[i + 1], owner[i + _width] }.Any(other => other > 0 && other != owner[i]);
+        return DistanceTo(border).Select(d => d * Cell).ToArray();
+    }
+
     /// <summary>Two-pass chamfer distance, in cells, to the nearest true cell.</summary>
     private float[] DistanceTo(bool[] target)
     {
@@ -214,7 +247,7 @@ public class BoardTerrain
         return spots;
     }
 
-    private float[] BuildHeights(float[] coast, List<Vector2> flatSpots)
+    private float[] BuildHeights(float[] coast, float[] border, List<Vector2> flatSpots)
     {
         using FastNoiseLite rough = new() { Seed = 7, Frequency = 0.012f, FractalType = FastNoiseLite.FractalTypeEnum.Ridged, FractalOctaves = 4 };
         using FastNoiseLite rolling = new() { Seed = 3, Frequency = 0.006f, FractalOctaves = 3 };
@@ -238,6 +271,7 @@ public class BoardTerrain
                 float inland = Mathf.SmoothStep(0, 45, shore);
                 float relief = 0.05f + 0.05f * rolling.GetNoise2Dv(at);
                 float mountain = Ranges.Max(range => range.Height * Falloff(range, at));
+                mountain *= MountainScale * Mathf.SmoothStep(BorderFlat, BorderSlope, border[i]); // borders run through valleys
                 if (mountain > 0.01f) relief += mountain * (0.55f + 0.45f * rough.GetNoise2Dv(at));
                 relief *= Mathf.Lerp(0.12f, 1f, Mathf.SmoothStep(35, 95, toFlat[i] * Cell));
                 float edge = Mathf.Min(Mathf.Min(at.X, MapSize.X - at.X), Mathf.Min(at.Y, MapSize.Y - at.Y));

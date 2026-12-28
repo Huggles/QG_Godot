@@ -165,6 +165,7 @@ public partial class Board3D : Node3D
             ShaderMaterial material = new() { Shader = GD.Load<Shader>("res://assets/materials/shaders/Board3DSurface.gdshader") };
             material.SetShaderParameter("map_texture", map);
             material.SetShaderParameter("id_map", _terrain.IdMap);
+            material.SetShaderParameter("border_map", _terrain.BorderMap);
             material.SetShaderParameter("palette", _palette);
             material.SetShaderParameter("wave_normals", waves);
             material.SetShaderParameter("map_size", _terrain.MapSize);
