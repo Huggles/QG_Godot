@@ -8,11 +8,18 @@ public class BattleUnitAnimation : RemoveUnitAnimation
 
     public BattleUnitAnimation(int unitId, int countryId) : base(unitId, countryId) { }
 
-    protected override Task Destroy(UnitScene unitScene)
+    protected override async Task Destroy(UnitScene unitScene)
     {
+        CountryScene country = CountryState.ForId(_countryId).CountryScene;
+        Vector2 at = unitScene.UnitSpriteNode.GlobalPosition;
+        country.ClearSmoke();
+
         // Skipped pacing (save restore, headless) gets the plain zero-length burn.
-        if (BattleFx.Pace <= 0f) return base.Destroy(unitScene);
-        return unitScene.IsNavy ? Sink(unitScene) : Shell(unitScene);
+        if (BattleFx.Pace <= 0f) await base.Destroy(unitScene);
+        else if (unitScene.IsNavy) await Sink(unitScene);
+        else await Shell(unitScene);
+
+        country.ShowSmoke(at, 1f);
     }
 
     private static async Task Shell(UnitScene unitScene)
@@ -33,7 +40,6 @@ public class BattleUnitAnimation : RemoveUnitAnimation
         CpuParticles2D embers = BattleFx.Embers(center, half * 0.8f, altitude / 2);
         await Burn(unitScene, GameSettings.DurationMediumSeconds);
         BattleFx.StopAndFree(embers);
-        BattleFx.LingeringSmoke(center + new Vector2(0, half.Y * 0.3f), size, 2.5);
     }
 
     private static async Task Sink(UnitScene unitScene)

@@ -143,6 +143,7 @@ public partial class Board3D : Node3D
         _stripesDue = 0;
         ShowFlatBoard(false);
         _active = this;
+        foreach (CountryScene scene in scenes) scene.MirrorSmoke();
         SetProcessUnhandledInput(true);
         DebugUtilities.PrintPeer($"Board3D built in {Time.GetTicksMsec() - started} ms");
     }

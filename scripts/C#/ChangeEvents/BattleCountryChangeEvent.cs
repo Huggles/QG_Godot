@@ -53,6 +53,7 @@ public partial class BattleCountryChangeEvent : ChangeEvent
     protected override Task OnLiveMutatedAsync()
     {
         _ = PresentationServices.Animation.Enqueue(new BattleCountryAnimation(CountryId));
+        if (GameAPI.SceneInReplay(CountryId) is { } scene) scene.ShowSmoke(scene.GlobalCenter, BattleCountryAnimation.SmokeSize, settled: true);
         return Task.CompletedTask;
     }
 

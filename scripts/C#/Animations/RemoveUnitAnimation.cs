@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 public class RemoveUnitAnimation : ChangeEventAnimation
 {
     private readonly int _unitId;
-    private readonly int _countryId;
+    protected readonly int _countryId;
 
     public RemoveUnitAnimation(int unitId, int countryId)
     {

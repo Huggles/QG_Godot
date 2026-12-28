@@ -27,6 +27,7 @@ public class DeployUnitAnimation : ChangeEventAnimation
     {
         CountryScene countryScene = CountryState.ForId(_countryId).CountryScene;
         UnitScene unitScene = countryScene.AddUnit(_unitId);
+        if (!unitScene.IsAirForce) countryScene.ClearSmoke();
 
         Sprite2D sprite = unitScene.UnitSpriteNode;
         Control shadow = sprite.GetNode<Control>("Shadow");
