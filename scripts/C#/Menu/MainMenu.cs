@@ -109,7 +109,11 @@ public partial class MainMenu : Control
 		// teardown: standing on the main menu, there is no host to have told us who we are.
 		SessionIdentity.Reset();
 
-		GetNode<Label>("%VersionLabel").Text = $"v{BuildInfo.Version}";
+		Label version = GetNode<Label>("%VersionLabel");
+		version.Text = $"v{BuildInfo.Version}";
+		// Out of a phone's rounded corner, along with the expansion banners above it.
+		version.OffsetLeft += PhoneLayout.CornerInset;
+		version.OffsetRight += PhoneLayout.CornerInset;
 
 		var tutorial         = GetNode<MenuPanelButton>("%TutorialButton");
 		var skirmish         = GetNode<MenuPanelButton>("%SkirmishButton");
@@ -205,8 +209,8 @@ public partial class MainMenu : Control
 			};
 			AddChild(banner);
 			banner.SetAnchorsPreset(LayoutPreset.BottomLeft);
-			banner.OffsetLeft   = BannerMargin;
-			banner.OffsetRight  = BannerMargin + BannerWidth;
+			banner.OffsetLeft   = BannerMargin + PhoneLayout.CornerInset;
+			banner.OffsetRight  = banner.OffsetLeft + BannerWidth;
 			banner.OffsetBottom = bottom;
 			banner.OffsetTop    = bottom - height;
 			bottom -= height + BannerMargin / 2;

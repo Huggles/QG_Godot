@@ -93,11 +93,11 @@ public class SaveGame
     /// the game with its bots, an online or ranked game through the lobby so players can re-claim seats.
     /// Null in saves written before this existed; read it through <see cref="ResolvedGameType"/>.
     /// </summary>
-    [JsonConverter(typeof(JsonStringEnumConverter))]
+    [JsonConverter(typeof(JsonStringEnumConverter<SaveGameType>))]
     public SaveGameType? GameType { get; set; }
 
     /// <summary>One difficulty for every AI seat, in saves from before it was set per faction; never written now.</summary>
-    [JsonConverter(typeof(JsonStringEnumConverter))]
+    [JsonConverter(typeof(JsonStringEnumConverter<AiDifficulty>))]
     public AiDifficulty? AiDifficulty { get; set; }
 
     /// <summary>The factions whose AI plays at Normal, so a reloaded skirmish keeps it. Null in older saves.</summary>

@@ -1,0 +1,156 @@
+using Godot;
+using System.Collections.Generic;
+
+/// <summary>
+/// Moves the HUD into its phone arrangement while <see cref="PhoneLayout"/> is on, and puts every
+/// control back exactly where user_interface.tscn has it when it goes off. Nothing sits in a corner:
+/// the scores flank the turn steps, and the toolbar and the skip buttons stand either side of the hand.
+/// </summary>
+public partial class PhoneHud : Node
+{
+	/// <summary>Everything a thumb has to hit is drawn this much larger.</summary>
+	private const float TouchScale = 1.5f;
+
+	/// <summary>Half the turn-step panel in FactionsContainer.tscn, plus a gap: where the scores start.</summary>
+	private const float TurnPanelHalfWidth = 347f;
+
+	private const float BottomGap = 16f;
+
+	private readonly record struct Placement(
+		Vector4 Anchors, Vector4 Offsets, Vector2 Scale, Vector2 Pivot, Control.GrowDirection GrowHorizontal);
+
+	private readonly Dictionary<Control, Placement> _authored = new();
+
+	public override void _Ready()
+	{
+		PhoneLayout.Changed += Apply;
+		FactionHandDisplay.GrownChanged += ShowOrHideBesideHand;
+		Get("FactionHandDisplay").VisibilityChanged += PlacePrompt;
+		// Deferred: the siblings below this node have not run their own _Ready yet.
+		Callable.From(Apply).CallDeferred();
+	}
+
+	public override void _ExitTree()
+	{
+		PhoneLayout.Changed -= Apply;
+		FactionHandDisplay.GrownChanged -= ShowOrHideBesideHand;
+	}
+
+	private void Apply()
+	{
+		if (!IsInsideTree()) return;
+		foreach (var (control, placement) in _authored)
+			if (IsInstanceValid(control)) Restore(control, placement);
+		if (PhoneLayout.IsActive) Arrange();
+		ShowOrHideBesideHand();
+	}
+
+	private void Arrange()
+	{
+		float side = PhoneLayout.SideInset;
+		float corner = PhoneLayout.CornerInset;
+		float beside = PhoneLayout.HistoryInset;
+		float bottom = PhoneLayout.BottomInset + BottomGap;
+
+		// Top, outwards from the turn steps: a score either side, then the players and the input timer.
+		Place("FactionsContainer/AxisTotal", 0.5f, 0, -TurnPanelHalfWidth - 125, 8, 100, 60, 1.25f);
+		Place("FactionsContainer/AlliesTotal", 0.5f, 0, TurnPanelHalfWidth, 8, 100, 60, 1.25f);
+		Place("PlayersPanel", 0.5f, 0, -TurnPanelHalfWidth - 345, 8, 200, 40);
+		Get("PlayersPanel").GrowHorizontal = Control.GrowDirection.Begin;
+		Place("InputTimerDisplay/InputTimerPanel", 0.5f, 0, TurnPanelHalfWidth + 145, 8, 230, 70);
+		PlacePrompt();
+
+		// Sides: clear of the rounding and the camera cut-out.
+		Control pole = Get("FactionsContainer/FactionsPole");
+		// Its scale is the Faction Banner Size setting, which is not this layout's to change.
+		Place(pole, 0, 0, side, 110, 8, 400, pole.Scale.X);
+		Control history = Get("GameHistoryList");
+		Remember(history);
+		history.OffsetLeft = -side - PhoneLayout.HistoryWidth;
+		history.OffsetRight = -side;
+		history.OffsetTop = GameHistoryList.PhoneMargin;
+		history.OffsetBottom = -GameHistoryList.PhoneMargin;
+
+		// The announced card stands beside the history strip, which is where it flies off to, and low enough
+		// to cover open ocean rather than a country: a phone cannot pan the map out from under it.
+		Place("TriggerContextDisplay/Control", 1, 0, -beside - 650, 470, 650, 550);
+
+		// Bottom: the toolbar left of the hand, the skip buttons right of it.
+		Place("MiniMenu", 0, 1, corner, -bottom - 40 * TouchScale, 40, 40, TouchScale);
+		Place("ChatBox", 0, 1, corner, -bottom - 40 * TouchScale - 260, 505, 250);
+		Place("Control", 1, 1, -beside - 180 * TouchScale, -bottom - 250 * TouchScale, 180, 250, TouchScale);
+		// Above the grown hand rather than behind it, since it is what brings a prompt back.
+		Place("ShowActionButton", 1, 0.5f, -beside - 180 * TouchScale, -30 * TouchScale - 20, 180, 30, TouchScale);
+	}
+
+	/// <summary>
+	/// Above the map while a hand is up, so the cards are clear; under it otherwise, because a prompt with
+	/// no hand is one about the map, and the bar would lie over a country the player has to hold.
+	/// </summary>
+	private void PlacePrompt()
+	{
+		if (!PhoneLayout.IsActive || !IsInsideTree()) return;
+		float x = -250.5f * TouchScale;
+		if (Get("FactionHandDisplay").Visible) Place("PlayerAction/MenuPanel", 0.5f, 0, x, 92, 501, 56, TouchScale);
+		else Place("PlayerAction/MenuPanel", 0.5f, 1, x, -PhoneLayout.BottomInset - 8 - 40 * TouchScale, 501, 40, TouchScale);
+	}
+
+	/// <summary>The grown hand covers the bottom row, and a control under a card would still take the tap.</summary>
+	private void ShowOrHideBesideHand()
+	{
+		if (!IsInsideTree()) return;
+		bool visible = !(PhoneLayout.IsActive && FactionHandDisplay.IsGrown);
+		Get("MiniMenu").Visible = visible;
+		Get("Control").Visible = visible;
+	}
+
+	private Control Get(string path) => GetNode<Control>($"../{path}");
+
+	private void Place(string path, float anchorX, float anchorY, float x, float y, float width, float height, float scale = 1f)
+		=> Place(Get(path), anchorX, anchorY, x, y, width, height, scale);
+
+	/// <summary>Puts the control's top-left corner at an offset from one anchor point; the size is before scaling.</summary>
+	private void Place(Control control, float anchorX, float anchorY, float x, float y, float width, float height, float scale)
+	{
+		Remember(control);
+		control.PivotOffset = Vector2.Zero;
+		control.Scale = Vector2.One * scale;
+		SetAnchors(control, new Vector4(anchorX, anchorY, anchorX, anchorY));
+		SetOffsets(control, new Vector4(x, y, x + width, y + height));
+	}
+
+	private void Remember(Control control)
+	{
+		_authored.TryAdd(control, new Placement(
+			new Vector4(control.AnchorLeft, control.AnchorTop, control.AnchorRight, control.AnchorBottom),
+			new Vector4(control.OffsetLeft, control.OffsetTop, control.OffsetRight, control.OffsetBottom),
+			control.Scale, control.PivotOffset, control.GrowHorizontal));
+	}
+
+	private void Restore(Control control, Placement placement)
+	{
+		control.GrowHorizontal = placement.GrowHorizontal;
+		control.PivotOffset = placement.Pivot;
+		// The pole's size setting may have changed since; its own code keeps the scale right.
+		if (control.Name != "FactionsPole") control.Scale = placement.Scale;
+		SetAnchors(control, placement.Anchors);
+		SetOffsets(control, placement.Offsets);
+	}
+
+	/// <summary>Pushes the opposite side along, or the engine clamps the first anchor to the one not set yet.</summary>
+	private static void SetAnchors(Control control, Vector4 anchors)
+	{
+		control.SetAnchor(Side.Left, anchors.X, true, true);
+		control.SetAnchor(Side.Top, anchors.Y, true, true);
+		control.SetAnchor(Side.Right, anchors.Z, true, true);
+		control.SetAnchor(Side.Bottom, anchors.W, true, true);
+	}
+
+	private static void SetOffsets(Control control, Vector4 offsets)
+	{
+		control.OffsetLeft = offsets.X;
+		control.OffsetTop = offsets.Y;
+		control.OffsetRight = offsets.Z;
+		control.OffsetBottom = offsets.W;
+	}
+}

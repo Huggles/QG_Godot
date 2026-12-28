@@ -74,8 +74,10 @@ public partial class UnitScene : Node2D
 	/// </summary>
 	private void OnMouseLeftClickOpaque()
 	{
-		if (UnitState.Tags.Has(Tag.Clickable, Faction.ALL))
-			EventBus.Emit(EventBus.SignalName.UnitClicked, this.UnitState.Id);
+		if (IsOfferedTarget)
+			HoldToTarget.Press(
+				() => EventBus.Emit(EventBus.SignalName.UnitClicked, UnitState.Id),
+				() => IsInstanceValid(this) && IsOfferedTarget);
 	}
 
 	private void SetSprite()

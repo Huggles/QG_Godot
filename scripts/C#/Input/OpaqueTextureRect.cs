@@ -100,10 +100,30 @@ public partial class OpaqueTextureRect : TextureRect
         if (img == null)
             return new Rect2(Vector2.Zero, Size).HasPoint(point);
 
-        if (!TryGetTexel(point, img.GetSize(), out Vector2I texel))
-            return false;
+        return IsOpaqueAt(img, point) || (PhoneLayout.IsActive && IsGapWithinShape(img, point));
+    }
 
-        return img.GetPixelv(texel).A > AlphaThreshold;
+    private bool IsOpaqueAt(Image img, Vector2 point) =>
+        TryGetTexel(point, img.GetSize(), out Vector2I texel) && img.GetPixelv(texel).A > AlphaThreshold;
+
+    /// <summary>How far a fingertip bridges a gap to either side, in canvas units.</summary>
+    private const float FingerReach = 24f;
+
+    /// <summary>
+    /// A gap a finger cannot tell from the shape around it, like the sea between Ireland and Britain in the
+    /// middle of the United Kingdom: the shape is within reach on opposite sides. Needing both sides keeps
+    /// the outer edge exact, so a finger just inside a neighbour still means the neighbour.
+    /// </summary>
+    private bool IsGapWithinShape(Image img, Vector2 point)
+    {
+        float reach = FingerReach / GetGlobalTransformWithCanvas().Scale.X;
+        bool Near(Vector2 direction)
+        {
+            for (int step = 1; step <= 4; step++)
+                if (IsOpaqueAt(img, point + direction * (reach * step / 4f))) return true;
+            return false;
+        }
+        return (Near(Vector2.Left) && Near(Vector2.Right)) || (Near(Vector2.Up) && Near(Vector2.Down));
     }
 
     /// <summary>
