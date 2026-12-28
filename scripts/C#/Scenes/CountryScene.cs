@@ -630,6 +630,32 @@ public partial class CountryScene : Control
 		UpdateOccupyingFactionColors();
 	}
 
+	// ── Battle smoke ─────────────────────────────────────────────────────────
+
+	private CpuParticles2D _smoke;
+
+	/// <summary>Marks the last battle here, at a global point, in place of any smoke from before.</summary>
+	public void ShowSmoke(Vector2 at, float size, bool settled = false)
+	{
+		ClearSmoke();
+		_smoke = BattleFx.BattlefieldSmoke(at, size, CountryState.IsSea, settled);
+	}
+
+	public void ClearSmoke()
+	{
+		BattleFx.Disperse(_smoke);
+		_smoke = null;
+	}
+
+	/// <summary>Puts smoke that was already here on a 3D board that has just been built.</summary>
+	public void MirrorSmoke()
+	{
+		if (IsInstanceValid(_smoke)) BattleFx3D.Mirror(_smoke, _smoke.GlobalPosition, 0f);
+	}
+
+	/// <summary>The first unit slot: where a unit lost in a replayed battle is taken to have stood, as none are drawn then.</summary>
+	public Vector2 FirstSlotGlobal => StaticCountryData.UnitTransformData is { } data ? GlobalCenter + SlotOffset(data, 1) : GlobalCenter;
+
 	/// <summary>True while this country is an actually-offered selection target.</summary>
 	private bool IsOfferedTarget => CountryState.Tags.Has(Tag.Clickable, Faction.ALL);
 

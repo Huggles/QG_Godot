@@ -1,34 +1,21 @@
 shader_type spatial;
 
-// The 3D board's land and water. Both draw the painted map; per-country glow and tactical stripes come
-// from `palette`: one column per country (id + 1; 0 is none), row 0 the glow (strength in alpha), rows 1-3 the stripes.
+// The 3D board's land and water when they show the painted map.
+#include "Board3DShared.gdshaderinc"
+
 uniform sampler2D map_texture : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
-uniform sampler2D id_map : filter_nearest, repeat_disable;
-uniform sampler2D palette : source_color, filter_nearest, repeat_disable;
-uniform sampler2D wave_normals : hint_normal, filter_linear_mipmap, repeat_enable;
-uniform vec2 map_size = vec2(4000.0, 2089.0);
+uniform sampler2D border_map : filter_linear, repeat_disable; // 255ths: map pixels to the nearest land border
 uniform bool is_water = false;
 
-const float EDGE_PX = 16.0;
-const float STRIPE_PX = 56.0;
+const float BORDER_PX = 3.5;
+const float HEIGHT_CELL_PX = 4.0; // BoardTerrain.Cell
 
 varying float height;
-
-int id_at(vec2 uv) {
-	return int(texture(id_map, uv).r * 255.0 + 0.5);
-}
-
-vec3 stripe_at(int id, vec2 uv, vec3 ground) {
-	vec4 first = texelFetch(palette, ivec2(id, 1), 0);
-	if (id == 0 || first.a < 0.5) return ground;
-	int count = 1 + int(texelFetch(palette, ivec2(id, 2), 0).a > 0.5) + int(texelFetch(palette, ivec2(id, 3), 0).a > 0.5);
-	float band = floor(dot(uv * map_size, vec2(0.7071)) / STRIPE_PX);
-	vec3 stripe = texelFetch(palette, ivec2(id, 1 + int(mod(band, float(count)))), 0).rgb;
-	return mix(ground * 0.4, stripe * 0.5, 0.8);
-}
+varying vec2 ground_at;
 
 void vertex() {
 	height = VERTEX.y;
+	ground_at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 }
 
 void fragment() {
@@ -38,54 +25,31 @@ void fragment() {
 	SPECULAR = 0.2;
 
 	if (is_water) {
-		vec2 p = UV * map_size / 420.0;
-		vec2 a = texture(wave_normals, p + vec2(TIME * 0.010, TIME * 0.006)).xy * 2.0 - 1.0;
-		vec2 b = texture(wave_normals, p * 1.7 - vec2(TIME * 0.008, TIME * 0.011)).xy * 2.0 - 1.0;
-		vec2 slope = (a + b) * 0.16;
+		// The painted sea borders stay free of foam.
+		vec2 slope = water_slope(UV, smoothstep(0.04, 0.16, dot(albedo, vec3(0.333))), TIME, albedo);
 		NORMAL = normalize((VIEW_MATRIX * vec4(normalize(vec3(slope.x, 1.0, slope.y)), 0.0)).xyz);
 		ROUGHNESS = 0.35;
 		SPECULAR = 0.5;
 	} else {
 		vec3 up = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 		float steep = 1.0 - clamp(dot(NORMAL, up), 0.0, 1.0);
-		albedo = mix(albedo, vec3(0.20, 0.17, 0.13), smoothstep(0.12, 0.45, steep) * 0.7);
-		// Mountains get crags from the noise, and snow only where it is high and not too steep.
+		// Snow keeps off the borders and rock only darkens the map, so its own ink stays readable; a soft line backs it up.
+		float border = texture(border_map, (UV * map_size / HEIGHT_CELL_PX + 0.5) / vec2(textureSize(border_map, 0))).r * 255.0;
+		float open_ground = smoothstep(BORDER_PX * 2.0, BORDER_PX * 7.0, border);
+		albedo = mix(albedo, albedo * 0.5, smoothstep(0.12, 0.45, steep) * 0.7 * mix(0.5, 1.0, open_ground));
+		// Mountains get crags from the noise, and snow only on the highest tips.
 		vec2 crag = texture(wave_normals, UV * map_size / 170.0).xy * 2.0 - 1.0 + (texture(wave_normals, UV * map_size / 61.0).xy * 2.0 - 1.0) * 0.7;
-		float mountain = smoothstep(0.22, 0.48, height);
-		NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(crag.x, 0.0, crag.y, 0.0)).xyz * mountain * 0.75);
-		float line = height + (crag.x + crag.y) * 0.22 - steep * 0.35;
-		albedo = mix(albedo, vec3(0.26, 0.23, 0.19), mountain * 0.45);
-		albedo = mix(albedo, vec3(0.56, 0.60, 0.67), smoothstep(0.52, 0.64, line) * 0.85);
+		float mountain = smoothstep(0.20, 0.34, height);
+		NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(crag.x, 0.0, crag.y, 0.0)).xyz * mountain * mix(0.35, 0.75, open_ground));
+		float line = height + (crag.x + crag.y) * 0.12 - steep * 0.2;
+		albedo = mix(albedo, albedo * vec3(0.62, 0.60, 0.60), mountain * 0.75);
+		albedo = mix(albedo, vec3(0.58, 0.60, 0.63), smoothstep(0.38, 0.50, line) * 0.75 * open_ground);
+		albedo *= mix(0.35, 1.0, smoothstep(BORDER_PX * 0.3, BORDER_PX * 1.6, border));
 	}
 
-	// The four nearest id texels, blended, so country edges are not stair-stepped.
-	ivec2 last = textureSize(id_map, 0) - 1;
-	vec2 texel = UV * vec2(textureSize(id_map, 0)) - 0.5;
-	vec2 part = fract(texel);
-	vec3 ground = vec3(0.0);
-	vec4 glow = vec4(0.0);
-	int lit = 0;
-	for (int i = 0; i < 4; i++) {
-		ivec2 corner = ivec2(i % 2, i / 2);
-		float weight = (corner.x == 1 ? part.x : 1.0 - part.x) * (corner.y == 1 ? part.y : 1.0 - part.y);
-		int id = int(texelFetch(id_map, clamp(ivec2(floor(texel)) + corner, ivec2(0), last), 0).r * 255.0 + 0.5);
-		ground += stripe_at(id, UV, albedo) * weight;
-		vec4 own = id > 0 ? texelFetch(palette, ivec2(id, 0), 0) : vec4(0.0);
-		glow += vec4(own.rgb * own.a, own.a) * weight;
-		if (own.a > 0.01) lit = id;
-	}
-	ALBEDO = ground;
-
-	// Glow: a soft fill, brighter along the inside of the country's edge.
-	if (lit > 0) {
-		float edge = 0.0;
-		for (int i = 0; i < 24; i++) {
-			float angle = TAU * (float(i) + float(i / 8) * 0.33) / 8.0;
-			float radius = EDGE_PX * float(1 + i / 8) / 3.0;
-			edge += float(id_at(UV + vec2(cos(angle), sin(angle)) * radius / map_size) != lit);
-		}
-		edge = clamp(edge / 9.0, 0.0, 1.0);
-		float pulse = mix(0.55, 1.0, 0.5 + 0.5 * sin(TIME * 4.0));
-		EMISSION = glow.rgb * pulse * (0.14 + edge * 1.0);
-	}
+	vec4 glow;
+	int lit;
+	vec3 ground = country_colors(UV, albedo, glow, lit);
+	ALBEDO = ground * cloud_shadow(ground_at, height, TIME);
+	EMISSION = country_glow(UV, glow, lit, TIME);
 }

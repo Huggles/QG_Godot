@@ -66,7 +66,7 @@ public partial class GameMenuModal : MenuModal
             saveButton.Disabled    = true;
             saveButton.TooltipText = "GAMEMENU_TOOLTIP_HOST_ONLY";
         }
-        else if (GameFlow.Instance?.Program?.AllowsSaving == false)
+        else if (GameFlow.Instance?.Program?.AllowsSaving == false || GameFlow.Instance?.IsGameOver == true)
         {
             // Same shape as above: disabled with the reason in the tooltip. Load-bearing rather than
             // cosmetic — OnSaveGamePressed's deferred branch would otherwise accept a save that can

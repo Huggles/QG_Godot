@@ -196,7 +196,7 @@ public static class BotPersonas
     /// </summary>
     public static IReadOnlyList<string> StartCards(Faction faction)
     {
-        if (AiSeatRuntime.SessionDifficulty == AiDifficulty.Normal) return Array.Empty<string>();
+        if (AiSeatRuntime.DifficultyOf(faction) == AiDifficulty.Normal) return Array.Empty<string>();
         if (!Applies(faction) || !BotPlays(faction) || !BotSides.Includes("bot_persona_cards", "all", faction)) return Array.Empty<string>();
         if (For(faction) is not { } state) return Array.Empty<string>();
         // The faction's own (a Build Navy for every UK persona), then the persona's; a chance group deals one of its cards.

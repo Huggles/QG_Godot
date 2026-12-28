@@ -9,14 +9,24 @@ using System.Linq;
 /// </summary>
 public partial class Board3D : Node3D
 {
-    private const int PaletteRows = 4;
+    private const int PaletteRows = 5, HomeRow = 4;
     private const float FieldOfView = 40f;
     private const float CameraEase = 14f;
     private const float LabelFullSizeZoom = 0.6f;
+    private const float CloudTop = 2.2f;                      // CLOUD_BASE + CLOUD_DEPTH in Clouds3D.gdshaderinc
+    private const float CloudsFar = 0.36f, CloudsNear = 0.2f;  // opacity zoomed out, and close up where they would hide pieces
+    private const float ManyCloudsCover = 0.56f, FewCloudsCover = 0.785f, NoCloudsCover = 10f; // noise level a cloud starts at
+    private const float ManyWavesRarity = 0.52f, FewWavesRarity = 0.58f; // noise level a whitecap starts at
+    private const float CloudShade = 0.28f;
+    private const float CloudsLeave = 4f, CloudsReturn = 1.2f; // fade per second, around a visit
+    private static readonly Color NobodyColor = new(0.16f, 0.17f, 0.17f); // the tactical view of unoccupied ground
+    private static readonly Vector3 SunAngle = new(-48, -38, 0);
     private const float TopGap = 0.02f, IntroTopGap = 0.10f; // part of the screen left above the frame; the intro covers more with its black bar
 
-    /// <summary>Render layers: ripples are painted on the ground but not on the pieces.</summary>
-    public const uint GroundLayer = 1, PieceLayer = 2;
+    /// <summary>Render layers: ripples are painted on the ground but not on the pieces. The last two each show in one view only.</summary>
+    public const uint GroundLayer = 1, PieceLayer = 2, MainViewLayer = 4, FocusViewLayer = 8;
+    private const uint AllLayers = 0xFFFFF;
+    private const float FocusTilt = 30f; // degrees, steady: the focus view never zooms
 
     private static Board3D _active;
     /// <summary>The 3D board when it is what the player sees, else null.</summary>
@@ -24,7 +34,14 @@ public partial class Board3D : Node3D
 
     private Node3D _content;
     private Camera3D _camera;
+    private ShaderMaterial _water;
+    private ShaderMaterial _clouds;
+    private MeshInstance3D _cloudLayer;
+    private readonly List<ShaderMaterial> _cloudShaded = new(); // land and water, which show the shadows
+    private BoardEffectAmount? _cloudAmount;
+    private float _cloudFade = 1; // 0 while a visit has the clouds out of the way
     private BoardTerrain _terrain;
+    private BoardLook _look; // what is built now
     private Vector2 _mapOrigin;
     private List<CountryView> _countries;
     private readonly Dictionary<UnitScene, Piece3D> _pieces = new();
@@ -40,7 +57,7 @@ public partial class Board3D : Node3D
     private float? _visitTiltZoom; // set during a visit: the zoom whose tilt is kept
 
     /// <summary>What is drawn over a country's ground, each copied from its 2D node.</summary>
-    private sealed record CountryView(CountryScene Scene, Label3D Name, Label3D Score, Sprite3D Star, Sprite3D Home, Sprite3D Strait);
+    private sealed record CountryView(CountryScene Scene, Label3D Name, Label3D FocusName, Label3D Score, Sprite3D Star, Sprite3D Home, Sprite3D Strait);
 
     public override void _Ready()
     {
@@ -55,6 +72,7 @@ public partial class Board3D : Node3D
 
     public override void _Process(double delta)
     {
+        if (_content != null && _look != GameSettings.BoardLook) TearDown(); // built anew right below
         if (GameSettings.ShowBoard3D != (_content != null))
         {
             if (_content != null) TearDown();
@@ -63,6 +81,10 @@ public partial class Board3D : Node3D
         if (_content == null) return;
 
         FollowCamera((float)delta);
+        ShowClouds(GameSettings.Clouds);
+        FadeClouds((float)delta);
+        _water.SetShaderParameter("waves", GameSettings.Waves != BoardEffectAmount.None);
+        _water.SetShaderParameter("foam_rarity", GameSettings.Waves == BoardEffectAmount.Few ? FewWavesRarity : ManyWavesRarity);
         UpdateHover();
         MirrorPieces();
         MirrorCountries(delta);
@@ -104,16 +126,17 @@ public partial class Board3D : Node3D
         TextureRect map = MapNode;
         List<CountryScene> scenes = NodeUtilities.Instance.CountriesNode.GetChildren().OfType<CountryScene>().ToList();
         _mapOrigin = map.GlobalPosition;
-        _terrain = new BoardTerrain(scenes, map.Texture, _mapOrigin, map.Size);
+        _look = GameSettings.BoardLook;
+        _terrain = new BoardTerrain(scenes, map.Texture, _mapOrigin, map.Size, _look == BoardLook.Realistic);
         _paletteImage = Image.CreateEmpty(scenes.Max(s => s.CountryId) + 2, PaletteRows, false, Image.Format.Rgba8);
         _palette = ImageTexture.CreateFromImage(_paletteImage);
 
         _content = new Node3D { Name = "Content" };
         AddChild(_content);
-        AddSurfaces(Mipmapped(map.Texture));
+        AddSurfaces(map.Texture);
         AddFrame();
         AddLight();
-        _camera = new Camera3D { Fov = FieldOfView, Near = 0.1f, Far = 400f };
+        _camera = new Camera3D { Fov = FieldOfView, Near = 0.1f, Far = 400f, CullMask = AllLayers & ~FocusViewLayer };
         _content.AddChild(_camera);
         _camera.MakeCurrent();
         _countries = scenes.Select(AddCountry).ToList();
@@ -122,6 +145,7 @@ public partial class Board3D : Node3D
         _stripesDue = 0;
         ShowFlatBoard(false);
         _active = this;
+        foreach (CountryScene scene in scenes) scene.MirrorSmoke();
         SetProcessUnhandledInput(true);
         DebugUtilities.PrintPeer($"Board3D built in {Time.GetTicksMsec() - started} ms");
     }
@@ -137,9 +161,15 @@ public partial class Board3D : Node3D
         _content = null;
         _countries = null;
         _terrain = null;
+        _water = null;
+        _clouds = null;
+        _cloudLayer = null;
+        _cloudShaded.Clear();
+        _cloudAmount = null;
+        _cloudFade = 1;
     }
 
-    /// <summary>Hides the 2D board from the main window only (the focus view still draws it) and stops it taking the mouse.</summary>
+    /// <summary>Hides the 2D board from the main window and stops it taking the mouse.</summary>
     private void ShowFlatBoard(bool shown)
     {
         Viewport main = GetViewport();
@@ -155,33 +185,93 @@ public partial class Board3D : Node3D
 
     private void AddSurfaces(Texture2D map)
     {
+        Texture2D painted = _terrain.Landscape == null ? Mipmapped(map) : null;
         Texture2D waves = new NoiseTexture2D
         {
             Width = 256, Height = 256, Seamless = true, AsNormalMap = true, GenerateMipmaps = true, BumpStrength = 6f,
             Noise = new FastNoiseLite { Frequency = 0.02f, FractalOctaves = 3 },
         };
+        Texture2D cloudNoise = new NoiseTexture2D
+        {
+            Width = 512, Height = 512, Seamless = true, GenerateMipmaps = true,
+            Noise = new FastNoiseLite { NoiseType = FastNoiseLite.NoiseTypeEnum.SimplexSmooth, Frequency = 0.008f, FractalOctaves = 5 },
+        };
+        Vector3 sun = Basis.FromEuler(SunAngle * Mathf.Pi / 180) * Vector3.Forward;
+        Vector2 sunShift = new Vector2(sun.X, sun.Z) / -sun.Y;
         ShaderMaterial Surface(bool water)
         {
-            ShaderMaterial material = new() { Shader = GD.Load<Shader>("res://assets/materials/shaders/Board3DSurface.gdshader") };
-            material.SetShaderParameter("map_texture", map);
-            material.SetShaderParameter("id_map", _terrain.IdMap);
+            ShaderMaterial material = new();
+            if (_terrain.Landscape is { } landscape)
+            {
+                material.Shader = GD.Load<Shader>("res://assets/materials/shaders/Board3DRealistic.gdshader");
+                material.SetShaderParameter("id_map", landscape.OwnerMap);
+                material.SetShaderParameter("field_map", landscape.FieldMap);
+                material.SetShaderParameter("ground_map", landscape.GroundMap);
+                material.SetShaderParameter("forest_map", landscape.ForestMap);
+            }
+            else
+            {
+                material.Shader = GD.Load<Shader>("res://assets/materials/shaders/Board3DSurface.gdshader");
+                material.SetShaderParameter("map_texture", painted);
+                material.SetShaderParameter("id_map", _terrain.IdMap);
+                material.SetShaderParameter("border_map", _terrain.BorderMap);
+                material.SetShaderParameter("is_water", water);
+            }
             material.SetShaderParameter("palette", _palette);
             material.SetShaderParameter("wave_normals", waves);
             material.SetShaderParameter("map_size", _terrain.MapSize);
-            material.SetShaderParameter("is_water", water);
+            material.SetShaderParameter("cloud_noise", cloudNoise);
+            material.SetShaderParameter("sun_shift", sunShift);
+            _cloudShaded.Add(material);
             return material;
         }
 
         Vector2 size = _terrain.MapSize * BoardTerrain.Unit;
         _content.AddChild(new MeshInstance3D { Name = "Land", Mesh = _terrain.BuildLandMesh(), MaterialOverride = Surface(false) });
+        _water = Surface(true);
         _content.AddChild(new MeshInstance3D
         {
             Name = "Water",
             Mesh = new PlaneMesh { Size = size },
             Position = new Vector3(size.X / 2, 0, size.Y / 2),
-            MaterialOverride = Surface(true),
+            MaterialOverride = _water,
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         });
+
+        // Drawn after the icons on the ground, before the names.
+        _clouds = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/materials/shaders/Clouds3D.gdshader"), RenderPriority = 5 };
+        _clouds.SetShaderParameter("cloud_noise", cloudNoise);
+        _clouds.SetShaderParameter("sun_shift", sunShift);
+        _clouds.SetShaderParameter("board_size", size);
+        _cloudLayer = new MeshInstance3D
+        {
+            Name = "Clouds",
+            Mesh = new PlaneMesh { Size = size },
+            Position = new Vector3(size.X / 2, CloudTop, size.Y / 2),
+            MaterialOverride = _clouds,
+            Layers = MainViewLayer,
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+        };
+        _content.AddChild(_cloudLayer);
+    }
+
+    /// <summary>Clears the sky while an animation shows a country, so a battle or a new unit is in full view.</summary>
+    private void FadeClouds(float delta)
+    {
+        _cloudFade = Mathf.MoveToward(_cloudFade, IsVisiting ? 0 : 1, (IsVisiting ? CloudsLeave : CloudsReturn) * delta);
+        float shown = Mathf.SmoothStep(0, 1, _cloudFade);
+        _clouds.SetShaderParameter("opacity", shown * Mathf.Lerp(CloudsFar, CloudsNear, Mathf.SmoothStep(0.4f, 1.2f, _zoom)));
+        foreach (ShaderMaterial material in _cloudShaded) material.SetShaderParameter("cloud_shade", CloudShade * shown);
+    }
+
+    /// <summary>Applies the clouds setting, to the clouds and to their shadows.</summary>
+    private void ShowClouds(BoardEffectAmount amount)
+    {
+        if (amount == _cloudAmount) return;
+        _cloudAmount = amount;
+        _cloudLayer.Visible = amount != BoardEffectAmount.None;
+        float cover = amount switch { BoardEffectAmount.Many => ManyCloudsCover, BoardEffectAmount.Few => FewCloudsCover, _ => NoCloudsCover };
+        foreach (ShaderMaterial material in _cloudShaded.Append(_clouds)) material.SetShaderParameter("cloud_cover", cover);
     }
 
     /// <summary>The 2D board's painted frame as a raised rim, laid out like its nine-patch, standing on a dark table.</summary>
@@ -261,6 +351,35 @@ public partial class Board3D : Node3D
         }
     }
 
+    private readonly Dictionary<Texture2D, Texture2D> _outlined = new();
+
+    /// <summary>
+    /// The 2D strait shader's black border, baked around the white icon: tinting colors the icon and leaves
+    /// the border black. Both are thicker than in 2D, as the tilted view squashes them.
+    /// </summary>
+    private Texture2D Outlined(Texture2D source)
+    {
+        if (source == null) return null;
+        if (_outlined.TryGetValue(source, out Texture2D done)) return done;
+        const int Border = 20, Thicken = 5;
+        Image icon = source.GetImage();
+        if (icon.IsCompressed()) icon.Decompress();
+        icon.ClearMipmaps();
+        icon.Convert(Image.Format.Rgba8);
+        Rect2I all = new(Vector2I.Zero, icon.GetSize());
+        Image result = Image.CreateEmpty(all.Size.X + 2 * Border, all.Size.Y + 2 * Border, false, Image.Format.Rgba8);
+        foreach ((Color color, int radius) in new[] { (Colors.Black, Border), (Colors.White, Thicken) })
+        {
+            Image flat = Image.CreateEmpty(all.Size.X, all.Size.Y, false, Image.Format.Rgba8);
+            flat.Fill(color);
+            for (int ring = radius; ring > 0; ring -= radius / 2)
+                for (int i = 0; i < 16; i++)
+                    result.BlendRectMask(flat, icon, all, new Vector2I(Border, Border) + (Vector2I)(Vector2.FromAngle(Mathf.Tau * i / 16) * ring).Round());
+        }
+        result.GenerateMipmaps();
+        return _outlined[source] = ImageTexture.CreateFromImage(result);
+    }
+
     /// <summary>The 2D art is imported without mipmaps, which shimmers when seen at a slant.</summary>
     private static Texture2D Mipmapped(Texture2D source)
     {
@@ -274,7 +393,7 @@ public partial class Board3D : Node3D
     {
         _content.AddChild(new DirectionalLight3D
         {
-            RotationDegrees = new Vector3(-48, -38, 0),
+            RotationDegrees = SunAngle,
             LightColor = new Color(1f, 0.95f, 0.86f),
             LightEnergy = 1.2f,
             ShadowEnabled = true,
@@ -296,11 +415,16 @@ public partial class Board3D : Node3D
 
     private CountryView AddCountry(CountryScene scene)
     {
-        Label3D name = MakeLabel(30, 15);
-        name.Width = scene.Size.X * 2;
-        name.AutowrapMode = TextServer.AutowrapMode.Word;
-        CountryView view = new(scene, name, MakeLabel(50, 25), new Sprite3D(), new Sprite3D(), new Sprite3D());
-        foreach (Node3D node in new Node3D[] { view.Name, view.Score, view.Star, view.Home, view.Strait }) _content.AddChild(node);
+        Label3D NameOn(uint layer)
+        {
+            Label3D name = MakeLabel(30, 15);
+            name.Width = scene.Size.X * 2;
+            name.AutowrapMode = TextServer.AutowrapMode.Word;
+            name.Layers = layer;
+            return name;
+        }
+        CountryView view = new(scene, NameOn(MainViewLayer), NameOn(FocusViewLayer), MakeLabel(50, 25), new Sprite3D(), new Sprite3D(), new Sprite3D());
+        foreach (Node3D node in new Node3D[] { view.Name, view.FocusName, view.Score, view.Star, view.Home, view.Strait }) _content.AddChild(node);
         foreach (Sprite3D sprite in new[] { view.Star, view.Home, view.Strait })
         {
             sprite.Axis = Vector3.Axis.Y; // lies on the ground
@@ -360,6 +484,17 @@ public partial class Board3D : Node3D
         return (distance, Mathf.DegToRad(Mathf.Lerp(24, 46, Mathf.SmoothStep(0.3f, 1.3f, _visitTiltZoom ?? zoom))));
     }
 
+    /// <summary>A camera for the focus view, which shows the same 3D world as the main window.</summary>
+    public static Camera3D MakeFocusCamera() => new() { Fov = FieldOfView, Near = 0.1f, Far = 400f, CullMask = AllLayers & ~MainViewLayer };
+
+    /// <summary>Aims it at a 2D board point, as far off as shows this much board (map pixels) from top to bottom.</summary>
+    public void AimFocusCamera(Camera3D camera, Vector2 boardPoint, float boardHeight)
+    {
+        float distance = boardHeight * BoardTerrain.Unit / 2 / Mathf.Tan(Mathf.DegToRad(FieldOfView / 2)), tilt = Mathf.DegToRad(FocusTilt);
+        Vector3 target = Lift(boardPoint - _mapOrigin, 0);
+        camera.LookAtFromPosition(target + new Vector3(0, Mathf.Cos(tilt), Mathf.Sin(tilt)) * distance, target, Vector3.Forward);
+    }
+
     /// <summary>How far north (global Y) the 2D camera may look before the tilted view shows empty table beyond the frame.</summary>
     public float NorthLimit(float zoom, bool intro)
     {
@@ -389,7 +524,7 @@ public partial class Board3D : Node3D
         _stripesDue -= delta;
         bool stripes = _stripesDue <= 0;
         if (stripes) _stripesDue = 0.2;
-        bool changed = false;
+        bool changed = stripes && PaintHomes();
         foreach (CountryView view in _countries)
         {
             CountryScene scene = view.Scene;
@@ -398,21 +533,38 @@ public partial class Board3D : Node3D
             if (stripes) changed |= PaintStripes(column, scene);
 
             CopyLabel(scene.CountryLabel, view.Name);
+            CopyLabel(scene.CountryLabel, view.FocusName);
+            view.FocusName.PixelSize = BoardTerrain.Unit / 2; // the main view's zoom means nothing there
             CopyLabel(scene.VpScoreLabel, view.Score);
             CopySprite(scene.SupplyStarSprite, view.Star, Colors.White);
             CopySprite(scene.HomeMarkerSprite, view.Home, Colors.White);
-            CopySprite(scene.StraightSpriteNode, view.Strait, scene.StraightColor);
+            CopySprite(scene.StraightSpriteNode, view.Strait, scene.StraightColor, Outlined(scene.StraightSpriteNode.Texture));
         }
+        // Islets and lakes no country owns go dark with the rest. In the painted map that is the ink, which stays.
+        if (stripes && _terrain.Landscape != null)
+            changed |= Paint(0, 1, _countries.Any(view => view.Scene.BoardStripes != null) ? NobodyColor : Colors.Transparent);
         if (changed) _palette.Update(_paletteImage);
+    }
+
+    /// <summary>Home spaces in their faction's color, wherever a card has moved them. The painted map has its own.</summary>
+    private bool PaintHomes()
+    {
+        Dictionary<int, Color> homes = new();
+        foreach (Faction faction in StaticGameData.PlayableFactions)
+            if (BoardState.Live.HomeSpaceOf(faction) is { } home) homes[home.Id] = StaticGameData.FactionDataMap[faction].FactionColor;
+        bool changed = false;
+        foreach (CountryView view in _countries)
+            changed |= Paint(view.Scene.CountryId + 1, HomeRow, homes.GetValueOrDefault(view.Scene.CountryId, Colors.Transparent));
+        return changed;
     }
 
     private bool PaintStripes(int column, CountryScene scene)
     {
         List<Color> stripes = scene.BoardStripes;
         // Nobody here still shows as tactical: a plain dark ground.
-        if (stripes is { Count: 0 }) stripes.Add(new Color(0.16f, 0.17f, 0.17f));
+        if (stripes is { Count: 0 }) stripes.Add(NobodyColor);
         bool changed = false;
-        for (int row = 1; row < PaletteRows; row++)
+        for (int row = 1; row < HomeRow; row++)
             changed |= Paint(column, row, row <= (stripes?.Count ?? 0) ? stripes[row - 1] with { A = 1 } : Colors.Transparent);
         return changed;
     }
@@ -437,20 +589,21 @@ public partial class Board3D : Node3D
         to.GlobalPosition = ToWorld(from.GetGlobalTransform() * (from.Size / 2)) + new Vector3(0, on == null ? 0.12f : 0.6f, 0);
     }
 
-    private void CopySprite(TextureRect from, Sprite3D to, Color tint)
+    private void CopySprite(TextureRect from, Sprite3D to, Color tint, Texture2D shown = null)
     {
         to.Visible = from.Visible && from.Texture != null;
         if (!to.Visible) return;
         Transform2D placed = from.GetGlobalTransform();
         Vector2 texture = from.Texture.GetSize();
-        to.Texture = from.Texture;
+        to.Texture = shown ?? from.Texture;
         to.PixelSize = Mathf.Min(from.Size.X / texture.X, from.Size.Y / texture.Y) * placed.Scale.X * BoardTerrain.Unit;
         to.Rotation = new Vector3(0, -placed.Rotation, 0);
         to.Modulate = tint;
         Vector3 center = ToWorld(placed * (from.Size / 2));
         // Lies on the highest ground under it, or a slope would swallow part of the icon.
-        for (int i = 0; i < 9; i++)
-            center.Y = Mathf.Max(center.Y, ToWorld(placed * (from.Size * new Vector2(i % 3, i / 3) / 2)).Y);
+        int steps = shown == null ? 2 : 12; // the wide strait icons can span a ridge
+        for (int i = 0; i < (steps + 1) * (steps + 1); i++)
+            center.Y = Mathf.Max(center.Y, ToWorld(placed * (from.Size * new Vector2(i % (steps + 1), i / (steps + 1)) / steps)).Y);
         to.Position = center + new Vector3(0, 0.03f, 0);
     }
 

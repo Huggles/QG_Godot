@@ -109,10 +109,18 @@ public partial class GameAPI : Node
     * ChangeEvent's Mutate; these are the live-only halves that follow them: signals, animations and
     * notifications. Called with nothing awaited in between, so observers see the same order as before.
     */
+    /// <summary>
+    /// The country's scene while a save is replayed, else null. Animations do not run then, so whatever they leave
+    /// on the board for good, such as battle smoke, has to be put there directly.
+    /// </summary>
+    public static CountryScene SceneInReplay(int countryId) =>
+        ReplayContext.IsFastForwarding && !GameContext.IsHeadless ? CountryState.ForId(countryId).CountryScene : null;
+
     public static void PresentDeploy(int unitId, int countryId, bool awaitAnimation = true)
     {
         EventBus.Emit(EventBus.SignalName.UnitDeployed, unitId, countryId);
         _ = PresentationServices.Animation.Enqueue(new DeployUnitAnimation(unitId, countryId){ BlockQueue = awaitAnimation });
+        if (!UnitState.ForId(unitId).IsAirForce) SceneInReplay(countryId)?.ClearSmoke();
     }
 
     public static void PresentRemove(int unitId, int countryId, bool awaitAnimation = true, bool battle = false)
@@ -120,6 +128,7 @@ public partial class GameAPI : Node
         RemoveUnitAnimation animation = battle ? new BattleUnitAnimation(unitId, countryId) : new RemoveUnitAnimation(unitId, countryId);
         animation.BlockQueue = awaitAnimation;
         _ = PresentationServices.Animation.Enqueue(animation);
+        if (battle && SceneInReplay(countryId) is { } scene) scene.ShowSmoke(scene.FirstSlotGlobal, 1f, settled: true);
         EventBus.Emit(EventBus.SignalName.UnitRemoved, unitId, countryId);
     }
 

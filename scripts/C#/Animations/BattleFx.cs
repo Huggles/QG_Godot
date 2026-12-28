@@ -137,6 +137,42 @@ public static class BattleFx
         smoke.GetTree().CreateTimer(seconds * Pace).Timeout += () => StopAndFree(smoke);
     }
 
+    /// <summary>
+    /// Smoke that marks a battlefield until <see cref="Disperse"/>: black on land, white at sea. It drifts at the same pace
+    /// at every game speed. <paramref name="settled"/> skips the build-up, for a battle that was fought before a load.
+    /// </summary>
+    public static CpuParticles2D BattlefieldSmoke(Vector2 at, float size, bool atSea, bool settled)
+    {
+        Color young = atSea ? new Color(0.95f, 0.97f, 1f) : new Color(0.05f, 0.048f, 0.045f);
+        Color old = atSea ? new Color(1f, 1f, 1f) : new Color(0.17f, 0.165f, 0.16f);
+        // Black needs far more cover than white to show, above all in 3D, which blends in linear light.
+        float thick = atSea ? 0.5f : 0.85f, thin = atSea ? 0.3f : 0.6f;
+        CpuParticles2D smoke = new()
+        {
+            Texture = SoftDot, ZIndex = FxZIndex, Amount = 26, Lifetime = 3.6f, Direction = Vector2.Up, Spread = 14f, Gravity = new Vector2(9, -8),
+            EmissionShape = CpuParticles2D.EmissionShapeEnum.Rectangle, EmissionRectExtents = new Vector2(16f * size, 4f),
+            InitialVelocityMin = 20f * size, InitialVelocityMax = 38f * size,
+            ScaleAmountMin = 0.45f * size, ScaleAmountMax = 0.75f * size, ScaleAmountCurve = Fade(0.5f, 2.2f),
+            ColorRamp = Grad((0f, young with { A = 0f }), (0.15f, young with { A = thick }), (0.5f, old with { A = thin }), (1f, old with { A = 0f })),
+        };
+        if (settled) smoke.Preprocess = smoke.Lifetime;
+        Add(smoke, at);
+        smoke.Emitting = true;
+        BattleFx3D.Mirror(smoke, at, 0f);
+        smoke.Preprocess = smoke.Lifetime; // read again only by a 3D board built later, which shows it settled
+        return smoke;
+    }
+
+    /// <summary>Fades smoke out quickly, in 3D too, and frees it.</summary>
+    public static void Disperse(CpuParticles2D smoke)
+    {
+        if (!GodotObject.IsInstanceValid(smoke)) return;
+        smoke.Emitting = false;
+        Tween tween = smoke.CreateTween();
+        tween.TweenProperty(smoke, "modulate:a", 0f, 0.5);
+        tween.TweenCallback(Callable.From(smoke.QueueFree));
+    }
+
     public static void StopAndFree(CpuParticles2D particles)
     {
         if (!GodotObject.IsInstanceValid(particles)) return;

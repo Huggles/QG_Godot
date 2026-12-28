@@ -62,6 +62,111 @@ theme_override_font_sizes/font_size = 17
 text = "SETTINGS_GENERAL_LANGUAGE_HINT"
 autowrap_mode = 3
 
+[node name="BoardSection" type="Label" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/General"]
+layout_mode = 2
+theme_type_variation = &"MenuSection"
+text = "SETTINGS_GENERAL_BOARD_SECTION"
+
+[node name="BoardLookSetting" type="VBoxContainer" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/General"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="BoardLookRow" type="HBoxContainer" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/General/BoardLookSetting"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="BoardLookLabel" type="Label" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/General/BoardLookSetting/BoardLookRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "SETTINGS_GENERAL_BOARD_LOOK_LABEL"
+
+[node name="BoardLookOption" type="OptionButton" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/General/BoardLookSetting/BoardLookRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(380, 0)
+layout_mode = 2
+size_flags_vertical = 4
+selected = 0
+item_count = 2
+popup/item_0/text = "SETTINGS_GENERAL_BOARD_LOOK_PAINTED"
+popup/item_0/id = 0
+popup/item_1/text = "SETTINGS_GENERAL_BOARD_LOOK_REALISTIC"
+popup/item_1/id = 1
+
+[node name="BoardLookHint" type="Label" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/General/BoardLookSetting"]
+layout_mode = 2
+theme_type_variation = &"MenuMuted"
+theme_override_font_sizes/font_size = 17
+text = "SETTINGS_GENERAL_BOARD_LOOK_HINT"
+autowrap_mode = 3
+
+[node name="CloudsSetting" type="VBoxContainer" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/General"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="CloudsRow" type="HBoxContainer" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/General/CloudsSetting"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="CloudsLabel" type="Label" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/General/CloudsSetting/CloudsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "SETTINGS_GENERAL_CLOUDS_LABEL"
+
+[node name="CloudsOption" type="OptionButton" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/General/CloudsSetting/CloudsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(380, 0)
+layout_mode = 2
+size_flags_vertical = 4
+selected = 0
+item_count = 3
+popup/item_0/text = "SETTINGS_GENERAL_CLOUDS_NONE"
+popup/item_0/id = 0
+popup/item_1/text = "SETTINGS_GENERAL_CLOUDS_FEW"
+popup/item_1/id = 1
+popup/item_2/text = "SETTINGS_GENERAL_CLOUDS_MANY"
+popup/item_2/id = 2
+
+[node name="CloudsHint" type="Label" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/General/CloudsSetting"]
+layout_mode = 2
+theme_type_variation = &"MenuMuted"
+theme_override_font_sizes/font_size = 17
+text = "SETTINGS_GENERAL_CLOUDS_HINT"
+autowrap_mode = 3
+
+[node name="WavesSetting" type="VBoxContainer" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/General"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="WavesRow" type="HBoxContainer" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/General/WavesSetting"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="WavesLabel" type="Label" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/General/WavesSetting/WavesRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "SETTINGS_GENERAL_WAVES_LABEL"
+
+[node name="WavesOption" type="OptionButton" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/General/WavesSetting/WavesRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(380, 0)
+layout_mode = 2
+size_flags_vertical = 4
+selected = 0
+item_count = 3
+popup/item_0/text = "SETTINGS_GENERAL_WAVES_NONE"
+popup/item_0/id = 0
+popup/item_1/text = "SETTINGS_GENERAL_WAVES_FEW"
+popup/item_1/id = 1
+popup/item_2/text = "SETTINGS_GENERAL_WAVES_MANY"
+popup/item_2/id = 2
+
+[node name="WavesHint" type="Label" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/General/WavesSetting"]
+layout_mode = 2
+theme_type_variation = &"MenuMuted"
+theme_override_font_sizes/font_size = 17
+text = "SETTINGS_GENERAL_WAVES_HINT"
+autowrap_mode = 3
+
 [node name="Video" type="VBoxContainer" parent="Root/Centre/Panel/ContentContainer/Box/Tabs" index="2" unique_id=665061009]
 visible = false
 layout_mode = 2

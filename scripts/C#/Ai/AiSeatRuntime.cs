@@ -16,7 +16,7 @@ using System.Linq;
 /// could only ever be wrong, and it would turn "why did my click do nothing" into a two-layer
 /// question.
 /// </summary>
-/// <summary>How strong the AI seats are. Both think the same; only Hard is dealt its personas' start cards (<see cref="BotPersonas.StartCards"/>).</summary>
+/// <summary>How strong an AI seat is, per faction (<see cref="AiSeatRuntime.DifficultyOf"/>). Both think the same; only Hard is dealt its personas' start cards (<see cref="BotPersonas.StartCards"/>).</summary>
 public enum AiDifficulty
 {
     Normal,
@@ -52,10 +52,19 @@ public static class AiSeatRuntime
         StaticGameData.PlayableFactions.Where(f => PlayerFactionRegistry.GetPlayerSceneForFaction(f) == seat).ToList();
 
     /// <summary>
-    /// The host's difficulty, copied to every peer by StartSession (and on rejoin) and kept in saves.
-    /// Every AI seat in a session has it.
+    /// The factions whose AI plays at Normal; every other one is Hard. The host's choice, copied to every peer by
+    /// StartSession (and on rejoin, as <see cref="ToWire"/>) and kept in saves.
     /// </summary>
-    public static AiDifficulty SessionDifficulty { get; set; } = AiDifficulty.Hard;
+    public static IReadOnlySet<Faction> NormalFactions { get; set; } = new HashSet<Faction>();
+
+    /// <summary>How well <paramref name="faction"/>'s AI plays in this session.</summary>
+    public static AiDifficulty DifficultyOf(Faction faction) => NormalFactions.Contains(faction) ? AiDifficulty.Normal : AiDifficulty.Hard;
+
+    /// <summary>A faction set as one RPC argument: a bit per <see cref="Faction"/> value.</summary>
+    public static int ToWire(IEnumerable<Faction> factions) => factions.Aggregate(0, (mask, faction) => mask | 1 << (int)faction);
+
+    /// <inheritdoc cref="ToWire"/>
+    public static HashSet<Faction> FromWire(int mask) => StaticGameData.PlayableFactions.Where(faction => (mask & 1 << (int)faction) != 0).ToHashSet();
 
     /// <summary>The live installation, or null when this session has no bots on this peer.</summary>
     public static AiSeatInstallation Current { get; private set; }
@@ -125,8 +134,8 @@ public static class AiSeatRuntime
             InputServices.Override(new AiSeatInputProvider());
 
             DebugUtilities.PrintAi(
-                $"AI seats installed for {string.Join(", ", aiFactions)} " +
-                $"({installation.Seats.Count} seat(s), {SessionDifficulty})");
+                $"AI seats installed for {string.Join(", ", aiFactions.Select(faction => $"{faction} ({DifficultyOf(faction)})"))}, " +
+                $"{installation.Seats.Count} seat(s)");
         }
         catch (Exception e)
         {

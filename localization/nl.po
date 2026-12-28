@@ -121,6 +121,51 @@ msgstr "Taal"
 msgid "SETTINGS_GENERAL_LANGUAGE_HINT"
 msgstr "De taal waarin het spel wordt getoond. Een wijziging gaat direct in."
 
+msgid "SETTINGS_GENERAL_BOARD_SECTION"
+msgstr "3D-BORD"
+
+msgid "SETTINGS_GENERAL_BOARD_LOOK_LABEL"
+msgstr "Landschap"
+
+msgid "SETTINGS_GENERAL_BOARD_LOOK_PAINTED"
+msgstr "Geschilderde kaart"
+
+msgid "SETTINGS_GENERAL_BOARD_LOOK_REALISTIC"
+msgstr "Realistisch"
+
+msgid "SETTINGS_GENERAL_BOARD_LOOK_HINT"
+msgstr "Toont het land en de zee van het 3D-bord als geschilderde kaart, of als realistisch terrein."
+
+msgid "SETTINGS_GENERAL_CLOUDS_LABEL"
+msgstr "Wolken"
+
+msgid "SETTINGS_GENERAL_CLOUDS_NONE"
+msgstr "Geen wolken"
+
+msgid "SETTINGS_GENERAL_CLOUDS_FEW"
+msgstr "Weinig wolken"
+
+msgid "SETTINGS_GENERAL_CLOUDS_MANY"
+msgstr "Veel wolken"
+
+msgid "SETTINGS_GENERAL_CLOUDS_HINT"
+msgstr "Doorzichtige wolken die over het bord drijven. Alleen te zien als het bord in 3D staat."
+
+msgid "SETTINGS_GENERAL_WAVES_LABEL"
+msgstr "Golven"
+
+msgid "SETTINGS_GENERAL_WAVES_NONE"
+msgstr "Geen golven"
+
+msgid "SETTINGS_GENERAL_WAVES_FEW"
+msgstr "Weinig golven"
+
+msgid "SETTINGS_GENERAL_WAVES_MANY"
+msgstr "Veel golven"
+
+msgid "SETTINGS_GENERAL_WAVES_HINT"
+msgstr "Bewegende golven met schuimkoppen op zee. Alleen te zien als het bord in 3D staat."
+
 # ---- Settings: Video ----
 
 #. en: DISPLAY
@@ -573,13 +618,9 @@ msgstr "Kies een scenario om de beschrijving te zien."
 msgid "SKIRMISH_HDR_OPTIONS"
 msgstr "OPTIES"
 
-#. en: Opponents
-msgid "SKIRMISH_OPPONENTS_LABEL"
-msgstr "Tegenstanders"
-
-#. en: Both play equally well. Hard AI factions also start with key cards for their plan in their opening hand; Normal AI factions draw a random hand, like you.
+#. en: Normal and Hard AI play equally well. Hard AI factions also start with key cards for their plan in their opening hand; Normal AI factions draw a random hand, like you.
 msgid "SKIRMISH_AI_TOOLTIP"
-msgstr "Beide spelen even goed. Moeilijke AI-facties beginnen ook met sleutelkaarten voor hun plan in hun openingshand; normale AI-facties trekken een willekeurige hand, net als jij."
+msgstr "Normale en moeilijke AI spelen even goed. Moeilijke AI-facties beginnen ook met sleutelkaarten voor hun plan in hun openingshand; normale AI-facties trekken een willekeurige hand, net als jij."
 
 #. en: Normal AI
 msgid "SKIRMISH_AI_NORMAL"
@@ -589,13 +630,13 @@ msgstr "Normale AI"
 msgid "SKIRMISH_AI_HARD"
 msgstr "Moeilijke AI"
 
-#. en: YOUR FACTIONS
+#. en: FACTIONS
 msgid "SKIRMISH_HDR_YOUR_FACTIONS"
-msgstr "JOUW FACTIES"
+msgstr "FACTIES"
 
-#. en: Click a faction to hand it to the AI, or take it back.
+#. en: Choose who plays each faction: you, or an AI persona.
 msgid "SKIRMISH_SEATS_HINT"
-msgstr "Klik op een factie om hem aan de AI te geven; klik nog eens om een persona te kiezen of hem terug te nemen."
+msgstr "Kies wie elke factie speelt: jij, of een AI-persona."
 
 #. en: Start Game
 msgid "SKIRMISH_BTN_START"
@@ -613,10 +654,6 @@ msgstr "AS"
 msgid "SKIRMISH_COL_ALLIES"
 msgstr "GEALLIEERDEN"
 
-#. en: Play as {0}
-msgid "SKIRMISH_SEAT_TOOLTIP"
-msgstr "Speel als {0}"
-
 #. en: You are watching: all six factions are played by the AI.
 msgid "SKIRMISH_SUMMARY_WATCHING"
 msgstr "Je kijkt toe: alle zes facties worden door de AI gespeeld."
@@ -633,13 +670,13 @@ msgstr "Jij voert {0} facties aan  ·  de AI speelt {1}"
 msgid "SKIRMISH_SUMMARY_AI_NONE"
 msgstr "geen"
 
-#. en: YOU
-msgid "SKIRMISH_SEAT_YOU"
-msgstr "JIJ"
+#. en: Player
+msgid "SKIRMISH_SEAT_PLAYER"
+msgstr "Speler"
 
-#. en: Random persona
+#. en: Random
 msgid "SKIRMISH_PERSONA_RANDOM"
-msgstr "Willekeurige persona"
+msgstr "Willekeurig"
 
 #. en: Plays one of {0}'s personas, picked at random
 msgid "SKIRMISH_PERSONA_RANDOM_TOOLTIP"

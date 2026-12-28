@@ -31,6 +31,9 @@ public partial class SkirmishScreen : Control
 	/// </summary>
 	private const int SeatFlagHeight = 54;
 
+	/// <summary>The same on every seat, so they line up and the columns keep their place when a dropdown appears.</summary>
+	private const int NameWidth = 160, ControllerPickerWidth = 168, PersonaPickerWidth = 236;
+
 	private OptionButton _scenarioPicker;
 	private RichTextLabel _descriptionLabel;
 	private MenuPanelButton _startGameButton;
@@ -44,17 +47,18 @@ public partial class SkirmishScreen : Control
 	private CheckBox _openingDiscardCheckBox;
 	private CheckBox _factionIntroCheckBox;
 	private ExpansionToggles _expansionToggles;
-	private OptionButton _aiDifficultyPicker;
 	private RulesetPicker _rulesetPicker;
 
 	/// <summary>
-	/// The factions the human will play. Everything not in here is a bot, so this one set is the whole
+	/// Who plays each faction: null is the player, else the AI at that difficulty. This is the whole
 	/// model — no dictionaries keyed by peer, because there is only ever one human on this screen.
 	///
-	/// Starts holding the Allies only, so the Axis are bots by default. Click a seat to take it back.
+	/// The Allies start as the player's, the Axis as AI at the difficulty they last had.
 	/// </summary>
-	private readonly HashSet<Faction> _humanFactions =
-		new(StaticGameData.PlayableFactions.Where(faction => !AxisSet.Contains(faction)));
+	private readonly Dictionary<Faction, AiDifficulty?> _ai = StaticGameData.PlayableFactions.ToDictionary(
+		faction => faction,
+		faction => !AxisSet.Contains(faction) ? (AiDifficulty?)null
+			: GameManager.PendingNormalAiFactions.Contains(faction) ? AiDifficulty.Normal : AiDifficulty.Hard);
 
 	/// <summary>Which of its personas (<see cref="BotPersonas.PersonasOf"/>) each AI faction plays; <see cref="RandomPersona"/> leaves it to the game seed.</summary>
 	private readonly Dictionary<Faction, int> _persona = StaticGameData.PlayableFactions.ToDictionary(faction => faction, _ => RandomPersona);
@@ -62,7 +66,6 @@ public partial class SkirmishScreen : Control
 	private const int RandomPersona = -1;
 
 	private readonly Dictionary<Faction, Seat> _seats = new();
-	private Faction? _hovered;
 
 	/// <summary>
 	/// Set once a scene change is on its way, and never cleared — this node is leaving.
@@ -79,8 +82,7 @@ public partial class SkirmishScreen : Control
 	{
 		public TextureRect Flag;
 		public Label Name;
-		public Label Controller;
-		public Button Click;
+		public OptionButton Persona;
 		public StyleBoxFlat Style;
 	}
 
@@ -107,12 +109,6 @@ public partial class SkirmishScreen : Control
 		_factionIntroCheckBox   = GetNode<CheckBox>("%FactionIntroCheckBox");
 		_factionIntroCheckBox.Visible = GameContext.IsDebugMode; // a release build always plays it, unless in debug mode
 		_expansionToggles = new ExpansionToggles(_openingDiscardCheckBox);
-
-		// Item ids are the enum values, so the pick reads straight back as an AiDifficulty.
-		_aiDifficultyPicker = GetNode<OptionButton>("%AiDifficultyOptionButton");
-		_aiDifficultyPicker.AddItem("SKIRMISH_AI_NORMAL", (int)AiDifficulty.Normal);
-		_aiDifficultyPicker.AddItem("SKIRMISH_AI_HARD", (int)AiDifficulty.Hard);
-		_aiDifficultyPicker.Select(_aiDifficultyPicker.GetItemIndex((int)GameManager.PendingAiDifficulty));
 
 		_seedInput           = GetNode<LineEdit>("%SeedInput");
 		_randomizeSeedButton = GetNode<Button>("%RandomizeSeedButton");
@@ -196,8 +192,7 @@ public partial class SkirmishScreen : Control
 		};
 		panel.AddThemeStyleboxOverride("panel", style);
 
-		// Ignore, so the click overlay added last gets the mouse rather than these labels eating it.
-		HBoxContainer row = new() { MouseFilter = MouseFilterEnum.Ignore };
+		HBoxContainer row = new();
 		row.AddThemeConstantOverride("separation", 14);
 
 		// A fixed width: with IgnoreSize and no width the flag collapsed to nothing.
@@ -212,49 +207,85 @@ public partial class SkirmishScreen : Control
 		Label name = new()
 		{
 			Text = FactionNames[faction],
+			CustomMinimumSize = new Vector2(NameWidth, 0),
 			SizeFlagsHorizontal = SizeFlags.ExpandFill,
 			VerticalAlignment = VerticalAlignment.Center,
 		};
 
-		Label controller = new()
-		{
-			ThemeTypeVariation = "MenuSection",
-			CustomMinimumSize = new Vector2(40, 0),
-			HorizontalAlignment = HorizontalAlignment.Right,
-			VerticalAlignment = VerticalAlignment.Center,
-		};
+		OptionButton persona = PersonaPicker(faction);
 
 		row.AddChild(flag);
 		row.AddChild(name);
-		row.AddChild(controller);
+		row.AddChild(ControllerPicker(faction));
+
+		// The slot keeps its width while the dropdown is hidden, so the controller dropdown does not move.
+		MarginContainer personaSlot = new() { CustomMinimumSize = new Vector2(PersonaPickerWidth, 0) };
+		personaSlot.AddChild(persona);
+		row.AddChild(personaSlot);
 		panel.AddChild(row);
 
-		// Added last so it draws and hits on top of the whole row, which also buys focus traversal and
-		// a tooltip for free. A PanelContainer sizes every child to its content rect, so this covers
-		// the row exactly rather than needing its own layout.
-		Button click = new() { Flat = true, TooltipText = string.Format(Tr("SKIRMISH_SEAT_TOOLTIP"), FactionNames[faction]) };
-		click.Pressed += () => OnSeatPressed(faction);
-		click.MouseEntered += () => { _hovered = faction; RenderSeat(faction); };
-		click.MouseExited += () =>
+		_seatGrid.AddChild(panel);
+		_seats[faction] = new Seat { Flag = flag, Name = name, Persona = persona, Style = style };
+	}
+
+	/// <summary>The dropdown saying who plays a seat: you, or the AI at a difficulty. Item ids are 0 for you, else the difficulty + 1.</summary>
+	private OptionButton ControllerPicker(Faction faction)
+	{
+		OptionButton picker = new()
 		{
-			if (_hovered == faction) _hovered = null;
+			CustomMinimumSize = new Vector2(ControllerPickerWidth, 0),
+			SizeFlagsVertical = SizeFlags.ShrinkCenter,
+			TooltipText = "SKIRMISH_AI_TOOLTIP",
+		};
+		picker.AddItem("SKIRMISH_SEAT_PLAYER", 0);
+		picker.AddItem("SKIRMISH_AI_NORMAL", (int)AiDifficulty.Normal + 1);
+		picker.AddItem("SKIRMISH_AI_HARD", (int)AiDifficulty.Hard + 1);
+		picker.Select(picker.GetItemIndex(_ai[faction] is { } difficulty ? (int)difficulty + 1 : 0));
+
+		picker.ItemSelected += index =>
+		{
+			int id = picker.GetItemId((int)index);
+			SetController(faction, id == 0 ? null : (AiDifficulty)(id - 1));
+		};
+		return picker;
+	}
+
+	/// <summary>The persona dropdown of an AI seat. Item ids are 0 for random, else the persona's index + 1 (an id of -1 means "auto").</summary>
+	private OptionButton PersonaPicker(Faction faction)
+	{
+		OptionButton picker = new()
+		{
+			SizeFlagsVertical = SizeFlags.ShrinkCenter,
+			// A long custom name is trimmed instead of widening its own row's dropdown.
+			FitToLongestItem = false,
+			ClipText = true,
+			TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
+		};
+
+		picker.AddItem("SKIRMISH_PERSONA_RANDOM", 0);
+		picker.SetItemTooltip(0, string.Format(Tr("SKIRMISH_PERSONA_RANDOM_TOOLTIP"), FactionNames[faction]));
+		foreach (PersonaData persona in BotPersonas.PersonasOf(faction))
+		{
+			picker.AddItem(string.IsNullOrWhiteSpace(persona.Name) ? persona.Id : persona.Name, picker.ItemCount);
+			picker.SetItemTooltip(picker.ItemCount - 1, persona.Description ?? "");
+		}
+		picker.Select(picker.GetItemIndex(_persona[faction] + 1));
+
+		picker.ItemSelected += index =>
+		{
+			_persona[faction] = picker.GetItemId((int)index) - 1;
 			RenderSeat(faction);
 		};
-		panel.AddChild(click);
-
-		_seatGrid.AddChild(panel);
-		_seats[faction] = new Seat { Flag = flag, Name = name, Controller = controller, Click = click, Style = style };
+		return picker;
 	}
 
 	/// <summary>Whether the player, rather than the AI, plays this faction.</summary>
-	private bool EffectiveHuman(Faction faction) => _humanFactions.Contains(faction);
+	private bool EffectiveHuman(Faction faction) => _ai[faction] == null;
 
-	/// <summary>A click steps through you, a random persona, then each of the faction's AI personas in turn, then back to you.</summary>
-	private void OnSeatPressed(Faction faction)
+	/// <summary>Hand a faction to the player (null) or to the AI at a difficulty. Its persona pick is kept, so switching back and forth loses nothing.</summary>
+	private void SetController(Faction faction, AiDifficulty? ai)
 	{
-		if (_humanFactions.Remove(faction)) _persona[faction] = RandomPersona;
-		else if (_persona[faction] + 1 < BotPersonas.PersonasOf(faction).Count) _persona[faction]++;
-		else _humanFactions.Add(faction);
+		_ai[faction] = ai;
 		RenderSeat(faction);
 		RenderSummary();
 	}
@@ -290,8 +321,7 @@ public partial class SkirmishScreen : Control
 	/// click changes one, so there is nothing to gain from being clever and a state that can drift from
 	/// the model to lose.
 	///
-	/// Yours is a brass-framed row in full colour; a bot's is dimmed, and lights up on hover to say it
-	/// can be taken back.
+	/// Yours is a brass-framed row in full colour; a bot's is dimmed and shows its persona dropdown.
 	///
 	/// "AI" matches FactionDisplay.AiName, what the game calls a bot faction everywhere. This
 	/// screen matching it is deliberate; it must not say "Bot" or "Computer".
@@ -302,24 +332,13 @@ public partial class SkirmishScreen : Control
 
 		bool mine = EffectiveHuman(faction);
 
-		bool hovered = _hovered == faction;
-
-		// A bot's seat names its persona under "AI", and its tooltip says what that persona does.
-		PersonaData persona = mine ? null : PersonaFor(faction);
-		bool random = !mine && persona == null && BotPersonas.PersonasOf(faction).Count > 0;
-		string ai = FactionDisplay.AiName
-		            + (persona != null ? $"\n{persona.Name}" : random ? $"\n{Tr("SKIRMISH_PERSONA_RANDOM")}" : "");
-		seat.Controller.Text = mine ? "SKIRMISH_SEAT_YOU" : ai.ToUpperInvariant();
-		seat.Click.TooltipText = persona != null ? $"{persona.Name}: {persona.Description}"
-			: random ? string.Format(Tr("SKIRMISH_PERSONA_RANDOM_TOOLTIP"), FactionNames[faction])
-			: string.Format(Tr("SKIRMISH_SEAT_TOOLTIP"), FactionNames[faction]);
-		seat.Controller.AddThemeColorOverride("font_color", mine ? MenuBrass : MenuMuted);
-		seat.Name.AddThemeColorOverride("font_color", mine || hovered ? MenuText : MenuMuted);
-		seat.Flag.Modulate = mine || hovered ? Colors.White : new Color(0.5f, 0.5f, 0.5f, 0.75f);
-		seat.Style.BgColor = mine ? new Color(MenuBrass, 0.13f) : new Color(1, 1, 1, hovered ? 0.06f : 0.025f);
-		seat.Style.BorderColor = mine
-			? new Color(MenuBrass, hovered ? 1f : 0.75f)
-			: new Color(1, 1, 1, hovered ? 0.35f : 0.08f);
+		// The closed dropdown's tooltip says what the picked persona does.
+		seat.Persona.Visible = !mine && BotPersonas.PersonasOf(faction).Count > 0;
+		seat.Persona.TooltipText = seat.Persona.GetItemTooltip(seat.Persona.Selected);
+		seat.Name.AddThemeColorOverride("font_color", mine ? MenuText : MenuMuted);
+		seat.Flag.Modulate = mine ? Colors.White : new Color(0.7f, 0.7f, 0.7f, 0.85f);
+		seat.Style.BgColor = mine ? new Color(MenuBrass, 0.13f) : new Color(1, 1, 1, 0.025f);
+		seat.Style.BorderColor = mine ? new Color(MenuBrass, 0.75f) : new Color(1, 1, 1, 0.08f);
 	}
 
 	// ── Scenario, seed, start ─────────────────────────────────────────────────
@@ -389,7 +408,7 @@ public partial class SkirmishScreen : Control
 		GameManager.PendingRuleset = GetNode<GameManager>("/root/GameManager").SelectedScenario?.IsTutorial == true
 			? null
 			: _rulesetPicker.SelectedId;
-		GameManager.PendingAiDifficulty = (AiDifficulty)_aiDifficultyPicker.GetSelectedId();
+		GameManager.PendingNormalAiFactions = _ai.Where(seat => seat.Value == AiDifficulty.Normal).Select(seat => seat.Key).ToHashSet();
 		BotPersonas.Chosen = _seats.Keys.Where(faction => !EffectiveHuman(faction) && PersonaFor(faction) != null)
 			.ToDictionary(faction => faction, faction => PersonaFor(faction).Id);
 

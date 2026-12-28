@@ -36,8 +36,12 @@ public partial class WorldMirrorViewport : SubViewport
     /// </summary>
     public const uint FocusOnlyLayer = 4;
 
-    /// <summary>Bit 4: the 2D board's root. The main window drops it while <see cref="Board3D"/> draws the board; this view keeps it.</summary>
+    /// <summary>Bit 4: the 2D board's root. The main window drops it while <see cref="Board3D"/> draws the board; this view shows the 3D board too then.</summary>
     public const uint BoardRootLayer = 8;
+
+    private const uint FlatMask = WorldLayer | FocusOnlyLayer | BoardRootLayer;
+
+    private Camera3D _camera; // only while the board is in 3D
 
     public override void _Ready()
     {
@@ -49,7 +53,35 @@ public partial class WorldMirrorViewport : SubViewport
         // Set here rather than in the .tscn because the second line cannot be: the root Window's cull
         // mask is runtime state with no project setting behind it, and stripping the bit there is what
         // makes FocusOnlyLayer mean "focus only" at all.
-        CanvasCullMask = WorldLayer | FocusOnlyLayer | BoardRootLayer;
+        CanvasCullMask = FlatMask;
         main.CanvasCullMask &= ~FocusOnlyLayer;
+    }
+
+    /// <summary>Follows the board into 3D and back. The Camera2D stays what aims this view either way.</summary>
+    public override void _Process(double delta)
+    {
+        Board3D board = Board3D.Active;
+        if (board != null != (_camera != null)) Show3D(board != null);
+        if (_camera != null && GetCamera2D() is { } flat && GetParent<Control>().IsVisibleInTree())
+            board.AimFocusCamera(_camera, flat.GlobalPosition, Size.Y / flat.Zoom.Y);
+    }
+
+    /// <summary>The 3D world needs no hand-off: a viewport without one of its own uses its parent's.</summary>
+    private void Show3D(bool shown)
+    {
+        Disable3D = !shown;
+        Msaa3D = shown ? Msaa.Msaa4X : Msaa.Disabled;
+        CanvasCullMask = shown ? 0 : FlatMask;
+        if (shown)
+        {
+            _camera = Board3D.MakeFocusCamera();
+            AddChild(_camera);
+            _camera.MakeCurrent();
+        }
+        else
+        {
+            _camera.QueueFree();
+            _camera = null;
+        }
     }
 }

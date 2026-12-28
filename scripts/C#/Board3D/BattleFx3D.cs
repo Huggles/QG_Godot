@@ -27,7 +27,7 @@ public static class BattleFx3D
             Source = flat,
             Mesh = new QuadMesh { Size = Vector2.One * DotPixels * BoardTerrain.Unit, Material = MaterialFor(flat.Texture, flat.Material != null) },
             Amount = flat.OneShot ? flat.Amount : flat.Amount * 2, // a stream looks thin spread over 3D space
-            Lifetime = flat.Lifetime, OneShot = flat.OneShot, Explosiveness = flat.Explosiveness, SpeedScale = flat.SpeedScale,
+            Lifetime = flat.Lifetime, OneShot = flat.OneShot, Explosiveness = flat.Explosiveness, Preprocess = flat.Preprocess, SpeedScale = flat.SpeedScale,
             // What flies every way in 2D is a dome here, or half of it would go into the ground.
             Direction = along ? Vector3.Right : Vector3.Up, Spread = along ? 180f : everyWay ? 90f : flat.Spread, Flatness = along ? 1f : 0f,
             Gravity = new Vector3(flat.Gravity.X, -flat.Gravity.Y * stretch, 0) * BoardTerrain.Unit,

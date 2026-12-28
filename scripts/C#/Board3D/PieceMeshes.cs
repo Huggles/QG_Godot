@@ -90,6 +90,44 @@ public static class PieceMeshes
         return Commit(body, dark, trim);
     }
 
+    public const float CoinHeight = 0.075f;
+    private static ArrayMesh _coin;
+
+    /// <summary>The coin a unit stands on, one unit in radius: a flat face, then a bevel and a reeded edge. Coin3D.gdshader paints it.</summary>
+    public static ArrayMesh Coin => _coin ??= BuildCoin();
+
+    private static ArrayMesh BuildCoin()
+    {
+        const int sides = 96;
+        const float face = 0.965f, bevel = 0.02f, reed = 0.018f;
+        SurfaceTool top = new(), edge = new();
+        top.Begin(Mesh.PrimitiveType.Triangles);
+        edge.Begin(Mesh.PrimitiveType.Triangles);
+        top.SetNormal(Vector3.Up);
+
+        void FacePoint(Vector2 at) => top.AddVertex(new Vector3(at.X * face, CoinHeight, at.Y * face));
+        void Band(Vector3 a, Vector3 b, Vector3 belowA, Vector3 belowB)
+        {
+            edge.SetNormal((b - a).Cross(belowA - a).Normalized());
+            foreach (Vector3 point in new[] { a, belowA, b, b, belowA, belowB }) edge.AddVertex(point);
+        }
+
+        for (int i = 0; i < sides; i++)
+        {
+            Vector2 from = Vector2.FromAngle(Mathf.Tau * i / sides), to = Vector2.FromAngle(Mathf.Tau * (i + 1) / sides);
+            FacePoint(Vector2.Zero);
+            FacePoint(from);
+            FacePoint(to);
+
+            // Every other corner is set back, which gives the grooves of a coin's edge.
+            Vector2 outerFrom = from * (1 - reed * (i % 2)), outerTo = to * (1 - reed * ((i + 1) % 2));
+            static Vector3 At(Vector2 p, float y) => new(p.X, y, p.Y);
+            Band(At(from * face, CoinHeight), At(to * face, CoinHeight), At(outerFrom, CoinHeight - bevel), At(outerTo, CoinHeight - bevel));
+            Band(At(outerFrom, CoinHeight - bevel), At(outerTo, CoinHeight - bevel), At(outerFrom, -0.03f), At(outerTo, -0.03f));
+        }
+        return edge.Commit(top.Commit());
+    }
+
     /// <summary>One surface per part, then an outline shell round all of them.</summary>
     private static ArrayMesh Commit(params Part[] parts)
     {
