@@ -262,6 +262,35 @@ public partial class Board3D : Node3D
         }
     }
 
+    private readonly Dictionary<Texture2D, Texture2D> _outlined = new();
+
+    /// <summary>
+    /// The 2D strait shader's black border, baked around the white icon: tinting colors the icon and leaves
+    /// the border black. Both are thicker than in 2D, as the tilted view squashes them.
+    /// </summary>
+    private Texture2D Outlined(Texture2D source)
+    {
+        if (source == null) return null;
+        if (_outlined.TryGetValue(source, out Texture2D done)) return done;
+        const int Border = 20, Thicken = 5;
+        Image icon = source.GetImage();
+        if (icon.IsCompressed()) icon.Decompress();
+        icon.ClearMipmaps();
+        icon.Convert(Image.Format.Rgba8);
+        Rect2I all = new(Vector2I.Zero, icon.GetSize());
+        Image result = Image.CreateEmpty(all.Size.X + 2 * Border, all.Size.Y + 2 * Border, false, Image.Format.Rgba8);
+        foreach ((Color color, int radius) in new[] { (Colors.Black, Border), (Colors.White, Thicken) })
+        {
+            Image flat = Image.CreateEmpty(all.Size.X, all.Size.Y, false, Image.Format.Rgba8);
+            flat.Fill(color);
+            for (int ring = radius; ring > 0; ring -= radius / 2)
+                for (int i = 0; i < 16; i++)
+                    result.BlendRectMask(flat, icon, all, new Vector2I(Border, Border) + (Vector2I)(Vector2.FromAngle(Mathf.Tau * i / 16) * ring).Round());
+        }
+        result.GenerateMipmaps();
+        return _outlined[source] = ImageTexture.CreateFromImage(result);
+    }
+
     /// <summary>The 2D art is imported without mipmaps, which shimmers when seen at a slant.</summary>
     private static Texture2D Mipmapped(Texture2D source)
     {
@@ -402,7 +431,7 @@ public partial class Board3D : Node3D
             CopyLabel(scene.VpScoreLabel, view.Score);
             CopySprite(scene.SupplyStarSprite, view.Star, Colors.White);
             CopySprite(scene.HomeMarkerSprite, view.Home, Colors.White);
-            CopySprite(scene.StraightSpriteNode, view.Strait, scene.StraightColor);
+            CopySprite(scene.StraightSpriteNode, view.Strait, scene.StraightColor, Outlined(scene.StraightSpriteNode.Texture));
         }
         if (changed) _palette.Update(_paletteImage);
     }
@@ -438,20 +467,21 @@ public partial class Board3D : Node3D
         to.GlobalPosition = ToWorld(from.GetGlobalTransform() * (from.Size / 2)) + new Vector3(0, on == null ? 0.12f : 0.6f, 0);
     }
 
-    private void CopySprite(TextureRect from, Sprite3D to, Color tint)
+    private void CopySprite(TextureRect from, Sprite3D to, Color tint, Texture2D shown = null)
     {
         to.Visible = from.Visible && from.Texture != null;
         if (!to.Visible) return;
         Transform2D placed = from.GetGlobalTransform();
         Vector2 texture = from.Texture.GetSize();
-        to.Texture = from.Texture;
+        to.Texture = shown ?? from.Texture;
         to.PixelSize = Mathf.Min(from.Size.X / texture.X, from.Size.Y / texture.Y) * placed.Scale.X * BoardTerrain.Unit;
         to.Rotation = new Vector3(0, -placed.Rotation, 0);
         to.Modulate = tint;
         Vector3 center = ToWorld(placed * (from.Size / 2));
         // Lies on the highest ground under it, or a slope would swallow part of the icon.
-        for (int i = 0; i < 9; i++)
-            center.Y = Mathf.Max(center.Y, ToWorld(placed * (from.Size * new Vector2(i % 3, i / 3) / 2)).Y);
+        int steps = shown == null ? 2 : 12; // the wide strait icons can span a ridge
+        for (int i = 0; i < (steps + 1) * (steps + 1); i++)
+            center.Y = Mathf.Max(center.Y, ToWorld(placed * (from.Size * new Vector2(i % (steps + 1), i / (steps + 1)) / steps)).Y);
         to.Position = center + new Vector3(0, 0.03f, 0);
     }
 
