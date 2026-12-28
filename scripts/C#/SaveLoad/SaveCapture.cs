@@ -113,7 +113,7 @@ public static class SaveCapture
             GameId         = GameFlow.Instance.GameId,
             Ranked         = GameFlow.Instance.IsRanked,
             GameType       = CurrentGameType(),
-            AiDifficulty   = AiSeatRuntime.SessionDifficulty,
+            NormalAiFactions = AiSeatRuntime.NormalFactions.ToList(),
             AiTraits       = new SavedBotPersonas { Personas = BotPersonas.Snapshot() },
 
             // OfType, not a cast: the journal also holds PresentationEvents (which mutate nothing) and

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json.Serialization;
 
 /// <summary>
@@ -95,11 +96,18 @@ public class SaveGame
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public SaveGameType? GameType { get; set; }
 
-    /// <summary>
-    /// The AI seats' difficulty, so a reloaded skirmish keeps it. Null in older saves, which count as Hard.
-    /// </summary>
+    /// <summary>One difficulty for every AI seat, in saves from before it was set per faction; never written now.</summary>
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public AiDifficulty? AiDifficulty { get; set; }
+
+    /// <summary>The factions whose AI plays at Normal, so a reloaded skirmish keeps it. Null in older saves.</summary>
+    public List<Faction> NormalAiFactions { get; set; }
+
+    /// <summary><see cref="NormalAiFactions"/>, or for an older save all of them or none, by its <see cref="AiDifficulty"/> (Hard without one).</summary>
+    [JsonIgnore]
+    public HashSet<Faction> ResolvedNormalAiFactions =>
+        NormalAiFactions?.ToHashSet()
+        ?? (AiDifficulty == global::AiDifficulty.Normal ? StaticGameData.PlayableFactions.ToHashSet() : new HashSet<Faction>());
 
     /// <summary>
     /// <see cref="GameType"/>, or for a save that predates it, the best guess: every such save went

@@ -21,7 +21,7 @@ comment that is the best explanation of that piece: read it before changing the 
   - **GUI AI seats**: `scripts/C#/Ai/AiSeatRuntime.cs`. `SeatRules` is the rule list. `SeatSwitches` are the valuation
     switches every seat plays with (`bot_material, bot_reach, bot_card_value, bot_scarcity, bot_threat, bot_pimc,
     bot_ismcts, bot_deck_tempo, bot_fund_builds, bot_tiebreak_nudges, bot_delayed_cards`), forced per faction with `BotSides.Force`. The skirmish
-    screen's Normal/Hard picker (`AiDifficulty`) changes only the start cards (§5): Normal gets none.
+    screen's Normal/Hard AI choice per faction (`AiSeatRuntime.DifficultyOf`) changes only the start cards (§5): Normal gets none.
   - **Headless sims** (`cli=true sim=true`): every switch is off unless passed on the command line (see §9).
 - A switch is read with `BotSides.Includes("bot_x", default, faction)`: values `all|none|AXIS|ALLIES`, so one side can
   play with a change and the other without.

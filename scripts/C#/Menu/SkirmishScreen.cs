@@ -32,7 +32,7 @@ public partial class SkirmishScreen : Control
 	private const int SeatFlagHeight = 54;
 
 	/// <summary>The same on every seat, so they line up and the columns keep their place when a dropdown appears.</summary>
-	private const int NameWidth = 160, PersonaPickerWidth = 236, ToggleSideWidth = 84;
+	private const int NameWidth = 160, ControllerPickerWidth = 168, PersonaPickerWidth = 236;
 
 	private OptionButton _scenarioPicker;
 	private RichTextLabel _descriptionLabel;
@@ -47,17 +47,18 @@ public partial class SkirmishScreen : Control
 	private CheckBox _openingDiscardCheckBox;
 	private CheckBox _factionIntroCheckBox;
 	private ExpansionToggles _expansionToggles;
-	private OptionButton _aiDifficultyPicker;
 	private RulesetPicker _rulesetPicker;
 
 	/// <summary>
-	/// The factions the human will play. Everything not in here is a bot, so this one set is the whole
+	/// Who plays each faction: null is the player, else the AI at that difficulty. This is the whole
 	/// model — no dictionaries keyed by peer, because there is only ever one human on this screen.
 	///
-	/// Starts holding the Allies only, so the Axis are bots by default.
+	/// The Allies start as the player's, the Axis as AI at the difficulty they last had.
 	/// </summary>
-	private readonly HashSet<Faction> _humanFactions =
-		new(StaticGameData.PlayableFactions.Where(faction => !AxisSet.Contains(faction)));
+	private readonly Dictionary<Faction, AiDifficulty?> _ai = StaticGameData.PlayableFactions.ToDictionary(
+		faction => faction,
+		faction => !AxisSet.Contains(faction) ? (AiDifficulty?)null
+			: GameManager.PendingNormalAiFactions.Contains(faction) ? AiDifficulty.Normal : AiDifficulty.Hard);
 
 	/// <summary>Which of its personas (<see cref="BotPersonas.PersonasOf"/>) each AI faction plays; <see cref="RandomPersona"/> leaves it to the game seed.</summary>
 	private readonly Dictionary<Faction, int> _persona = StaticGameData.PlayableFactions.ToDictionary(faction => faction, _ => RandomPersona);
@@ -108,12 +109,6 @@ public partial class SkirmishScreen : Control
 		_factionIntroCheckBox   = GetNode<CheckBox>("%FactionIntroCheckBox");
 		_factionIntroCheckBox.Visible = GameContext.IsDebugMode; // a release build always plays it, unless in debug mode
 		_expansionToggles = new ExpansionToggles(_openingDiscardCheckBox);
-
-		// Item ids are the enum values, so the pick reads straight back as an AiDifficulty.
-		_aiDifficultyPicker = GetNode<OptionButton>("%AiDifficultyOptionButton");
-		_aiDifficultyPicker.AddItem("SKIRMISH_AI_NORMAL", (int)AiDifficulty.Normal);
-		_aiDifficultyPicker.AddItem("SKIRMISH_AI_HARD", (int)AiDifficulty.Hard);
-		_aiDifficultyPicker.Select(_aiDifficultyPicker.GetItemIndex((int)GameManager.PendingAiDifficulty));
 
 		_seedInput           = GetNode<LineEdit>("%SeedInput");
 		_randomizeSeedButton = GetNode<Button>("%RandomizeSeedButton");
@@ -221,9 +216,9 @@ public partial class SkirmishScreen : Control
 
 		row.AddChild(flag);
 		row.AddChild(name);
-		row.AddChild(ControllerToggle(faction));
+		row.AddChild(ControllerPicker(faction));
 
-		// The slot keeps its width while the dropdown is hidden, so the switch does not move.
+		// The slot keeps its width while the dropdown is hidden, so the controller dropdown does not move.
 		MarginContainer personaSlot = new() { CustomMinimumSize = new Vector2(PersonaPickerWidth, 0) };
 		personaSlot.AddChild(persona);
 		row.AddChild(personaSlot);
@@ -233,28 +228,26 @@ public partial class SkirmishScreen : Control
 		_seats[faction] = new Seat { Flag = flag, Name = name, Persona = persona, Style = style };
 	}
 
-	/// <summary>The Player | AI switch of a seat: two joined buttons, exactly one of them pressed.</summary>
-	private HBoxContainer ControllerToggle(Faction faction)
+	/// <summary>The dropdown saying who plays a seat: you, or the AI at a difficulty. Item ids are 0 for you, else the difficulty + 1.</summary>
+	private OptionButton ControllerPicker(Faction faction)
 	{
-		HBoxContainer toggle = new() { SizeFlagsVertical = SizeFlags.ShrinkCenter };
-		toggle.AddThemeConstantOverride("separation", 0);
-		ButtonGroup group = new();
-
-		foreach (bool human in new[] { true, false })
+		OptionButton picker = new()
 		{
-			Button side = new()
-			{
-				Text = human ? "SKIRMISH_SEAT_PLAYER" : FactionDisplay.AiName,
-				TooltipText = string.Format(Tr(human ? "SKIRMISH_SEAT_TOOLTIP" : "SKIRMISH_SEAT_AI_TOOLTIP"), FactionNames[faction]),
-				ToggleMode = true,
-				ButtonGroup = group,
-				ButtonPressed = human == EffectiveHuman(faction),
-				CustomMinimumSize = new Vector2(ToggleSideWidth, 0),
-			};
-			side.Pressed += () => SetHuman(faction, human);
-			toggle.AddChild(side);
-		}
-		return toggle;
+			CustomMinimumSize = new Vector2(ControllerPickerWidth, 0),
+			SizeFlagsVertical = SizeFlags.ShrinkCenter,
+			TooltipText = "SKIRMISH_AI_TOOLTIP",
+		};
+		picker.AddItem("SKIRMISH_SEAT_PLAYER", 0);
+		picker.AddItem("SKIRMISH_AI_NORMAL", (int)AiDifficulty.Normal + 1);
+		picker.AddItem("SKIRMISH_AI_HARD", (int)AiDifficulty.Hard + 1);
+		picker.Select(picker.GetItemIndex(_ai[faction] is { } difficulty ? (int)difficulty + 1 : 0));
+
+		picker.ItemSelected += index =>
+		{
+			int id = picker.GetItemId((int)index);
+			SetController(faction, id == 0 ? null : (AiDifficulty)(id - 1));
+		};
+		return picker;
 	}
 
 	/// <summary>The persona dropdown of an AI seat. Item ids are 0 for random, else the persona's index + 1 (an id of -1 means "auto").</summary>
@@ -287,13 +280,12 @@ public partial class SkirmishScreen : Control
 	}
 
 	/// <summary>Whether the player, rather than the AI, plays this faction.</summary>
-	private bool EffectiveHuman(Faction faction) => _humanFactions.Contains(faction);
+	private bool EffectiveHuman(Faction faction) => _ai[faction] == null;
 
-	/// <summary>Hand a faction to the player or to the AI. Its persona pick is kept, so switching back and forth loses nothing.</summary>
-	private void SetHuman(Faction faction, bool human)
+	/// <summary>Hand a faction to the player (null) or to the AI at a difficulty. Its persona pick is kept, so switching back and forth loses nothing.</summary>
+	private void SetController(Faction faction, AiDifficulty? ai)
 	{
-		if (human) _humanFactions.Add(faction);
-		else _humanFactions.Remove(faction);
+		_ai[faction] = ai;
 		RenderSeat(faction);
 		RenderSummary();
 	}
@@ -416,7 +408,7 @@ public partial class SkirmishScreen : Control
 		GameManager.PendingRuleset = GetNode<GameManager>("/root/GameManager").SelectedScenario?.IsTutorial == true
 			? null
 			: _rulesetPicker.SelectedId;
-		GameManager.PendingAiDifficulty = (AiDifficulty)_aiDifficultyPicker.GetSelectedId();
+		GameManager.PendingNormalAiFactions = _ai.Where(seat => seat.Value == AiDifficulty.Normal).Select(seat => seat.Key).ToHashSet();
 		BotPersonas.Chosen = _seats.Keys.Where(faction => !EffectiveHuman(faction) && PersonaFor(faction) != null)
 			.ToDictionary(faction => faction, faction => PersonaFor(faction).Id);
 

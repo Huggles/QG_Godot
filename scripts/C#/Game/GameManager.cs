@@ -79,11 +79,11 @@ public partial class GameManager : Node
     public static string PendingRuleset { get; set; } = null;
 
     /// <summary>
-    /// How well the next session's AI seats play; see <see cref="AiSeatRuntime"/>. Hard unless the
-    /// skirmish screen says otherwise — a seat a bot takes over mid-game, or a restored save, gets it
-    /// too. A player's preference rather than a scenario's, so picking a scenario leaves it alone.
+    /// The factions whose AI plays the next session at Normal; every other AI is Hard
+    /// (<see cref="AiSeatRuntime.NormalFactions"/>). A player's preference rather than a scenario's, so picking a
+    /// scenario leaves it alone.
     /// </summary>
-    public static AiDifficulty PendingAiDifficulty { get; set; } = AiDifficulty.Hard;
+    public static HashSet<Faction> PendingNormalAiFactions { get; set; } = new();
 
     /// <summary>
     /// Scenario JSON for the next session, overriding <see cref="PendingScenarioPath"/>. Set when a save

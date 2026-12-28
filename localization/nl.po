@@ -573,13 +573,9 @@ msgstr "Kies een scenario om de beschrijving te zien."
 msgid "SKIRMISH_HDR_OPTIONS"
 msgstr "OPTIES"
 
-#. en: Opponents
-msgid "SKIRMISH_OPPONENTS_LABEL"
-msgstr "Tegenstanders"
-
-#. en: Both play equally well. Hard AI factions also start with key cards for their plan in their opening hand; Normal AI factions draw a random hand, like you.
+#. en: Normal and Hard AI play equally well. Hard AI factions also start with key cards for their plan in their opening hand; Normal AI factions draw a random hand, like you.
 msgid "SKIRMISH_AI_TOOLTIP"
-msgstr "Beide spelen even goed. Moeilijke AI-facties beginnen ook met sleutelkaarten voor hun plan in hun openingshand; normale AI-facties trekken een willekeurige hand, net als jij."
+msgstr "Normale en moeilijke AI spelen even goed. Moeilijke AI-facties beginnen ook met sleutelkaarten voor hun plan in hun openingshand; normale AI-facties trekken een willekeurige hand, net als jij."
 
 #. en: Normal AI
 msgid "SKIRMISH_AI_NORMAL"
@@ -613,10 +609,6 @@ msgstr "AS"
 msgid "SKIRMISH_COL_ALLIES"
 msgstr "GEALLIEERDEN"
 
-#. en: Play as {0}
-msgid "SKIRMISH_SEAT_TOOLTIP"
-msgstr "Speel als {0}"
-
 #. en: You are watching: all six factions are played by the AI.
 msgid "SKIRMISH_SUMMARY_WATCHING"
 msgstr "Je kijkt toe: alle zes facties worden door de AI gespeeld."
@@ -632,10 +624,6 @@ msgstr "Jij voert {0} facties aan  ·  de AI speelt {1}"
 #. en: none
 msgid "SKIRMISH_SUMMARY_AI_NONE"
 msgstr "geen"
-
-#. en: Let the AI play {0}
-msgid "SKIRMISH_SEAT_AI_TOOLTIP"
-msgstr "Laat de AI {0} spelen"
 
 #. en: Player
 msgid "SKIRMISH_SEAT_PLAYER"

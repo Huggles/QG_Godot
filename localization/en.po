@@ -444,11 +444,8 @@ msgstr "Select a scenario to see its description."
 msgid "SKIRMISH_HDR_OPTIONS"
 msgstr "OPTIONS"
 
-msgid "SKIRMISH_OPPONENTS_LABEL"
-msgstr "Opponents"
-
 msgid "SKIRMISH_AI_TOOLTIP"
-msgstr "Both play equally well. Hard AI factions also start with key cards for their plan in their opening hand; Normal AI factions draw a random hand, like you."
+msgstr "Normal and Hard AI play equally well. Hard AI factions also start with key cards for their plan in their opening hand; Normal AI factions draw a random hand, like you."
 
 msgid "SKIRMISH_AI_NORMAL"
 msgstr "Normal AI"
@@ -474,9 +471,6 @@ msgstr "AXIS"
 msgid "SKIRMISH_COL_ALLIES"
 msgstr "ALLIES"
 
-msgid "SKIRMISH_SEAT_TOOLTIP"
-msgstr "Play as {0}"
-
 msgid "SKIRMISH_SUMMARY_WATCHING"
 msgstr "You are watching: all six factions are played by the AI."
 
@@ -488,9 +482,6 @@ msgstr "You command {0} factions  ·  the AI plays {1}"
 
 msgid "SKIRMISH_SUMMARY_AI_NONE"
 msgstr "none"
-
-msgid "SKIRMISH_SEAT_AI_TOOLTIP"
-msgstr "Let the AI play {0}"
 
 msgid "SKIRMISH_SEAT_PLAYER"
 msgstr "Player"

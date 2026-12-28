@@ -252,7 +252,7 @@ public partial class RejoinService : Node
 
         ConnectionMonitor.Instance.BeginRejoin(seat);
         RpcId(transport, MethodName.BeginRejoin, seat, JsonSerializer.Serialize(CurrentAssignments()), GameRandom.Seed,
-              ExpansionIds.ToWire(GameOptions.EnabledExpansions), GameOptions.RulesetJson, (int)AiSeatRuntime.SessionDifficulty);
+              ExpansionIds.ToWire(GameOptions.EnabledExpansions), GameOptions.RulesetJson, AiSeatRuntime.ToWire(AiSeatRuntime.NormalFactions));
     }
 
     /// <summary>The seating as it is now, bots included, in the shape LoadPlayers reads.</summary>
@@ -328,14 +328,14 @@ public partial class RejoinService : Node
     // ── Client: rejoin ───────────────────────────────────────────────────────
 
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = false, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    public void BeginRejoin(int seatId, string configuration, int seed, string expansions, string ruleset, int aiDifficulty)
+    public void BeginRejoin(int seatId, string configuration, int seed, string expansions, string ruleset, int normalAiFactions)
     {
         _hello?.TrySetResult((HelloResult.Rejoin, ""));
-        Guard.FireAndForget(() => RejoinAsync(seatId, configuration, seed, expansions, ruleset, aiDifficulty), "RejoinService.Rejoin");
+        Guard.FireAndForget(() => RejoinAsync(seatId, configuration, seed, expansions, ruleset, normalAiFactions), "RejoinService.Rejoin");
     }
 
     /// <summary>The client half of game start, run locally: scene, session, players, blank board, HUD.</summary>
-    private async Task RejoinAsync(int seatId, string configuration, int seed, string expansions, string ruleset, int aiDifficulty)
+    private async Task RejoinAsync(int seatId, string configuration, int seed, string expansions, string ruleset, int normalAiFactions)
     {
         SessionIdentity.AdoptSeatId(seatId);
         IsCatchingUp = true;
@@ -351,7 +351,7 @@ public partial class RejoinService : Node
         NetworkApi.Instance.LoadPlayers(configuration);
 
         SignalAwaiter started = ToSignal(EventBus.Instance, EventBus.SignalName.GameSessionStarted);
-        MultiplayerSession.Instance.StartSession(configuration, seed, expansions, ruleset, aiDifficulty);
+        MultiplayerSession.Instance.StartSession(configuration, seed, expansions, ruleset, normalAiFactions);
         await started;
 
         RpcId(1, MethodName.RejoinReady);
