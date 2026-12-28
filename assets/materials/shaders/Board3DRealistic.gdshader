@@ -69,12 +69,12 @@ void fragment() {
 		vec2 crag = bumps(at, 170.0) + bumps(at, 61.0) * 0.8;
 		float mountain = smoothstep(0.17, 0.32, height + (grain - 0.5) * 0.08);
 		vec3 rock = mix(srgb(0.44, 0.39, 0.34), srgb(0.55, 0.50, 0.44), grain) * mix(vec3(1.0), ground.rgb * 3.0, 0.35);
-		soil = mix(soil, rock, clamp(mountain * 0.8 + smoothstep(0.10, 0.4, steep) * 0.5, 0.0, 0.95));
+		soil = mix(soil, rock, clamp(mountain * 0.65 + smoothstep(0.10, 0.4, steep) * 0.5, 0.0, 0.95));
 		tilt += crag * mountain * 0.6;
 		float open_ground = smoothstep(2.0, 6.0, field.g);
 		float line = height + (crag.x + crag.y) * 0.10 - steep * 0.2 + north * 0.08 - smoothstep(900.0, 1150.0, at.y) * smoothstep(1950.0, 1700.0, at.y) * 0.07
 			+ smoothstep(420.0, 180.0, distance(at, vec2(1430.0, 580.0))) * 0.08; // Europe's low ranges keep their snow
-		soil = mix(soil, vec3(0.72, 0.76, 0.82), smoothstep(0.37, 0.50, line) * 0.9 * open_ground);
+		soil = mix(soil, vec3(0.72, 0.76, 0.82), smoothstep(0.37, 0.54, line) * 0.7 * open_ground);
 		soil = mix(soil, vec3(0.58, 0.63, 0.68), smoothstep(190.0, 20.0, at.y + (patches - 0.5) * 150.0) * (0.35 + 0.45 * clumps));
 
 		// Beaches, thinner in the cold.

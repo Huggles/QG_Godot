@@ -20,7 +20,7 @@ public class BoardTerrain
     private const float MountainScale = 0.7f;              // low enough to hide nothing behind them
     private const float BorderFlat = 10, BorderSlope = 42; // map pixels from a border: lowest, full mountain
     private const float BorderHeight = 0.5f;               // how much of a mountain is left on the border itself
-    private const float RealisticScale = 0.8f; // the realistic look's borders cross at full height: a saddle would hide them behind its rims
+    private const float RealisticScale = 0.58f; // the realistic look's borders cross at full height: a saddle would hide them behind its rims
 
     public Vector2 MapSize { get; }
     public ImageTexture IdMap { get; private set; }
