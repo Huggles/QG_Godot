@@ -15,7 +15,7 @@ public partial class Board3D : Node3D
     private const float LabelFullSizeZoom = 0.6f;
     private const float CloudTop = 2.2f;                      // CLOUD_BASE + CLOUD_DEPTH in Clouds3D.gdshaderinc
     private const float CloudsFar = 0.36f, CloudsNear = 0.2f;  // opacity zoomed out, and close up where they would hide pieces
-    private const float ManyCloudsCover = 0.56f, FewCloudsCover = 0.65f, NoCloudsCover = 10f; // noise level a cloud starts at
+    private const float ManyCloudsCover = 0.56f, FewCloudsCover = 0.785f, NoCloudsCover = 10f; // noise level a cloud starts at
     private static readonly Vector3 SunAngle = new(-48, -38, 0);
     private const float TopGap = 0.02f, IntroTopGap = 0.10f; // part of the screen left above the frame; the intro covers more with its black bar
 
