@@ -641,9 +641,9 @@ msgstr "Laat de AI {0} spelen"
 msgid "SKIRMISH_SEAT_PLAYER"
 msgstr "Speler"
 
-#. en: Persona
+#. en: Random
 msgid "SKIRMISH_PERSONA_RANDOM"
-msgstr "Persona"
+msgstr "Willekeurig"
 
 #. en: Plays one of {0}'s personas, picked at random
 msgid "SKIRMISH_PERSONA_RANDOM_TOOLTIP"
