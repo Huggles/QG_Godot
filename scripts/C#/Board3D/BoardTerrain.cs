@@ -20,7 +20,8 @@ public class BoardTerrain
     private const float MountainScale = 0.7f;              // low enough to hide nothing behind them
     private const float BorderFlat = 10, BorderSlope = 42; // map pixels from a border: lowest, full mountain
     private const float BorderHeight = 0.5f;               // how much of a mountain is left on the border itself
-    private const float RealisticScale = 0.58f; // the realistic look's borders cross at full height: a saddle would hide them behind its rims
+    private const float RealisticScale = 0.46f; // the realistic look's borders cross at full height: a saddle would hide them behind its rims
+    private const float RiseBehindBorder = 0.3f; // steepest climb south of a border; the camera's flattest view of the board is steeper
 
     public Vector2 MapSize { get; }
     public ImageTexture IdMap { get; private set; }
@@ -350,7 +351,28 @@ public class BoardTerrain
                 heights[i] = 0.13f * (1 - Mathf.Exp(-shore / 7f)) + relief * inland;
             }
         }
+        if (Landscape != null) KeepBordersInView(heights, border);
         return heights;
+    }
+
+    /// <summary>
+    /// The camera looks from the south, so ground south of a border can hide it. From every border the ground
+    /// may only rise gently southward; what sticks out above that is cut off.
+    /// </summary>
+    private void KeepBordersInView(float[] heights, float[] border)
+    {
+        float[] limit = new float[heights.Length];
+        Array.Fill(limit, float.MaxValue);
+        for (int y = 0; y < _depth; y++)
+            for (int x = 0; x < _width; x++)
+            {
+                int i = y * _width + x;
+                if (y > 0)
+                    for (int side = Math.Max(x - 1, 0); side <= Math.Min(x + 1, _width - 1); side++) // sideways too: rays fan out
+                        limit[i] = Math.Min(limit[i], limit[i - _width - x + side] + RiseBehindBorder * Cell * Unit);
+                heights[i] = Math.Min(heights[i], limit[i]);
+                if (border[i] < BorderFlat) limit[i] = Math.Min(limit[i], heights[i]);
+            }
     }
 
     private static float Falloff(Ridge range, Vector2 at)
