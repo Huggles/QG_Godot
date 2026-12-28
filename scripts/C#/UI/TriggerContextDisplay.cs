@@ -299,7 +299,7 @@ public partial class TriggerContextDisplay : Control, LoadableUI
 
 		_flightDone = new TaskCompletionSource();
 		_flight = CreateTween();
-		_flight.TweenProperty(Flight, "global_position:x", screenRight - PopInRightMargin - Flight.Size.X, slide)
+		_flight.TweenProperty(Flight, "global_position:x", screenRight - (PhoneLayout.IsActive ? PhoneLayout.HistoryInset : PopInRightMargin) - Flight.Size.X, slide)
 			.SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
 		_flight.TweenInterval(GameSettings.DurationMediumSeconds);
 		_flight.TweenCallback(Callable.From(then));

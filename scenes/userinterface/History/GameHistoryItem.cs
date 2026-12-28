@@ -78,6 +78,33 @@ public partial class GameHistoryItem : Control
 	private static Texture2D LoadTexture(string path)
 		=> string.IsNullOrEmpty(path) ? null : GD.Load<Texture2D>(path);
 
+	/// <summary>The size game_history_item.tscn is drawn at.</summary>
+	public static readonly Vector2 DefaultSize = new(40f, 30f);
+
+	private LabelSettings authoredNumber;
+
+	/// <summary>Resizes the badge, its number and the icon's inset together. The flag is cropped rather than squashed when the shape differs.</summary>
+	public void FitTo(Vector2 size)
+	{
+		if (CustomMinimumSize == size) return;
+		float scale = size.Y / DefaultSize.Y;
+		CustomMinimumSize = size;
+
+		Flag.StretchMode = size == DefaultSize ? TextureRect.StretchModeEnum.Scale : TextureRect.StretchModeEnum.KeepAspectCovered;
+		Icon.OffsetLeft = 10f * scale;
+		Icon.OffsetTop = 4f * scale;
+		Icon.OffsetRight = -3f * scale;
+		Icon.OffsetBottom = -4f * scale;
+
+		// A copy: every badge shares the scene's LabelSettings.
+		authoredNumber ??= Number.LabelSettings;
+		LabelSettings number = (LabelSettings)authoredNumber.Duplicate();
+		number.FontSize = Mathf.RoundToInt(authoredNumber.FontSize * scale);
+		number.OutlineSize = Mathf.RoundToInt(authoredNumber.OutlineSize * scale);
+		Number.LabelSettings = number;
+		Number.OffsetRight = 14f * scale;
+	}
+
 	public override void _Ready()
 	{
 		base._Ready();
@@ -105,14 +132,24 @@ public partial class GameHistoryItem : Control
 
 	private void OnMouseEntered()
 	{
+		if (PhoneLayout.IsActive) return;
 		if (GodotObject.IsInstanceValid(HistoryDetailPopup.Current))
 		{
 			HistoryDetailPopup.Current.ShowFor(this, entry);
 		}
 	}
 
+	/// <summary>A finger does not hover: on the phone a tap opens the detail, and the popup closes itself on the next tap.</summary>
+	public override void _GuiInput(InputEvent e)
+	{
+		if (!PhoneLayout.IsActive || e is not InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true }) return;
+		if (GodotObject.IsInstanceValid(HistoryDetailPopup.Current)) HistoryDetailPopup.Current.ShowFor(this, entry);
+		AcceptEvent();
+	}
+
 	private void OnMouseExited()
 	{
+		if (PhoneLayout.IsActive) return;
 		if (GodotObject.IsInstanceValid(HistoryDetailPopup.Current))
 		{
 			HistoryDetailPopup.Current.HideFor(this);

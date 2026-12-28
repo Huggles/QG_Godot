@@ -251,7 +251,7 @@ public partial class FactionIntro : CanvasLayer
         _barTop = Bar(new Vector2(0, 0), view.X);
         _barBottom = Bar(new Vector2(0, view.Y - BarHeight), view.X);
         Label skip = Caps("HUD_INTRO_SKIP", 15, Muted);
-        skip.Position = new Vector2(view.X - 260, (BarHeight - 22) / 2);
+        skip.Position = new Vector2(view.X - 260 - PhoneLayout.CornerInset, (BarHeight - 22) / 2);
         skip.Size = new Vector2(220, 22);
         skip.HorizontalAlignment = HorizontalAlignment.Right;
         _barBottom.AddChild(skip);

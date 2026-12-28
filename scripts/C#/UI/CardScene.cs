@@ -54,6 +54,7 @@ public partial class CardScene : Control
 	public override void _Ready()
 	{     
 		cardButton.Pressed += CardButton_Pressed;
+		cardButton.GuiInput += CardButton_GuiInput;
 		cardButton.MouseEntered += CardButton_MouseEntered;
 		cardButton.MouseExited += CardButton_MouseExited;
 
@@ -61,7 +62,29 @@ public partial class CardScene : Control
 		SetEmphasized(emphasized);
 	}
 
+	/// <summary>Asked before a press reaches the card; true takes the press, so the card is not chosen. Works on an unclickable card too.</summary>
+	public Func<bool> InterceptPress { get; set; }
+
+	/// <summary>The frame of the last press <see cref="InterceptPress"/> took, or null when it left the press to the card.</summary>
+	private ulong? takenPressFrame;
+
+	private void CardButton_GuiInput(InputEvent e)
+	{
+		if (e is not (InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } or InputEventScreenTouch { Pressed: true })) return;
+
+		// A touchscreen delivers one press twice in a frame, as a touch and as a mouse button.
+		ulong frame = Engine.GetProcessFrames();
+		if (takenPressFrame != frame) takenPressFrame = InterceptPress?.Invoke() == true ? frame : null;
+		if (takenPressFrame != null) cardButton.AcceptEvent();
+	}
+
 	private void CardButton_Pressed()
+	{
+		if (takenPressFrame == null) Choose();
+	}
+
+	/// <summary>Chooses the card, as a click on it does.</summary>
+	public void Choose()
 	{
 		// An option's CardId is -1, which would read as a pass.
 		EmitSignal(SignalName.Selected, option?.OptionId ?? CardId);
@@ -194,6 +217,8 @@ public partial class CardScene : Control
 		box.ContentMarginTop = top * CalculatedScale;
 		box.ContentMarginBottom = bottom * CalculatedScale;
 	}
+
+	public bool IsClickable => !cardButton.Disabled;
 
 	public void SetClickable(bool clickable)
 	{

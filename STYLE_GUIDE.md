@@ -284,6 +284,26 @@ places, the current turn step's fill and the prompt bar's border, so it still re
 **Not restyled:** the commander message (tutorial art), the turn badge (art), and the debug
 overlays.
 
+### Phone layout
+
+`PhoneLayout` (autoload) turns it on for a mobile device, or a window whose short side is under 440
+points. `phone_layout=true` or `phone_layout=false` after `--` forces it. The scene keeps the desktop
+layout; `PhoneHud` moves things while the phone layout is on and puts them back when it goes off.
+
+- **Nothing in the corners.** They are rounded and one side has the camera. Keep HUD at least
+  `PhoneLayout.SideInset` from the left and right edges, and `PhoneLayout.CornerInset` when it also
+  touches the top or bottom edge. Both are for the phone; `CornerInset` is 0 on a desktop.
+- **Touch size.** The toolbar, prompt bar and skip buttons are drawn at 1.5×.
+- **Prompt bar.** Under the turn steps while a hand is up, at the bottom otherwise, so it never lies
+  over a country the player has to hold.
+- **Hand.** The first tap on a card only grows the hand to half the screen. From there a card is
+  played only by dragging it above the hand, as on the desktop. A discard still picks with taps. A tap anywhere else shrinks the hand. The toolbar and skip buttons hide
+  while it is grown.
+- **History strip.** The newest 10 badges only, 124 wide, filling the screen's height. Place what
+  stands beside it at `PhoneLayout.HistoryInset` from the right edge.
+- **Hold ring.** A board target is held for 1 second (`HoldToTarget`): a Brass arc, 12 thick at a
+  radius of 78, fills clockwise from the top on an Olive glass track. Lifting or sliding off cancels.
+
 ### In-game modals
 
 Since November 2026 every in-game modal uses the menu style: olive glass over the map, a brass

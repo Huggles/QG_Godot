@@ -22,6 +22,8 @@ public partial class RevealDock : Control
 	/// <summary>The 40px badges sit centred in the 48px strip; the row's right edge lines up with theirs.</summary>
 	private const float BadgeInset = 4f;
 	private const float EntryGap = 6f;
+	/// <summary>The phone's strip runs to the bottom of the screen, so the row stands beside it, this far down.</summary>
+	private const float PhoneTop = 200f;
 	private const float HoverZoom = 2.2f;
 	private const float OlderAlpha = 0.75f;
 	private const double HoverSeconds = 0.18;
@@ -173,6 +175,7 @@ public partial class RevealDock : Control
 		GameHistoryList strip = GameHistoryList.Current;
 		if (strip == null || !IsInstanceValid(strip))
 			return new Vector2(Size.X - BadgeInset, Size.Y - 250f + StripGap);
+		if (PhoneLayout.IsActive) return new Vector2(StripLeft(), PhoneTop);
 		Rect2 rect = strip.GetGlobalRect();
 		return ToDock(new Vector2(rect.End.X - BadgeInset, rect.End.Y + StripGap));
 	}

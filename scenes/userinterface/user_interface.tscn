@@ -36,6 +36,7 @@
 [ext_resource type="PackedScene" path="res://scenes/userinterface/DeckComposition/DeckCompositionPanel.tscn" id="36_deckcomp"]
 [ext_resource type="Texture2D" path="res://assets/textures/Other/Icons/ScoreHistoryIcon.svg" id="37_scorehist"]
 [ext_resource type="Texture2D" path="res://assets/textures/Other/Icons/MenuIcon.svg" id="38_menuicon"]
+[ext_resource type="Script" path="res://scripts/C#/UI/Phone/PhoneHud.cs" id="41_phonehud"]
 
 [sub_resource type="LabelSettings" id="LabelSettings_skipbtn"]
 font = ExtResource("ig_body")
@@ -474,6 +475,9 @@ unique_name_in_owner = true
 layout_mode = 2
 TextureNormal = ExtResource("37_scorehist")
 TexturePressed = ExtResource("37_scorehist")
+
+[node name="PhoneHud" type="Node" parent="."]
+script = ExtResource("41_phonehud")
 
 [node name="GameMenuTrigger" type="Node" parent="." unique_id=804170072]
 script = ExtResource("27_gamemenu")

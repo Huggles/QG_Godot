@@ -59,6 +59,34 @@ public partial class FactionHandDisplay : Control
 	/// </summary>
 	private Faction followedFaction = Faction.NONE;
 
+	// Phone layout: a tap on any card grows the hand to half the screen, a tap anywhere else shrinks it.
+	private const float GrownScreenShare = 0.5f;
+	private const float GrownGap = 18f;
+	/// <summary>The outermost cards' tilt, whatever the hand size: the grown hand is for reading.</summary>
+	private const float GrownTiltDegrees = 4f;
+	private const float PhoneButtonScale = 1.5f;
+
+	/// <summary>Whether the local hand is at its large phone size. Always false on the desktop layout.</summary>
+	public static bool IsGrown { get; private set; }
+
+	/// <summary>Unsubscribe in _ExitTree: this outlives the scene.</summary>
+	public static event Action GrownChanged;
+
+	// A card is played by dragging it out of the hand, onto the map above it.
+	private const float DragThreshold = 12f;
+	private const float DragMinRise = 60f;
+	private bool dragMoved;
+	private CardScene draggedCard;
+	private Vector2 dragFrom;
+	/// <summary>Kept from the event: a touchscreen has no cursor to ask for.</summary>
+	private Vector2 pressedAt;
+	private float dragRotation;
+	private int dragZIndex;
+	private Label dragHint;
+
+	/// <summary>Draws the current fan again; null when no hand is up.</summary>
+	private Action redrawFan;
+
 	[Signal] public delegate void CardSelectedEventHandler(int cardId);
 	[Signal] public delegate void PickConfirmedEventHandler();
 
@@ -106,7 +134,11 @@ public partial class FactionHandDisplay : Control
 	{
 		// Callers guard on `Current == null` (InputManager.RefreshCardPrompt, MiniMenu) — a
 		// pointer left on a freed node from the previous game passes that guard and then throws.
-		if (Current == this) Current = null;
+		if (Current == this)
+		{
+			Current = null;
+			IsGrown = false;
+		}
 
 		UnsubscribeFromEvents();
 	}
@@ -122,6 +154,7 @@ public partial class FactionHandDisplay : Control
 		EventBus.Instance.CardsDrawn += OnCardsDrawn;
 		EventBus.Instance.CardsDiscarded += OnCardsDiscarded;
 		EventBus.Instance.NextStepStarted += OnTurnStepStarted;
+		PhoneLayout.Changed += OnPhoneLayoutChanged;
 		_subscribed = true;
 		CreatePickButton();
 
@@ -378,6 +411,8 @@ public partial class FactionHandDisplay : Control
 		// InputManager.HandleItemSelected clears it for card prompts, InputRequest.Execute for the rest.
 		HideCardEmphasis();
 		activePick = null;
+		redrawFan = null;
+		if (Current == this) SetGrown(false);
 		UpdatePickButton();
 
 		// Only access CardsContainer if it's been initialized (in LoadUI)
@@ -430,6 +465,13 @@ public partial class FactionHandDisplay : Control
 			}
 		}
 
+		// The same offer again, so a redraw changes nothing but the size.
+		redrawFan = () =>
+		{
+			InitCards(cardIds, selectableCardIds, separateNonHandCards, isReactionWindow, answeringFactions, optionCards);
+			UpdatePickButton();
+		};
+
 		SortForDisplay(handIds, answeringFactions);
 		SortForDisplay(sideIds, answeringFactions);
 
@@ -443,6 +485,12 @@ public partial class FactionHandDisplay : Control
 
 		float containerWidth = ContainerWidth();
 		float containerCentreX = containerWidth * 0.5f;
+		if (IsGrown)
+		{
+			LayoutGrown(handFan, sideFan, selectableCardIds, containerCentreX, isReactionWindow);
+			return;
+		}
+
 		float miniStepSize = HandCardStepSize * (MiniCardScale / HandCardScale);
 		float miniHalfWidth = FanHalfWidth(sideFan.Count, miniStepSize, MiniCardScale);
 
@@ -466,6 +514,42 @@ public partial class FactionHandDisplay : Control
 		LayoutFan(sideFan, selectableCardIds, miniCentreX, fanCentreY + MiniFanDropY, miniStepSize, MiniCardScale, handFan.Count,
 			isReactionWindow);
 	}
+
+	/// <summary>
+	/// The phone's large hand: half the screen high, nearly straight, both fans at one size in one row,
+	/// squeezed together only as far as the space between the side insets asks for.
+	/// </summary>
+	private void LayoutGrown(List<FanEntry> handFan, List<FanEntry> sideFan, List<int> selectableCardIds,
+		float containerCentreX, bool isReactionWindow)
+	{
+		float screenHeight = GetViewportRect().Size.Y;
+		float scale = (screenHeight * GrownScreenShare - 2 * GrownGap) / CardScene.DEFAULT_SIZE.Y;
+		Vector2 card = CardScene.DEFAULT_SIZE * scale;
+		// What a tilted card at either end sticks out by.
+		float tiltSlack = card.Y * Mathf.Sin(Mathf.DegToRad(GrownTiltDegrees));
+
+		bool split = handFan.Count > 0 && sideFan.Count > 0;
+		int steps = Mathf.Max(handFan.Count - 1, 0) + Mathf.Max(sideFan.Count - 1, 0);
+		float fixedWidth = split ? 2 * card.X + FanGap : card.X;
+		// Between the left inset and the history strip, which stays in view beside the cards.
+		float available = ContainerWidth() - PhoneLayout.SideInset - PhoneLayout.HistoryInset - tiltSlack;
+		containerCentreX += (PhoneLayout.SideInset - PhoneLayout.HistoryInset) / 2f;
+		float step = steps == 0 ? 0 : Mathf.Min(card.X + 8f, (available - fixedWidth) / steps);
+
+		float handWidth = handFan.Count == 0 ? 0 : card.X + (handFan.Count - 1) * step;
+		float sideWidth = sideFan.Count == 0 ? 0 : card.X + (sideFan.Count - 1) * step;
+		float left = containerCentreX - (steps * step + fixedWidth) / 2f;
+
+		float centreY = screenHeight - CardsContainer.GlobalPosition.Y - GrownGap - card.Y / 2f;
+		fanCentreX = containerCentreX;
+		fanTopY = centreY - card.Y / 2f;
+
+		LayoutFan(handFan, selectableCardIds, left + handWidth / 2f, centreY, step, scale, 0, isReactionWindow, GrownTilt(handFan.Count));
+		LayoutFan(sideFan, selectableCardIds, left + handWidth + (split ? FanGap : 0) + sideWidth / 2f, centreY, step, scale,
+			handFan.Count, isReactionWindow, GrownTilt(sideFan.Count));
+	}
+
+	private static float GrownTilt(int count) => count < 2 ? 0 : 2 * GrownTiltDegrees / (count - 1);
 
 	/// <summary>One card of a fan: a real card by id, or an option drawn as one.</summary>
 	private readonly record struct FanEntry(int CardId, InputRequest.OptionCard Option)
@@ -555,9 +639,9 @@ public partial class FactionHandDisplay : Control
 	/// Keeps the side fan above the hand wherever the clamp has had to overlap the two.
 	/// </param>
 	private void LayoutFan(List<FanEntry> entries, List<int> selectableCardIds, float centreX, float centreY,
-		float stepSize, float scale, int zIndexOffset, bool isReactionWindow = false)
+		float stepSize, float scale, int zIndexOffset, bool isReactionWindow = false, float rotationStep = RotationStepSize)
 	{
-		float totalRotationSize = (entries.Count - 1) * RotationStepSize;
+		float totalRotationSize = (entries.Count - 1) * rotationStep;
 		float totalSizeX = (entries.Count - 1) * stepSize;
 
 		foreach (var (entry, index) in entries.Select((entry, index) => (entry, index)))
@@ -576,13 +660,14 @@ public partial class FactionHandDisplay : Control
 
 			cardSceneInstance.Position = basePosition;
 			cardSceneInstance.ZIndex = zIndexOffset + index;
-			cardSceneInstance.RotationDegrees = index * RotationStepSize - (totalRotationSize / 2f);
+			cardSceneInstance.RotationDegrees = index * rotationStep - (totalRotationSize / 2f);
 
 			restPositions[cardSceneInstance] = basePosition;
 			if (entry.Option == null && activePick?.Selected.Contains(cardId) == true)
 				cardSceneInstance.Position = PickedPosition(cardSceneInstance);
 
 			cardSceneInstance.Selected += OnCardSelected;
+			cardSceneInstance.InterceptPress = () => GrowInsteadOfChoosing() || DragInsteadOfChoosing(cardSceneInstance);
 			CardScenes.Add(cardSceneInstance);
 			cardKeys[cardSceneInstance] = entry.Key;
 			AnimateIn(cardSceneInstance, entry.Key);
@@ -732,22 +817,28 @@ public partial class FactionHandDisplay : Control
 		pickButton.Pressed += () => { if (activePick?.CanConfirm == true) EmitSignal(SignalName.PickConfirmed); };
 
 		// The fan looks the same as the passive hand, so say in words that it is waiting on a click.
-		pickHint = new Label
-		{
-			Name = "PickHint",
-			HorizontalAlignment = HorizontalAlignment.Center,
-			MouseFilter = MouseFilterEnum.Ignore,
-			LabelSettings = new LabelSettings
-			{
-				Font = GD.Load<Font>("res://scenes/menu/theme/MenuFontBody.tres"),
-				FontSize = 18,
-				FontColor = new Color(0.98f, 0.86f, 0.55f),
-				OutlineSize = 6,
-				OutlineColor = new Color(0f, 0f, 0f, 0.85f),
-			},
-		};
+		pickHint = HintLabel("PickHint", 18);
 		pickButton.AddChild(pickHint);
+		dragHint = HintLabel("DragHint", 28);
+		dragHint.Visible = false;
+		dragHint.ZIndex = 110;
+		CardsContainer.AddChild(dragHint);
 	}
+
+	private static Label HintLabel(string name, int fontSize) => new()
+	{
+		Name = name,
+		HorizontalAlignment = HorizontalAlignment.Center,
+		MouseFilter = MouseFilterEnum.Ignore,
+		LabelSettings = new LabelSettings
+		{
+			Font = GD.Load<Font>("res://scenes/menu/theme/MenuFontBody.tres"),
+			FontSize = fontSize,
+			FontColor = new Color(0.98f, 0.86f, 0.55f),
+			OutlineSize = 6,
+			OutlineColor = new Color(0f, 0f, 0f, 0.85f),
+		},
+	};
 
 	private static StyleBoxFlat PickButtonStyle(Color background, Color border)
 	{
@@ -761,6 +852,7 @@ public partial class FactionHandDisplay : Control
 	private void UpdatePickButton()
 	{
 		if (pickButton == null) return;
+		UpdateDragHint(false);
 		pickButton.Visible = activePick != null;
 		if (activePick == null) return;
 
@@ -771,7 +863,8 @@ public partial class FactionHandDisplay : Control
 		pickButton.Disabled = !activePick.CanConfirm;
 		// Placed from the real size, so whatever the label needs the button still ends above the raised cards.
 		pickButton.Size = pickButton.GetCombinedMinimumSize();
-		Vector2 size = pickButton.Size;
+		pickButton.Scale = Vector2.One * (PhoneLayout.IsActive ? PhoneButtonScale : 1f);
+		Vector2 size = pickButton.Size * pickButton.Scale;
 		pickButton.Position = new Vector2(fanCentreX - size.X * 0.5f, fanTopY - PickRise - PickButtonGap - size.Y);
 	}
 
@@ -784,6 +877,7 @@ public partial class FactionHandDisplay : Control
 		// The nodes about to be freed are the only things that could ever fire the MouseExited that
 		// clears a hover preview, so a glow raised from one of them would otherwise be permanent.
 		CardTargetPreviewDisplay.ClearAll();
+		draggedCard = null;
 		previousPoses.Clear();
 		anyLeaving = false;
 
@@ -857,14 +951,17 @@ public partial class FactionHandDisplay : Control
 	public void ShowCardEmphasis(int cardId)
 	{        
 		// Only access CardPreview if it's been initialized (in LoadUI)
-		if (CardPreview != null)
+		if (CardPreview != null && !PhoneLayout.IsActive)
 		{
 			CardPreview.ShowCard(cardId);
 		}
 	}
 
-	/// <summary>The enlarged preview for a face with no card behind it, such as an option card.</summary>
-	public void ShowFaceEmphasis(CardFace face) => CardPreview?.ShowFace(face);
+	/// <summary>The enlarged preview for a face with no card behind it, such as an option card. The phone grows the hand instead.</summary>
+	public void ShowFaceEmphasis(CardFace face)
+	{
+		if (!PhoneLayout.IsActive) CardPreview?.ShowFace(face);
+	}
 
 	public void HideCardEmphasis()
 	{
@@ -893,5 +990,133 @@ public partial class FactionHandDisplay : Control
 		EventBus.Instance.CardsDrawn -= OnCardsDrawn;
 		EventBus.Instance.CardsDiscarded -= OnCardsDiscarded;
 		EventBus.Instance.NextStepStarted -= OnTurnStepStarted;
+		PhoneLayout.Changed -= OnPhoneLayoutChanged;
 	}
+
+	private void OnPhoneLayoutChanged()
+	{
+		SetGrown(IsGrown && PhoneLayout.IsActive);
+		// Deferred: the layout hears of a new window size before this control has been resized to it.
+		Callable.From(() => redrawFan?.Invoke()).CallDeferred();
+	}
+
+	/// <summary>A small hand takes the first tap for itself: it grows, and the card is chosen by the next one.</summary>
+	private bool GrowInsteadOfChoosing()
+	{
+		if (!PhoneLayout.IsActive || IsGrown) return false;
+		SetGrown(true);
+		// Deferred: redrawing replaces the very card this press is still being delivered to.
+		Callable.From(() => redrawFan?.Invoke()).CallDeferred();
+		return true;
+	}
+
+	/// <summary>
+	/// A pressed card is picked up, and played by letting it go above the hand. A click plays
+	/// nothing, only says how to. A pick prompt keeps its clicks, since a discard toggles several cards
+	/// that stay in the hand.
+	/// </summary>
+	private bool DragInsteadOfChoosing(CardScene card)
+	{
+		if (activePick != null) return false;
+		if (!card.IsClickable || draggedCard != null) return true;
+
+		draggedCard = card;
+		dragFrom = pressedAt;
+		dragMoved = false;
+		return true;
+	}
+
+	/// <summary>Whether letting go here plays the card: above the hand, and risen, since a tilted card's corner already sticks out.</summary>
+	private bool IsAboveHand(Vector2 at)
+		=> at.Y < CardsContainer.GetGlobalTransformWithCanvas().Origin.Y + fanTopY && at.Y < dragFrom.Y - DragMinRise;
+
+	private void DragTo(Vector2 at)
+	{
+		if (!dragMoved)
+		{
+			if (at.DistanceTo(dragFrom) < DragThreshold) return;
+			LiftDraggedCard();
+		}
+		draggedCard.Position = restPositions[draggedCard] + at - dragFrom;
+		UpdateDragHint(IsAboveHand(at));
+	}
+
+	private void LiftDraggedCard()
+	{
+		dragMoved = true;
+		if (cardTweens.Remove(draggedCard, out Tween running))
+		{
+			// To its end first, or a card caught on its way in keeps a half-grown size.
+			running.CustomStep(10);
+			running.Kill();
+		}
+		dragRotation = draggedCard.Rotation;
+		dragZIndex = draggedCard.ZIndex;
+		draggedCard.Rotation = 0f;
+		draggedCard.ZIndex = 100;
+		HideCardEmphasis();
+	}
+
+	private void EndDrag(Vector2 at)
+	{
+		CardScene card = draggedCard;
+		draggedCard = null;
+		if (dragMoved && IsAboveHand(at))
+		{
+			// Deferred: playing frees the card, and the release would then fall through to the map.
+			Callable.From(() => { if (CardScenes.Contains(card)) card.Choose(); }).CallDeferred();
+			return;
+		}
+		UpdateDragHint(false, clicked: !dragMoved);
+		if (!dragMoved) return;
+
+		card.ZIndex = dragZIndex;
+		Tween tween = card.CreateTween().SetParallel().SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Cubic);
+		tween.TweenProperty(card, "position", restPositions[card], PickSeconds);
+		tween.TweenProperty(card, "rotation", dragRotation, PickSeconds);
+		cardTweens[card] = tween;
+		tween.Finished += () => cardTweens.Remove(card);
+	}
+
+	/// <summary>Says how a card is played: always above the phone's grown hand, on the desktop after a click or once letting go plays.</summary>
+	private void UpdateDragHint(bool releasePlays, bool clicked = false)
+	{
+		if (dragHint == null) return;
+		dragHint.Visible = activePick == null && (releasePlays || clicked || IsGrown && CardScenes.Any(card => card.IsClickable));
+		if (!dragHint.Visible) return;
+		dragHint.Text = releasePlays ? "Release to play" : "Drag a card up here to play it";
+		dragHint.Size = new Vector2(700f, 40f);
+		dragHint.Position = new Vector2(fanCentreX - 350f, fanTopY - 60f);
+	}
+
+	private static void SetGrown(bool grown)
+	{
+		if (IsGrown == grown) return;
+		IsGrown = grown;
+		GrownChanged?.Invoke();
+	}
+
+	/// <summary>A tap off the grown hand shrinks it, and still does whatever it landed on.</summary>
+	public override void _Input(InputEvent e)
+	{
+		if (e is InputEventScreenTouch { Pressed: true } touch) pressedAt = touch.Position;
+		else if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } click) pressedAt = click.Position;
+
+		if (draggedCard != null)
+		{
+			if (e is InputEventMouseMotion motion) DragTo(motion.Position);
+			else if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false } release) EndDrag(release.Position);
+			return;
+		}
+		if (!IsGrown || Current != this
+			|| e is not InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } press) return;
+		if (CardScenes.Any(card => Covers(card, press.Position))
+			|| (pickButton is { Visible: true } && Covers(pickButton, press.Position))) return;
+
+		SetGrown(false);
+		Callable.From(() => redrawFan?.Invoke()).CallDeferred();
+	}
+
+	private static bool Covers(Control control, Vector2 at)
+		=> new Rect2(Vector2.Zero, control.Size).HasPoint(control.GetGlobalTransformWithCanvas().AffineInverse() * at);
 }

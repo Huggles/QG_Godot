@@ -270,12 +270,19 @@ public partial class HistoryDetailPopup : Control, LoadableUI
     public override void _Process(double delta)
     {
         if (owner == null || !IsInstanceValid(owner) || !owner.IsVisibleInTree()
-            || !owner.GetGlobalRect().HasPoint(owner.GetGlobalMousePosition()))
+            || (!PhoneLayout.IsActive && !owner.GetGlobalRect().HasPoint(owner.GetGlobalMousePosition())))
         {
             Release();
             return;
         }
         Reposition(owner);
+    }
+
+    /// <summary>On the phone the popup stays after the tap that opened it, until a tap anywhere but on another badge.</summary>
+    public override void _Input(InputEvent e)
+    {
+        if (owner != null && PhoneLayout.IsActive
+            && e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true }) Release();
     }
 
     private void Release()

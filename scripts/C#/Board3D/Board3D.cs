@@ -633,7 +633,10 @@ public partial class Board3D : Node3D
     {
         if (e is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click) return;
         Pick(click.Position, out Piece3D piece, out CountryScene country);
-        if (piece != null) EventBus.Emit(EventBus.SignalName.UnitClicked, piece.Unit.UnitId);
+        if (piece != null)
+            HoldToTarget.Press(
+                () => EventBus.Emit(EventBus.SignalName.UnitClicked, piece.Unit.UnitId),
+                () => IsInstanceValid(piece) && piece.IsClickable);
         else country?.ClickFromBoard();
     }
 

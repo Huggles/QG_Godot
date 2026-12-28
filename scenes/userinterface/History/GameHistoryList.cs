@@ -20,6 +20,10 @@ public partial class GameHistoryList : VBoxContainer
     /// </summary>
     private const int MaxItems = 20;
 
+    /// <summary>On the phone only the newest few show, each large enough that together they fill the screen's height.</summary>
+    private const int PhoneItems = 10;
+    public const float PhoneMargin = 12f;
+
     /// <summary>The local strip, for <see cref="RevealDock"/> to sit beside. Null on headless and between games.</summary>
     public static GameHistoryList Current { get; private set; }
 
@@ -59,12 +63,14 @@ public partial class GameHistoryList : VBoxContainer
 
         AddUnprocessedChangeEvents();
         EventBus.Instance.GameChangeEventAfter += OnGameChangeEventApplied;
+        PhoneLayout.Changed += FitItems;
     }
 
     public override void _ExitTree()
     {
         base._ExitTree();
         if (Current == this) Current = null;
+        PhoneLayout.Changed -= FitItems;
         if (isLocalList && EventBus.Instance != null)
         {
             EventBus.Instance.GameChangeEventAfter -= OnGameChangeEventApplied;
@@ -98,6 +104,21 @@ public partial class GameHistoryList : VBoxContainer
         {
             RemoveChild(items[i]);
             items[i].QueueFree();
+        }
+        FitItems();
+    }
+
+    /// <summary>Sizes the badges for the layout in use. The older ones are only hidden on the phone, so the desktop strip gets them back.</summary>
+    private void FitItems()
+    {
+        Vector2 size = PhoneLayout.IsActive
+            ? new Vector2(PhoneLayout.HistoryWidth, Mathf.Floor((GetViewportRect().Size.Y - 2 * PhoneMargin) / PhoneItems))
+            : GameHistoryItem.DefaultSize;
+        int firstShown = PhoneLayout.IsActive ? GetChildCount() - PhoneItems : 0;
+        foreach (GameHistoryItem item in GetChildren().OfType<GameHistoryItem>())
+        {
+            item.Visible = item.GetIndex() >= firstShown;
+            item.FitTo(size);
         }
     }
 

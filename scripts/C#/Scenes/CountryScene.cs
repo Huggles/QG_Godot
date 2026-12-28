@@ -266,7 +266,9 @@ public partial class CountryScene : Control
 
 	private void OnMouseLeftClickOpaque()
 	{
-		EventBus.Emit(EventBus.SignalName.CountryClicked, this.CountryState.Id);
+		HoldToTarget.Press(
+			() => EventBus.Emit(EventBus.SignalName.CountryClicked, CountryState.Id),
+			() => IsInstanceValid(this) && IsOfferedTarget);
 	}
 
 	/// <summary>
