@@ -15,6 +15,7 @@ public partial class Board3D : Node3D
     private const float LabelFullSizeZoom = 0.6f;
     private const float CloudTop = 2.2f;                      // CLOUD_BASE + CLOUD_DEPTH in Clouds3D.gdshaderinc
     private const float CloudsFar = 0.36f, CloudsNear = 0.2f;  // opacity zoomed out, and close up where they would hide pieces
+    private const float ManyCloudsCover = 0.56f, FewCloudsCover = 0.65f, NoCloudsCover = 10f; // noise level a cloud starts at
     private static readonly Vector3 SunAngle = new(-48, -38, 0);
     private const float TopGap = 0.02f, IntroTopGap = 0.10f; // part of the screen left above the frame; the intro covers more with its black bar
 
@@ -28,6 +29,9 @@ public partial class Board3D : Node3D
     private Node3D _content;
     private Camera3D _camera;
     private ShaderMaterial _clouds;
+    private MeshInstance3D _cloudLayer;
+    private readonly List<ShaderMaterial> _cloudShaded = new(); // land and water, which show the shadows
+    private CloudAmount? _cloudAmount;
     private BoardTerrain _terrain;
     private Vector2 _mapOrigin;
     private List<CountryView> _countries;
@@ -67,6 +71,7 @@ public partial class Board3D : Node3D
         if (_content == null) return;
 
         FollowCamera((float)delta);
+        ShowClouds(GameSettings.Clouds);
         UpdateHover();
         MirrorPieces();
         MirrorCountries(delta);
@@ -142,6 +147,9 @@ public partial class Board3D : Node3D
         _countries = null;
         _terrain = null;
         _clouds = null;
+        _cloudLayer = null;
+        _cloudShaded.Clear();
+        _cloudAmount = null;
     }
 
     /// <summary>Hides the 2D board from the main window only (the focus view still draws it) and stops it taking the mouse.</summary>
@@ -184,6 +192,7 @@ public partial class Board3D : Node3D
             material.SetShaderParameter("is_water", water);
             material.SetShaderParameter("cloud_noise", cloudNoise);
             material.SetShaderParameter("sun_shift", sunShift);
+            _cloudShaded.Add(material);
             return material;
         }
 
@@ -203,7 +212,7 @@ public partial class Board3D : Node3D
         _clouds.SetShaderParameter("cloud_noise", cloudNoise);
         _clouds.SetShaderParameter("sun_shift", sunShift);
         _clouds.SetShaderParameter("board_size", size);
-        _content.AddChild(new MeshInstance3D
+        _cloudLayer = new MeshInstance3D
         {
             Name = "Clouds",
             Mesh = new PlaneMesh { Size = size },
@@ -211,7 +220,18 @@ public partial class Board3D : Node3D
             MaterialOverride = _clouds,
             Layers = PieceLayer,
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-        });
+        };
+        _content.AddChild(_cloudLayer);
+    }
+
+    /// <summary>Applies the clouds setting, to the clouds and to their shadows.</summary>
+    private void ShowClouds(CloudAmount amount)
+    {
+        if (amount == _cloudAmount) return;
+        _cloudAmount = amount;
+        _cloudLayer.Visible = amount != CloudAmount.None;
+        float cover = amount switch { CloudAmount.Many => ManyCloudsCover, CloudAmount.Few => FewCloudsCover, _ => NoCloudsCover };
+        foreach (ShaderMaterial material in _cloudShaded.Append(_clouds)) material.SetShaderParameter("cloud_cover", cover);
     }
 
     /// <summary>The 2D board's painted frame as a raised rim, laid out like its nine-patch, standing on a dark table.</summary>
