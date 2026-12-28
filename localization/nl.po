@@ -121,6 +121,30 @@ msgstr "Taal"
 msgid "SETTINGS_GENERAL_LANGUAGE_HINT"
 msgstr "De taal waarin het spel wordt getoond. Een wijziging gaat direct in."
 
+msgid "SETTINGS_GENERAL_BOARD_SECTION"
+msgstr "3D-BORD"
+
+msgid "SETTINGS_GENERAL_CLOUDS_LABEL"
+msgstr "Wolken"
+
+msgid "SETTINGS_GENERAL_CLOUDS_NONE"
+msgstr "Geen wolken"
+
+msgid "SETTINGS_GENERAL_CLOUDS_FEW"
+msgstr "Weinig wolken"
+
+msgid "SETTINGS_GENERAL_CLOUDS_MANY"
+msgstr "Veel wolken"
+
+msgid "SETTINGS_GENERAL_CLOUDS_HINT"
+msgstr "Doorzichtige wolken die over het bord drijven. Alleen te zien als het bord in 3D staat."
+
+msgid "SETTINGS_GENERAL_WAVES_LABEL"
+msgstr "Golven"
+
+msgid "SETTINGS_GENERAL_WAVES_HINT"
+msgstr "Bewegende golven met schuimkoppen op zee. Alleen te zien als het bord in 3D staat."
+
 # ---- Settings: Video ----
 
 #. en: DISPLAY

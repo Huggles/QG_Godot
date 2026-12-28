@@ -20,8 +20,6 @@ public partial class MiniMenu : Control
 	public Button WorldPresentationButton => GetNode<Button>("%WorldPresentationButton");
 	public Button PlayersButton => GetNode<Button>("%PlayersButton");
 	public Button Board3DButton => GetNode<Button>("%Board3DButton");
-	public Button CloudsButton => GetNode<Button>("%CloudsButton");
-	public Button WavesButton => GetNode<Button>("%WavesButton");
 
 	public bool VisibilityModalOpen = false;
 
@@ -73,9 +71,7 @@ public partial class MiniMenu : Control
 		};
 
 		Board3DButton.Pressed += ToggleBoard3D;
-		CloudsButton.Pressed += CycleClouds;
-		WavesButton.Pressed += ToggleWaves;
-		RefreshBoard3DButtons();
+		RefreshBoard3DButton();
 
 		WorldPresentationButton.Pressed += CycleWorldPresentationMode;
 		RefreshWorldPresentationButton();
@@ -313,31 +309,10 @@ public partial class MiniMenu : Control
 	private void ToggleBoard3D()
 	{
 		GameSettings.Instance.SetShowBoard3D(!GameSettings.ShowBoard3D);
-		RefreshBoard3DButtons();
+		RefreshBoard3DButton();
 	}
 
-	/// <summary>None, few, many, and round again; the 3D board picks it up on its next frame.</summary>
-	private void CycleClouds()
-	{
-		GameSettings.Instance.SetClouds((CloudAmount)(((int)GameSettings.Clouds + 1) % Enum.GetValues<CloudAmount>().Length));
-		RefreshBoard3DButtons();
-	}
-
-	private void ToggleWaves()
-	{
-		GameSettings.Instance.SetShowWaves(!GameSettings.ShowWaves);
-		RefreshBoard3DButtons();
-	}
-
-	/// <summary>Only the 3D board has clouds and waves, so their rows are greyed out in 2D.</summary>
-	private void RefreshBoard3DButtons()
-	{
-		Board3DButton.Text = GameSettings.ShowBoard3D ? "Board: 3D" : "Board: 2D";
-		CloudsButton.Disabled = !GameSettings.ShowBoard3D;
-		CloudsButton.Text = $"Clouds: {GameSettings.Clouds}";
-		WavesButton.Disabled = !GameSettings.ShowBoard3D;
-		WavesButton.Text = GameSettings.ShowWaves ? "Waves: On" : "Waves: Off";
-	}
+	private void RefreshBoard3DButton() => Board3DButton.Text = GameSettings.ShowBoard3D ? "Board: 3D" : "Board: 2D";
 
 	/// <summary>
 	/// Labels the button with the view currently on screen, not the one the next press would bring up:

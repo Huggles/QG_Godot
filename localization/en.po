@@ -95,6 +95,30 @@ msgstr "Language"
 msgid "SETTINGS_GENERAL_LANGUAGE_HINT"
 msgstr "The language the game is shown in. A change takes effect straight away."
 
+msgid "SETTINGS_GENERAL_BOARD_SECTION"
+msgstr "3D BOARD"
+
+msgid "SETTINGS_GENERAL_CLOUDS_LABEL"
+msgstr "Clouds"
+
+msgid "SETTINGS_GENERAL_CLOUDS_NONE"
+msgstr "No clouds"
+
+msgid "SETTINGS_GENERAL_CLOUDS_FEW"
+msgstr "Few clouds"
+
+msgid "SETTINGS_GENERAL_CLOUDS_MANY"
+msgstr "Many clouds"
+
+msgid "SETTINGS_GENERAL_CLOUDS_HINT"
+msgstr "See-through clouds that drift over the board. Only shown while the board is in 3D."
+
+msgid "SETTINGS_GENERAL_WAVES_LABEL"
+msgstr "Waves"
+
+msgid "SETTINGS_GENERAL_WAVES_HINT"
+msgstr "Moving waves with whitecaps on the sea. Only shown while the board is in 3D."
+
 # ---- Settings: Video ----
 
 msgid "SETTINGS_VIDEO_DISPLAY_SECTION"

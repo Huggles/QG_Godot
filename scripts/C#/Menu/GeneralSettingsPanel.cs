@@ -1,7 +1,8 @@
 using Godot;
 
 /// <summary>
-/// The General tab of <see cref="SettingsDialog"/>: the language the game is shown in.
+/// The General tab of <see cref="SettingsDialog"/>: the language the game is shown in, and
+/// the clouds and waves of the 3D board, which picks them up on its next frame.
 ///
 /// Applied live, like <see cref="GameplaySettingsPanel"/>: switching the locale re-translates this
 /// dialog and the menu behind it in place, and the picker shows every language in its own name, so a
@@ -10,6 +11,8 @@ using Godot;
 public partial class GeneralSettingsPanel : VBoxContainer
 {
     private OptionButton _language;
+    private OptionButton _clouds;
+    private CheckButton  _waves;
 
     public override void _Ready() => Guard.Try(ReadyInternal, "GeneralSettingsPanel._Ready");
 
@@ -31,5 +34,13 @@ public partial class GeneralSettingsPanel : VBoxContainer
         // Wired after seeding, so opening the dialog does not write the value straight back.
         _language.ItemSelected += index =>
             GameSettings.Instance.SetLanguage(Localization.SupportedLanguages[_language.GetItemId((int)index)].Code);
+
+        _clouds = GetNode<OptionButton>("%CloudsOption");
+        _clouds.Selected = _clouds.GetItemIndex((int)GameSettings.Clouds);
+        _clouds.ItemSelected += index => GameSettings.Instance.SetClouds((CloudAmount)_clouds.GetItemId((int)index));
+
+        _waves = GetNode<CheckButton>("%WavesToggle");
+        _waves.ButtonPressed = GameSettings.ShowWaves;
+        _waves.Toggled += value => GameSettings.Instance.SetShowWaves(value);
     }
 }
