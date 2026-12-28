@@ -16,6 +16,7 @@ public partial class Board3D : Node3D
     private const float CloudTop = 2.2f;                      // CLOUD_BASE + CLOUD_DEPTH in Clouds3D.gdshaderinc
     private const float CloudsFar = 0.36f, CloudsNear = 0.2f;  // opacity zoomed out, and close up where they would hide pieces
     private const float ManyCloudsCover = 0.56f, FewCloudsCover = 0.785f, NoCloudsCover = 10f; // noise level a cloud starts at
+    private const float ManyWavesRarity = 0.52f, FewWavesRarity = 0.58f; // noise level a whitecap starts at
     private static readonly Vector3 SunAngle = new(-48, -38, 0);
     private const float TopGap = 0.02f, IntroTopGap = 0.10f; // part of the screen left above the frame; the intro covers more with its black bar
 
@@ -32,7 +33,7 @@ public partial class Board3D : Node3D
     private ShaderMaterial _clouds;
     private MeshInstance3D _cloudLayer;
     private readonly List<ShaderMaterial> _cloudShaded = new(); // land and water, which show the shadows
-    private CloudAmount? _cloudAmount;
+    private BoardEffectAmount? _cloudAmount;
     private BoardTerrain _terrain;
     private Vector2 _mapOrigin;
     private List<CountryView> _countries;
@@ -73,7 +74,8 @@ public partial class Board3D : Node3D
 
         FollowCamera((float)delta);
         ShowClouds(GameSettings.Clouds);
-        _water.SetShaderParameter("waves", GameSettings.ShowWaves);
+        _water.SetShaderParameter("waves", GameSettings.Waves != BoardEffectAmount.None);
+        _water.SetShaderParameter("foam_rarity", GameSettings.Waves == BoardEffectAmount.Few ? FewWavesRarity : ManyWavesRarity);
         UpdateHover();
         MirrorPieces();
         MirrorCountries(delta);
@@ -229,12 +231,12 @@ public partial class Board3D : Node3D
     }
 
     /// <summary>Applies the clouds setting, to the clouds and to their shadows.</summary>
-    private void ShowClouds(CloudAmount amount)
+    private void ShowClouds(BoardEffectAmount amount)
     {
         if (amount == _cloudAmount) return;
         _cloudAmount = amount;
-        _cloudLayer.Visible = amount != CloudAmount.None;
-        float cover = amount switch { CloudAmount.Many => ManyCloudsCover, CloudAmount.Few => FewCloudsCover, _ => NoCloudsCover };
+        _cloudLayer.Visible = amount != BoardEffectAmount.None;
+        float cover = amount switch { BoardEffectAmount.Many => ManyCloudsCover, BoardEffectAmount.Few => FewCloudsCover, _ => NoCloudsCover };
         foreach (ShaderMaterial material in _cloudShaded.Append(_clouds)) material.SetShaderParameter("cloud_cover", cover);
     }
 

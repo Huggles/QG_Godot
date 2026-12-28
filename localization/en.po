@@ -116,6 +116,15 @@ msgstr "See-through clouds that drift over the board. Only shown while the board
 msgid "SETTINGS_GENERAL_WAVES_LABEL"
 msgstr "Waves"
 
+msgid "SETTINGS_GENERAL_WAVES_NONE"
+msgstr "No waves"
+
+msgid "SETTINGS_GENERAL_WAVES_FEW"
+msgstr "Few waves"
+
+msgid "SETTINGS_GENERAL_WAVES_MANY"
+msgstr "Many waves"
+
 msgid "SETTINGS_GENERAL_WAVES_HINT"
 msgstr "Moving waves with whitecaps on the sea. Only shown while the board is in 3D."
 

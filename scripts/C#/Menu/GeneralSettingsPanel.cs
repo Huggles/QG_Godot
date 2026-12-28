@@ -12,7 +12,7 @@ public partial class GeneralSettingsPanel : VBoxContainer
 {
     private OptionButton _language;
     private OptionButton _clouds;
-    private CheckButton  _waves;
+    private OptionButton _waves;
 
     public override void _Ready() => Guard.Try(ReadyInternal, "GeneralSettingsPanel._Ready");
 
@@ -37,10 +37,10 @@ public partial class GeneralSettingsPanel : VBoxContainer
 
         _clouds = GetNode<OptionButton>("%CloudsOption");
         _clouds.Selected = _clouds.GetItemIndex((int)GameSettings.Clouds);
-        _clouds.ItemSelected += index => GameSettings.Instance.SetClouds((CloudAmount)_clouds.GetItemId((int)index));
+        _clouds.ItemSelected += index => GameSettings.Instance.SetClouds((BoardEffectAmount)_clouds.GetItemId((int)index));
 
-        _waves = GetNode<CheckButton>("%WavesToggle");
-        _waves.ButtonPressed = GameSettings.ShowWaves;
-        _waves.Toggled += value => GameSettings.Instance.SetShowWaves(value);
+        _waves = GetNode<OptionButton>("%WavesOption");
+        _waves.Selected = _waves.GetItemIndex((int)GameSettings.Waves);
+        _waves.ItemSelected += index => GameSettings.Instance.SetWaves((BoardEffectAmount)_waves.GetItemId((int)index));
     }
 }

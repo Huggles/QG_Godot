@@ -142,6 +142,15 @@ msgstr "Doorzichtige wolken die over het bord drijven. Alleen te zien als het bo
 msgid "SETTINGS_GENERAL_WAVES_LABEL"
 msgstr "Golven"
 
+msgid "SETTINGS_GENERAL_WAVES_NONE"
+msgstr "Geen golven"
+
+msgid "SETTINGS_GENERAL_WAVES_FEW"
+msgstr "Weinig golven"
+
+msgid "SETTINGS_GENERAL_WAVES_MANY"
+msgstr "Veel golven"
+
 msgid "SETTINGS_GENERAL_WAVES_HINT"
 msgstr "Bewegende golven met schuimkoppen op zee. Alleen te zien als het bord in 3D staat."
 

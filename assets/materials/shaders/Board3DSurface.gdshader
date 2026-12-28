@@ -10,6 +10,7 @@ uniform sampler2D wave_normals : hint_normal, filter_linear_mipmap, repeat_enabl
 uniform vec2 map_size = vec2(4000.0, 2089.0);
 uniform bool is_water = false;
 uniform bool waves = false; // swell and whitecaps on the water
+uniform float foam_rarity = 0.52; // noise level a whitecap starts at: higher is fewer
 uniform vec2 sun_shift; // ground distance sunlight covers per unit it falls
 
 #include "Clouds3D.gdshaderinc"
@@ -20,7 +21,6 @@ const float BORDER_PX = 3.5;
 const float HEIGHT_CELL_PX = 4.0; // BoardTerrain.Cell
 
 const float CLOUD_SHADE = 0.28;
-const float FOAM_RARITY = 0.52; // noise level a whitecap starts at: higher is fewer
 
 varying float height;
 varying vec2 ground_at;
@@ -73,7 +73,7 @@ void fragment() {
 			float open_sea = smoothstep(0.04, 0.16, dot(albedo, vec3(0.333)));
 			albedo *= 1.0 + (crest - 0.5) * 0.45 * mix(0.35, 1.0, group);
 			float ragged = texture(cloud_noise, at * vec2(0.55, 0.9) - vec2(TIME * 0.02, 0.0)).r;
-			float foam = smoothstep(0.82, 0.98, crest) * smoothstep(FOAM_RARITY, FOAM_RARITY + 0.18, ragged) * group;
+			float foam = smoothstep(0.82, 0.98, crest) * smoothstep(foam_rarity, foam_rarity + 0.18, ragged) * group;
 			albedo = mix(albedo, vec3(0.80, 0.88, 0.92), foam * 0.6 * open_sea);
 		}
 		NORMAL = normalize((VIEW_MATRIX * vec4(normalize(vec3(slope.x, 1.0, slope.y)), 0.0)).xyz);

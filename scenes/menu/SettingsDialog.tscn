@@ -114,11 +114,19 @@ layout_mode = 2
 size_flags_horizontal = 3
 text = "SETTINGS_GENERAL_WAVES_LABEL"
 
-[node name="WavesToggle" type="CheckButton" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/General/WavesSetting/WavesRow"]
+[node name="WavesOption" type="OptionButton" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/General/WavesSetting/WavesRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(380, 0)
 layout_mode = 2
 size_flags_vertical = 4
+selected = 0
+item_count = 3
+popup/item_0/text = "SETTINGS_GENERAL_WAVES_NONE"
+popup/item_0/id = 0
+popup/item_1/text = "SETTINGS_GENERAL_WAVES_FEW"
+popup/item_1/id = 1
+popup/item_2/text = "SETTINGS_GENERAL_WAVES_MANY"
+popup/item_2/id = 2
 
 [node name="WavesHint" type="Label" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/General/WavesSetting"]
 layout_mode = 2
