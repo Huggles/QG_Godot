@@ -10,6 +10,7 @@ uniform sampler2D wave_normals : hint_normal, filter_linear_mipmap, repeat_enabl
 uniform vec2 map_size = vec2(4000.0, 2089.0);
 uniform bool is_water = false;
 uniform bool waves = false; // swell and whitecaps on the water
+uniform float cloud_shade = 0.0; // how dark the clouds' shadows are
 uniform float foam_rarity = 0.52; // noise level a whitecap starts at: higher is fewer
 uniform vec2 sun_shift; // ground distance sunlight covers per unit it falls
 
@@ -20,7 +21,6 @@ const float STRIPE_PX = 56.0;
 const float BORDER_PX = 3.5;
 const float HEIGHT_CELL_PX = 4.0; // BoardTerrain.Cell
 
-const float CLOUD_SHADE = 0.28;
 
 varying float height;
 varying vec2 ground_at;
@@ -113,7 +113,7 @@ void fragment() {
 		if (own.a > 0.01) lit = id;
 	}
 	float shade = smoothstep(-0.02, 0.12, cloud_at(ground_at - sun_shift * (CLOUD_BASE - height), TIME));
-	ALBEDO = ground * (1.0 - shade * CLOUD_SHADE);
+	ALBEDO = ground * (1.0 - shade * cloud_shade);
 
 	// Glow: a soft fill, brighter along the inside of the country's edge.
 	if (lit > 0) {

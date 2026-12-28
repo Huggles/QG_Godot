@@ -17,6 +17,8 @@ public partial class Board3D : Node3D
     private const float CloudsFar = 0.36f, CloudsNear = 0.2f;  // opacity zoomed out, and close up where they would hide pieces
     private const float ManyCloudsCover = 0.56f, FewCloudsCover = 0.785f, NoCloudsCover = 10f; // noise level a cloud starts at
     private const float ManyWavesRarity = 0.52f, FewWavesRarity = 0.58f; // noise level a whitecap starts at
+    private const float CloudShade = 0.28f;
+    private const float CloudsLeave = 4f, CloudsReturn = 1.2f; // fade per second, around a visit
     private static readonly Vector3 SunAngle = new(-48, -38, 0);
     private const float TopGap = 0.02f, IntroTopGap = 0.10f; // part of the screen left above the frame; the intro covers more with its black bar
 
@@ -34,6 +36,7 @@ public partial class Board3D : Node3D
     private MeshInstance3D _cloudLayer;
     private readonly List<ShaderMaterial> _cloudShaded = new(); // land and water, which show the shadows
     private BoardEffectAmount? _cloudAmount;
+    private float _cloudFade = 1; // 0 while a visit has the clouds out of the way
     private BoardTerrain _terrain;
     private Vector2 _mapOrigin;
     private List<CountryView> _countries;
@@ -74,6 +77,7 @@ public partial class Board3D : Node3D
 
         FollowCamera((float)delta);
         ShowClouds(GameSettings.Clouds);
+        FadeClouds((float)delta);
         _water.SetShaderParameter("waves", GameSettings.Waves != BoardEffectAmount.None);
         _water.SetShaderParameter("foam_rarity", GameSettings.Waves == BoardEffectAmount.Few ? FewWavesRarity : ManyWavesRarity);
         UpdateHover();
@@ -155,6 +159,7 @@ public partial class Board3D : Node3D
         _cloudLayer = null;
         _cloudShaded.Clear();
         _cloudAmount = null;
+        _cloudFade = 1;
     }
 
     /// <summary>Hides the 2D board from the main window only (the focus view still draws it) and stops it taking the mouse.</summary>
@@ -228,6 +233,15 @@ public partial class Board3D : Node3D
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         };
         _content.AddChild(_cloudLayer);
+    }
+
+    /// <summary>Clears the sky while an animation shows a country, so a battle or a new unit is in full view.</summary>
+    private void FadeClouds(float delta)
+    {
+        _cloudFade = Mathf.MoveToward(_cloudFade, IsVisiting ? 0 : 1, (IsVisiting ? CloudsLeave : CloudsReturn) * delta);
+        float shown = Mathf.SmoothStep(0, 1, _cloudFade);
+        _clouds.SetShaderParameter("opacity", shown * Mathf.Lerp(CloudsFar, CloudsNear, Mathf.SmoothStep(0.4f, 1.2f, _zoom)));
+        foreach (ShaderMaterial material in _cloudShaded) material.SetShaderParameter("cloud_shade", CloudShade * shown);
     }
 
     /// <summary>Applies the clouds setting, to the clouds and to their shadows.</summary>
@@ -435,7 +449,6 @@ public partial class Board3D : Node3D
         Vector2 at = (_eye + source.Offset - _mapOrigin) * BoardTerrain.Unit;
         (float distance, float tilt) = Framing(_zoom);
         Vector3 target = new(at.X, 0, at.Y);
-        _clouds.SetShaderParameter("opacity", Mathf.Lerp(CloudsFar, CloudsNear, Mathf.SmoothStep(0.4f, 1.2f, _zoom)));
         _camera.LookAtFromPosition(target + new Vector3(0, Mathf.Cos(tilt), Mathf.Sin(tilt)) * distance, target, Vector3.Forward);
     }
 
