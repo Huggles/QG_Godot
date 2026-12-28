@@ -93,25 +93,19 @@ public static class PieceMeshes
     public const float CoinHeight = 0.075f;
     private static ArrayMesh _coin;
 
-    /// <summary>The target marker a unit stands on, one unit in radius. Surface 0 is the painted face, 1 the reeded metal edge.</summary>
+    /// <summary>The coin a unit stands on, one unit in radius: a flat face, then a bevel and a reeded edge. Coin3D.gdshader paints it.</summary>
     public static ArrayMesh Coin => _coin ??= BuildCoin();
 
     private static ArrayMesh BuildCoin()
     {
         const int sides = 96;
         const float face = 0.965f, bevel = 0.02f, reed = 0.018f;
-        Vector2 center = new(0.4985f, 0.480f); // of the disc within Target_Unit.png
-        const float artRadius = 0.464f;
         SurfaceTool top = new(), edge = new();
         top.Begin(Mesh.PrimitiveType.Triangles);
         edge.Begin(Mesh.PrimitiveType.Triangles);
         top.SetNormal(Vector3.Up);
 
-        void FacePoint(Vector2 at)
-        {
-            top.SetUV(center + at * artRadius);
-            top.AddVertex(new Vector3(at.X * face, CoinHeight, at.Y * face));
-        }
+        void FacePoint(Vector2 at) => top.AddVertex(new Vector3(at.X * face, CoinHeight, at.Y * face));
         void Band(Vector3 a, Vector3 b, Vector3 belowA, Vector3 belowB)
         {
             edge.SetNormal((b - a).Cross(belowA - a).Normalized());
