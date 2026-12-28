@@ -18,8 +18,7 @@ public partial class Piece3D : Node3D
     private const float PlaneScale = 0.8f; // in 2D an air force and its target are drawn smaller too
     private const float DropScale = 4f; // the 2D drop is 40px, too low to read from a tilted camera
     private static readonly StringName Burn = "burn", Sink = "sink", Albedo = "albedo", NoiseOffset = "noise_offset",
-        CoinPaint = "paint", IsTarget = "is_target", Tint = "tint", Glow = "glow",
-        BorderColor = "border_color", BorderGlow = "border_glow", HaloColor = "color", HaloStrength = "strength";
+        CoinPaint = "paint", BorderColor = "border_color", BorderGlow = "border_glow", HaloColor = "color", HaloStrength = "strength";
 
     private static readonly Shader PieceShader = GD.Load<Shader>("res://assets/materials/shaders/Piece3D.gdshader");
     private static readonly Shader OutlineShader = GD.Load<Shader>("res://assets/materials/shaders/Piece3DOutline.gdshader");
@@ -33,7 +32,7 @@ public partial class Piece3D : Node3D
     private ShaderMaterial[] _materials; // one per mesh surface: paint, fittings, trim, outline
     private Color _paint;
     private float _burnt;
-    private MeshInstance3D _coin; // shows the faction, and the bullseye while the unit is a target
+    private MeshInstance3D _coin; // shows the faction, and glows while the unit is a target
     private ShaderMaterial _coinMaterial, _haloMaterial;
     private MeshInstance3D _halo;
     private Sprite3D _outOfSupply, _protected;
@@ -57,13 +56,9 @@ public partial class Piece3D : Node3D
         return piece;
     }
 
-    private static Texture2D _coinArt;
-
     private void AddCoin()
     {
-        if (!IsInstanceValid(_coinArt)) _coinArt = Board3D.Mipmapped(Unit.TargetSprite.Texture);
         _coinMaterial = new ShaderMaterial { Shader = CoinShader };
-        _coinMaterial.SetShaderParameter("bullseye", _coinArt);
         _coin = new MeshInstance3D { Mesh = PieceMeshes.Coin, Layers = Board3D.PieceLayer, MaterialOverride = _coinMaterial };
         _coin.Scale = new Vector3(MarkerRadius, 1, MarkerRadius);
         _coin.RotationDegrees = new Vector3(0.7f, 0, 0.7f); // too little to see; keeps the faces of overlapping coins apart
@@ -124,16 +119,12 @@ public partial class Piece3D : Node3D
         board.CopyLabel(Unit.GetNode<Label>("%VpScoreLabel"), _score, this);
     }
 
-    /// <summary>The bullseye on the coin and the light round its border, pulsing, and green under the mouse.</summary>
+    /// <summary>The light round a target's coin, pulsing, and green under the mouse.</summary>
     private void MarkTarget(bool hovered)
     {
         ClickableTextureRect target = Unit.TargetSprite;
         bool marked = target.Visible && target.VisibilityLayer == WorldMirrorViewport.WorldLayer;
         float wave = 0.5f + 0.5f * Mathf.Sin(Time.GetTicksMsec() * 0.004f);
-        _coinMaterial.SetShaderParameter(IsTarget, marked);
-        _coinMaterial.SetShaderParameter(Tint, !marked ? Colors.White : hovered ? ClickableTextureRect.HoverColor : target.Modulate);
-        _coinMaterial.SetShaderParameter(Glow, !marked ? 0.1f : hovered ? 0.6f : 0.1f + 0.5f * wave);
-
         Color light = hovered ? ClickableTextureRect.HoverColor : TargetGlow;
         float border = !marked ? 0 : hovered ? 1 : 0.5f + 0.5f * wave;
         _coinMaterial.SetShaderParameter(BorderColor, light);
