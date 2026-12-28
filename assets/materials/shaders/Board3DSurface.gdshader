@@ -9,13 +9,19 @@ uniform sampler2D palette : source_color, filter_nearest, repeat_disable;
 uniform sampler2D wave_normals : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform vec2 map_size = vec2(4000.0, 2089.0);
 uniform bool is_water = false;
+uniform vec2 sun_shift; // ground distance sunlight covers per unit it falls
+
+#include "Clouds3D.gdshaderinc"
 
 const float EDGE_PX = 16.0;
 const float STRIPE_PX = 56.0;
 const float BORDER_PX = 3.5;
 const float HEIGHT_CELL_PX = 4.0; // BoardTerrain.Cell
 
+const float CLOUD_SHADE = 0.28;
+
 varying float height;
+varying vec2 ground_at;
 
 int id_at(vec2 uv) {
 	return int(texture(id_map, uv).r * 255.0 + 0.5);
@@ -32,6 +38,7 @@ vec3 stripe_at(int id, vec2 uv, vec3 ground) {
 
 void vertex() {
 	height = VERTEX.y;
+	ground_at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 }
 
 void fragment() {
@@ -81,7 +88,8 @@ void fragment() {
 		glow += vec4(own.rgb * own.a, own.a) * weight;
 		if (own.a > 0.01) lit = id;
 	}
-	ALBEDO = ground;
+	float shade = smoothstep(-0.02, 0.12, cloud_at(ground_at - sun_shift * (CLOUD_BASE - height), TIME));
+	ALBEDO = ground * (1.0 - shade * CLOUD_SHADE);
 
 	// Glow: a soft fill, brighter along the inside of the country's edge.
 	if (lit > 0) {

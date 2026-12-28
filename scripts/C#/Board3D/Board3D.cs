@@ -13,6 +13,9 @@ public partial class Board3D : Node3D
     private const float FieldOfView = 40f;
     private const float CameraEase = 14f;
     private const float LabelFullSizeZoom = 0.6f;
+    private const float CloudTop = 2.2f;                      // CLOUD_BASE + CLOUD_DEPTH in Clouds3D.gdshaderinc
+    private const float CloudsFar = 0.36f, CloudsNear = 0.2f;  // opacity zoomed out, and close up where they would hide pieces
+    private static readonly Vector3 SunAngle = new(-48, -38, 0);
     private const float TopGap = 0.02f, IntroTopGap = 0.10f; // part of the screen left above the frame; the intro covers more with its black bar
 
     /// <summary>Render layers: ripples are painted on the ground but not on the pieces.</summary>
@@ -24,6 +27,7 @@ public partial class Board3D : Node3D
 
     private Node3D _content;
     private Camera3D _camera;
+    private ShaderMaterial _clouds;
     private BoardTerrain _terrain;
     private Vector2 _mapOrigin;
     private List<CountryView> _countries;
@@ -137,6 +141,7 @@ public partial class Board3D : Node3D
         _content = null;
         _countries = null;
         _terrain = null;
+        _clouds = null;
     }
 
     /// <summary>Hides the 2D board from the main window only (the focus view still draws it) and stops it taking the mouse.</summary>
@@ -160,6 +165,13 @@ public partial class Board3D : Node3D
             Width = 256, Height = 256, Seamless = true, AsNormalMap = true, GenerateMipmaps = true, BumpStrength = 6f,
             Noise = new FastNoiseLite { Frequency = 0.02f, FractalOctaves = 3 },
         };
+        Texture2D cloudNoise = new NoiseTexture2D
+        {
+            Width = 512, Height = 512, Seamless = true, GenerateMipmaps = true,
+            Noise = new FastNoiseLite { NoiseType = FastNoiseLite.NoiseTypeEnum.SimplexSmooth, Frequency = 0.008f, FractalOctaves = 5 },
+        };
+        Vector3 sun = Basis.FromEuler(SunAngle * Mathf.Pi / 180) * Vector3.Forward;
+        Vector2 sunShift = new Vector2(sun.X, sun.Z) / -sun.Y;
         ShaderMaterial Surface(bool water)
         {
             ShaderMaterial material = new() { Shader = GD.Load<Shader>("res://assets/materials/shaders/Board3DSurface.gdshader") };
@@ -170,6 +182,8 @@ public partial class Board3D : Node3D
             material.SetShaderParameter("wave_normals", waves);
             material.SetShaderParameter("map_size", _terrain.MapSize);
             material.SetShaderParameter("is_water", water);
+            material.SetShaderParameter("cloud_noise", cloudNoise);
+            material.SetShaderParameter("sun_shift", sunShift);
             return material;
         }
 
@@ -181,6 +195,21 @@ public partial class Board3D : Node3D
             Mesh = new PlaneMesh { Size = size },
             Position = new Vector3(size.X / 2, 0, size.Y / 2),
             MaterialOverride = Surface(true),
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+        });
+
+        // Drawn after the icons on the ground, before the names.
+        _clouds = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/materials/shaders/Clouds3D.gdshader"), RenderPriority = 5 };
+        _clouds.SetShaderParameter("cloud_noise", cloudNoise);
+        _clouds.SetShaderParameter("sun_shift", sunShift);
+        _clouds.SetShaderParameter("board_size", size);
+        _content.AddChild(new MeshInstance3D
+        {
+            Name = "Clouds",
+            Mesh = new PlaneMesh { Size = size },
+            Position = new Vector3(size.X / 2, CloudTop, size.Y / 2),
+            MaterialOverride = _clouds,
+            Layers = PieceLayer,
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         });
     }
@@ -304,7 +333,7 @@ public partial class Board3D : Node3D
     {
         _content.AddChild(new DirectionalLight3D
         {
-            RotationDegrees = new Vector3(-48, -38, 0),
+            RotationDegrees = SunAngle,
             LightColor = new Color(1f, 0.95f, 0.86f),
             LightEnergy = 1.2f,
             ShadowEnabled = true,
@@ -380,6 +409,7 @@ public partial class Board3D : Node3D
         Vector2 at = (_eye + source.Offset - _mapOrigin) * BoardTerrain.Unit;
         (float distance, float tilt) = Framing(_zoom);
         Vector3 target = new(at.X, 0, at.Y);
+        _clouds.SetShaderParameter("opacity", Mathf.Lerp(CloudsFar, CloudsNear, Mathf.SmoothStep(0.4f, 1.2f, _zoom)));
         _camera.LookAtFromPosition(target + new Vector3(0, Mathf.Cos(tilt), Mathf.Sin(tilt)) * distance, target, Vector3.Forward);
     }
 
