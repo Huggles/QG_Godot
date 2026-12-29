@@ -1301,6 +1301,9 @@ msgstr "Cards in each deck at the start of the game"
 msgid "HUD_MINIMENU_TOOLTIP_SCORE"
 msgstr "Score history"
 
+msgid "HUD_MINIMENU_TOOLTIP_CHAT"
+msgstr "Chat"
+
 # ---- Players panel ----
 
 msgid "HUD_PLAYERS_STATUS_HOST"

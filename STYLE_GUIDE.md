@@ -301,6 +301,8 @@ layout; `PhoneHud` moves things while the phone layout is on and puts them back 
   while it is grown.
 - **History strip.** The newest 10 badges only, 124 wide, filling the screen's height. Place what
   stands beside it at `PhoneLayout.HistoryInset` from the right edge.
+- **Chat.** Closed until the toolbar's chat button opens it, drawn at 1.5× over the toolbar, and lifted
+  over the on-screen keyboard while typing. A Brass dot on the button marks an unread player message.
 - **Hold ring.** A board target is held for 1 second (`HoldToTarget`): a Brass arc, 12 thick at a
   radius of 78, fills clockwise from the top on an Olive glass track. Lifting or sliding off cancels.
 

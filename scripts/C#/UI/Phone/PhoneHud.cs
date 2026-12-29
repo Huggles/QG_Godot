@@ -77,10 +77,38 @@ public partial class PhoneHud : Node
 
 		// Bottom: the toolbar left of the hand, the skip buttons right of it.
 		Place("MiniMenu", 0, 1, corner, -bottom - 40 * TouchScale, 40, 40, TouchScale);
-		Place("ChatBox", 0, 1, corner, -bottom - 40 * TouchScale - 260, 505, 250);
+		PlaceChat();
 		Place("Control", 1, 1, -beside - 180 * TouchScale, -bottom - 250 * TouchScale, 180, 250, TouchScale);
 		// Above the grown hand rather than behind it, since it is what brings a prompt back.
 		Place("ShowActionButton", 1, 0.5f, -beside - 180 * TouchScale, -30 * TouchScale - 20, 180, 30, TouchScale);
+	}
+
+	private float _keyboardHeight;
+
+	public override void _Process(double delta)
+	{
+		if (!PhoneLayout.IsActive) return;
+		float height = KeyboardHeight();
+		if (Mathf.IsEqualApprox(height, _keyboardHeight)) return;
+		_keyboardHeight = height;
+		PlaceChat();
+	}
+
+	/// <summary>The on-screen keyboard's height in canvas units; 0 when it is down, or there is none.</summary>
+	private float KeyboardHeight()
+	{
+		if (!DisplayServer.HasFeature(DisplayServer.Feature.VirtualKeyboard)) return 0f;
+		return DisplayServer.VirtualKeyboardGetHeight() * GetViewport().GetVisibleRect().Size.Y / DisplayServer.WindowGetSize().Y;
+	}
+
+	/// <summary>Over the toolbar, whose chat button opens it, or over the keyboard while that is up.</summary>
+	private void PlaceChat()
+	{
+		// ChatBox frees itself when this is not the local player's HUD.
+		if (GetNodeOrNull<Control>("../ChatBox") is not { } chat) return;
+		const float width = 400f, height = 250f;
+		float below = Mathf.Max(PhoneLayout.BottomInset + BottomGap + 40 * TouchScale, _keyboardHeight) + 10;
+		Place(chat, 0, 1, PhoneLayout.CornerInset, -below - height * TouchScale, width, height, TouchScale);
 	}
 
 	/// <summary>
@@ -102,6 +130,7 @@ public partial class PhoneHud : Node
 		bool visible = !(PhoneLayout.IsActive && FactionHandDisplay.IsGrown);
 		Get("MiniMenu").Visible = visible;
 		Get("Control").Visible = visible;
+		if (!visible) ChatBox.Current?.SetOpen(false);
 	}
 
 	private Control Get(string path) => GetNode<Control>($"../{path}");

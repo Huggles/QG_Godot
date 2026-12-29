@@ -13,6 +13,7 @@ public partial class MiniMenu : Control
 	public ShowActionButton ShowActionButton => GetNode<ShowActionButton>("%ShowActionButton");
 	public MarginTextureButton DeckCompositionButton => GetNode<MarginTextureButton>("%DeckCompositionButton");
 	public MarginTextureButton ScoreHistoryButton => GetNode<MarginTextureButton>("%ScoreHistoryButton");
+	public MarginTextureButton ChatButton => GetNode<MarginTextureButton>("%ChatButton");
 	public DeckCompositionPanel DeckCompositionPanel => GetNode<DeckCompositionPanel>("%DeckCompositionPanel");
 	public PanelContainer MiniMenuModal => GetNode<PanelContainer>("%MiniMenuModal");
 
@@ -58,6 +59,12 @@ public partial class MiniMenu : Control
 		ScoreHistoryButton.TextureButton.TooltipText = "HUD_MINIMENU_TOOLTIP_SCORE";
 		ScoreHistoryButton.TextureButton.Pressed += OnScoreHistoryButtonPressed;
 
+		ChatButton.TextureButton.TooltipText = "HUD_MINIMENU_TOOLTIP_CHAT";
+		ChatButton.TextureButton.Pressed += () => ChatBox.Current?.Toggle();
+		PhoneLayout.Changed += RefreshChatButton;
+		ChatBox.UnreadChanged += RefreshChatButton;
+		RefreshChatButton();
+
 		ToggleCountryLabelsButton.ButtonPressed = GameSettings.ShowCountryLabels;
 		ToggleCountryLabelsButton.Pressed += () => {
 			EventBus.Instance.EmitSignal(EventBus.SignalName.CountryNamesToggled, ToggleCountryLabelsButton.ButtonPressed);
@@ -94,6 +101,8 @@ public partial class MiniMenu : Control
 		// HandBrowsing is a process-wide static, so a session torn down mid-browse would leave the
 		// next game's FactionHandDisplay refusing to follow the turn.
 		HandBrowsing.Reset();
+		PhoneLayout.Changed -= RefreshChatButton;
+		ChatBox.UnreadChanged -= RefreshChatButton;
 
 		if (EventBus.Instance != null)
 		{
@@ -258,6 +267,13 @@ public partial class MiniMenu : Control
 	{
 		if (BrowsingFaction != Faction.NONE) CloseBrowsing();
 		else RecallablePrompts.Recall();
+	}
+
+	/// <summary>Only on the phone: with a mouse the chat opens by itself. The dot is an unread player message.</summary>
+	private void RefreshChatButton()
+	{
+		ChatButton.Visible = PhoneLayout.IsActive;
+		GetNode<Control>("%ChatUnreadDot").Visible = ChatBox.Current?.HasUnread == true;
 	}
 
 	private void OnCardPromptOpened(int faction)

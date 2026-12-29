@@ -37,6 +37,19 @@
 [ext_resource type="Texture2D" path="res://assets/textures/Other/Icons/ScoreHistoryIcon.svg" id="37_scorehist"]
 [ext_resource type="Texture2D" path="res://assets/textures/Other/Icons/MenuIcon.svg" id="38_menuicon"]
 [ext_resource type="Script" path="res://scripts/C#/UI/Phone/PhoneHud.cs" id="41_phonehud"]
+[ext_resource type="Texture2D" path="res://assets/textures/Other/Icons/ChatIcon.svg" id="42_chaticon"]
+
+[sub_resource type="StyleBoxFlat" id="ChatUnreadDot"]
+bg_color = Color(0.851, 0.678, 0.361, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0, 0, 0, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [sub_resource type="LabelSettings" id="LabelSettings_skipbtn"]
 font = ExtResource("ig_body")
@@ -475,6 +488,23 @@ unique_name_in_owner = true
 layout_mode = 2
 TextureNormal = ExtResource("37_scorehist")
 TexturePressed = ExtResource("37_scorehist")
+
+[node name="ChatButton" parent="MiniMenu/MiniMenuContainer/MiniMenuHBox" unique_id=628711107 instance=ExtResource("22_x2nnb")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+TextureNormal = ExtResource("42_chaticon")
+TexturePressed = ExtResource("42_chaticon")
+
+[node name="ChatUnreadDot" type="Panel" parent="MiniMenu/MiniMenuContainer/MiniMenuHBox/ChatButton" unique_id=628711108]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(12, 12)
+layout_mode = 2
+size_flags_horizontal = 8
+size_flags_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("ChatUnreadDot")
 
 [node name="PhoneHud" type="Node" parent="."]
 script = ExtResource("41_phonehud")

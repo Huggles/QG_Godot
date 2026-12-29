@@ -1682,6 +1682,10 @@ msgstr "Kaarten in elke stapel bij de start van het spel"
 msgid "HUD_MINIMENU_TOOLTIP_SCORE"
 msgstr "Scoreverloop"
 
+#. en: Chat
+msgid "HUD_MINIMENU_TOOLTIP_CHAT"
+msgstr "Chat"
+
 # ---- Players panel ----
 
 #. en: host

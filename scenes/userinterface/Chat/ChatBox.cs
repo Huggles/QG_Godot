@@ -1,13 +1,28 @@
 using Godot;
+using System;
 
 /// <summary>
 /// The in-game chat panel. Stays out of the way: it shows while hovered or typed in, and for
 /// <see cref="GameSettings.ChatHideSeconds"/> after a player message arrives or the mouse leaves, then
 /// fades out; a setting of 0 keeps it up for good. Once faded it is hidden outright, so it never
 /// swallows clicks meant for the board underneath.
+///
+/// On the phone layout none of that applies: a finger does not hover, so the toolbar's chat button opens
+/// and closes it, and a player message that arrives while it is closed only marks that button.
 /// </summary>
 public partial class ChatBox : PanelContainer
 {
+    public static ChatBox Current { get; private set; }
+
+    /// <summary>Unsubscribe in _ExitTree: this outlives the scene.</summary>
+    public static event Action UnreadChanged;
+
+    /// <summary>Phone layout only: a player wrote something while the chat was closed.</summary>
+    public bool HasUnread { get; private set; }
+
+    /// <summary>Phone layout only: whether the chat button has it open.</summary>
+    private bool _open;
+
     private const int MaxLines = 100;
 
     private static readonly Color TeamColor = new("#7fd67f");
@@ -39,10 +54,11 @@ public partial class ChatBox : PanelContainer
             return;
         }
 
+        Current = this;
         _topZIndex = ZIndex;
         _shown = NeverHides;
-        Visible = NeverHides;
-        Modulate = NeverHides ? Colors.White : Colors.Transparent;
+        Visible = _shown;
+        Modulate = _shown ? Colors.White : Colors.Transparent;
 
         MessageInput.MaxLength = ChatService.MaxMessageLength;
         MessageInput.KeepEditingOnTextSubmit = true;
@@ -59,18 +75,39 @@ public partial class ChatBox : PanelContainer
 
     public override void _ExitTree()
     {
+        if (Current == this) Current = null;
         if (ChatService.Instance != null)
             ChatService.Instance.MessageReceived -= OnMessageReceived;
     }
 
     /// <summary>Read live, so changing the setting mid-game applies at once.</summary>
-    private static bool NeverHides => GameSettings.Instance?.ChatHideSeconds is null or 0;
+    private static bool NeverHides => !PhoneLayout.IsActive && GameSettings.Instance?.ChatHideSeconds is null or 0;
+
+    /// <summary>The phone's chat button.</summary>
+    public void Toggle() => SetOpen(!_open);
+
+    public void SetOpen(bool open)
+    {
+        _open = open;
+        if (open) SetUnread(false);
+        else MessageInput.ReleaseFocus();
+    }
+
+    private void SetUnread(bool unread)
+    {
+        if (HasUnread == unread) return;
+        HasUnread = unread;
+        UnreadChanged?.Invoke();
+    }
+
+    private bool IsEngaged => PhoneLayout.IsActive
+        ? _open
+        : NeverHides || MessageInput.HasFocus() || GetGlobalRect().HasPoint(GetGlobalMousePosition());
 
     public override void _Process(double delta)
     {
-        bool engaged = NeverHides || MessageInput.HasFocus() || GetGlobalRect().HasPoint(GetGlobalMousePosition());
-        if (engaged) Reveal();
-        else if (_shown && (_hideIn -= delta) <= 0) FadeOut();
+        if (IsEngaged) Reveal();
+        else if (_shown && ((_hideIn -= delta) <= 0 || PhoneLayout.IsActive)) FadeOut();
         KeepBelowModals();
     }
 
@@ -110,6 +147,7 @@ public partial class ChatBox : PanelContainer
         if (@event is not InputEventKey { Pressed: true, Echo: false } key) return;
         if (key.Keycode is not (Key.Enter or Key.KpEnter) || MessageInput.HasFocus()) return;
 
+        SetOpen(true);
         Reveal();
         MessageInput.GrabFocus();
         GetViewport().SetInputAsHandled();
@@ -146,7 +184,9 @@ public partial class ChatBox : PanelContainer
         if (!IsShown(message)) return;
         AppendLine(Messages, message);
         // Game lines stream in all turn; only someone talking is worth popping the chat open for.
-        if (message.Kind == ChatMessageKind.Player) Reveal();
+        if (message.Kind != ChatMessageKind.Player) return;
+        if (!PhoneLayout.IsActive) Reveal();
+        else if (!_open) SetUnread(true);
     }
 
     private bool IsShown(ChatMessage message) => message.Kind == ChatMessageKind.Game
