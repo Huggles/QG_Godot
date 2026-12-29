@@ -16,7 +16,9 @@ public partial class PresentationItemImageButton : PresentationItem
         }
     }
 
-    public static readonly PackedScene PresentationItemImageButtonPackedPath = GD.Load<PackedScene>("res://scenes/userinterface/PresentationModal/PresentationItemImageButton.tscn");
+    // On first use: Android runs static initializers while this very scene is still loading its script.
+    private static PackedScene _presentationItemImageButtonPackedPath;
+    public static PackedScene PresentationItemImageButtonPackedPath => _presentationItemImageButtonPackedPath ??= GD.Load<PackedScene>("res://scenes/userinterface/PresentationModal/PresentationItemImageButton.tscn");
 
     public PresentationItemImageButton(int identifier, Texture2D texture2D, bool selectable) : base(identifier, selectable)
     {

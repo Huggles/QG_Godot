@@ -39,6 +39,7 @@ texture = SubResource("GradientTexture2D_scrim")
 expand_mode = 1
 
 [node name="Column" type="VBoxContainer" parent="." unique_id=438408597]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 11
 anchor_left = 1.0
@@ -53,6 +54,7 @@ theme_override_constants/separation = 6
 alignment = 1
 
 [node name="Kicker" type="Label" parent="Column" unique_id=1402117002]
+unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"MenuKicker"
 text = "MENU_KICKER"
@@ -105,6 +107,7 @@ layout_mode = 2
 mouse_filter = 2
 
 [node name="PlayHeader" type="Label" parent="Column" unique_id=1402117011]
+unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"MenuSection"
 text = "MENU_HDR_PLAY"
@@ -127,6 +130,7 @@ layout_mode = 2
 mouse_filter = 2
 
 [node name="MultiplayerHeader" type="Label" parent="Column" unique_id=1402117013]
+unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"MenuSection"
 text = "MENU_HDR_MULTIPLAYER"
@@ -144,6 +148,7 @@ unique_name_in_owner = true
 layout_mode = 2
 
 [node name="GapMulti" type="Control" parent="Column" unique_id=1402117014]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 14)
 layout_mode = 2
 mouse_filter = 2
@@ -167,11 +172,17 @@ mouse_filter = 2
 [node name="SystemSeparator" type="HSeparator" parent="Column" unique_id=1402117015]
 layout_mode = 2
 
-[node name="SettingsButton" parent="Column" unique_id=1815641807 instance=ExtResource("5_cmd")]
+[node name="SystemRow" type="BoxContainer" parent="Column" unique_id=1402117018]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+vertical = true
+
+[node name="SettingsButton" parent="Column/SystemRow" unique_id=1815641807 instance=ExtResource("5_cmd")]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="QuitButton" parent="Column" unique_id=1588731681 instance=ExtResource("5_cmd")]
+[node name="QuitButton" parent="Column/SystemRow" unique_id=1588731681 instance=ExtResource("5_cmd")]
 unique_name_in_owner = true
 layout_mode = 2
 

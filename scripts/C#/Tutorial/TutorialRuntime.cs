@@ -242,7 +242,7 @@ public sealed class TutorialRuntime : ITurnProgram
             case TutorialStepType.ClearHighlight:
                 // Deliberately unimplemented. There is no single board-emphasis API in this project —
                 // Tag.Clickable / Tag.PreviewTarget / Tag.FocusTarget for the board,
-                // FactionHandDisplay.ShowCardEmphasis for the hand — and picking one here would be
+                // the hand's hover pop-up (FactionHandDisplay) — and picking one here would be
                 // designing a feature that real tutorial content should specify first.
                 DebugUtilities.PrintPeer($"[tutorial] {step.Type} is not implemented yet");
                 break;

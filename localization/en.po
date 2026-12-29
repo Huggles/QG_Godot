@@ -1373,6 +1373,9 @@ msgstr "{0}'s turn"
 msgid "HUD_INTRO_SKIP"
 msgstr "Esc   skip intro"
 
+msgid "HUD_INTRO_SKIP_PHONE"
+msgstr "Tap and hold   skip intro"
+
 msgid "HUD_INTRO_YOU"
 msgstr "You"
 

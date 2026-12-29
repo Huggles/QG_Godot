@@ -35,7 +35,9 @@ public partial class ClickableSprite3D : Sprite3D
     [Signal] public delegate void MouseLeftDoubleClickOpaqueEventHandler(ClickableSprite3D sprite);
 
     // Static scene creation
-    private static readonly PackedScene ClickableSpriteScene = GD.Load<PackedScene>("res://scenes/clickable_sprite_3d.tscn");
+    // On first use: Android runs static initializers while this very scene is still loading its script.
+    private static PackedScene _clickableSpriteScene;
+    private static PackedScene ClickableSpriteScene => _clickableSpriteScene ??= GD.Load<PackedScene>("res://scenes/clickable_sprite_3d.tscn");
 
     public static ClickableSprite3D CreateWithTexture(Texture2D texture)
     {

@@ -111,9 +111,6 @@ public partial class MainMenu : Control
 
 		Label version = GetNode<Label>("%VersionLabel");
 		version.Text = $"v{BuildInfo.Version}";
-		// Out of a phone's rounded corner, along with the expansion banners above it.
-		version.OffsetLeft += PhoneLayout.CornerInset;
-		version.OffsetRight += PhoneLayout.CornerInset;
 
 		var tutorial         = GetNode<MenuPanelButton>("%TutorialButton");
 		var skirmish         = GetNode<MenuPanelButton>("%SkirmishButton");
@@ -146,8 +143,10 @@ public partial class MainMenu : Control
 		var personaEditor = GetNode<MenuPanelButton>("%PersonaEditorButton");
 		personaEditor.ButtonText = "MENU_BTN_PERSONA_EDITOR";
 		personaEditor.Pressed   += OnPersonaEditorPressed;
-		foreach (string node in new[] { "%ExtrasHeader", "%PersonaEditorButton", "%GapExtras" })
-			GetNode<Control>(node).Visible = GameContext.IsDebugMode;
+
+		_desktopButtonStyle = skirmish.GetThemeStylebox("normal");
+		ApplyLayout();
+		PhoneLayout.Changed += ApplyLayout;
 
 		// Greyed out until Steam confirms the ladder exists — see EnableLeaderboardIfAvailableAsync.
 		// Disabled is only the visual half of that gate: MenuPanelButton fires Pressed even while
@@ -174,6 +173,55 @@ public partial class MainMenu : Control
 			Callable.From(() => Guard.FireAndForget(() => MenuNotice.ShowMessageAsync(this, notice.Title, notice.Message),
 				"MainMenu.PendingNotice")).CallDeferred();
 		}
+	}
+
+	private StyleBox _desktopButtonStyle;
+
+	private static readonly StyleBoxFlat PhoneButtonStyle = new()
+	{
+		BgColor         = new Color(0.047f, 0.051f, 0.039f, 0.74f),
+		BorderColor     = new Color(0.851f, 0.678f, 0.361f, 0.85f),
+		BorderWidthLeft = 8,
+	};
+
+	/// <summary>
+	/// The phone shows only what is played there: no multiplayer, no extras, and what is left in rows a
+	/// thumb can hit, with Settings and Quit sharing one so that it all fits.
+	/// </summary>
+	private void ApplyLayout()
+	{
+		bool phone = PhoneLayout.IsActive;
+
+		foreach (string node in new[] { "%PlayHeader", "%MultiplayerHeader", "%MultiplayerHostButton", "%MultiplayerJoinButton", "%LeaderboardButton", "%GapMulti" })
+			GetNode<Control>(node).Visible = !phone;
+		foreach (string node in new[] { "%ExtrasHeader", "%PersonaEditorButton", "%GapExtras" })
+			GetNode<Control>(node).Visible = !phone && GameContext.IsDebugMode;
+
+		var column = GetNode<VBoxContainer>("%Column");
+		column.OffsetRight = phone ? -PhoneLayout.SideInset - 60f : -140f;
+		column.OffsetLeft  = column.OffsetRight - (phone ? 900f : 550f);
+		column.AddThemeConstantOverride("separation", phone ? 14 : 6);
+
+		var systemRow = GetNode<BoxContainer>("%SystemRow");
+		systemRow.Vertical = !phone;
+		systemRow.AddThemeConstantOverride("separation", phone ? 14 : 6);
+
+		foreach (string node in new[] { "%TutorialButton", "%SkirmishButton", "%LoadGameButton", "%SettingsButton", "%QuitButton" })
+		{
+			var button = GetNode<MenuPanelButton>(node);
+			button.CustomMinimumSize   = new Vector2(0, phone ? 124 : 58);
+			button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+			button.AddThemeStyleboxOverride("normal", phone ? PhoneButtonStyle : _desktopButtonStyle);
+			button.GetNode<Label>("ContentContainer/Label").AddThemeFontSizeOverride("font_size", phone ? 60 : 32);
+		}
+
+		if (phone) GetNode<Label>("%Kicker").AddThemeFontSizeOverride("font_size", 28);
+		else GetNode<Label>("%Kicker").RemoveThemeFontSizeOverride("font_size");
+
+		// Out of a phone's rounded corner, along with the expansion banners above it.
+		var version = GetNode<Label>("%VersionLabel");
+		version.OffsetLeft  = 24f + PhoneLayout.CornerInset;
+		version.OffsetRight = version.OffsetLeft + 300f;
 	}
 
 	/// <summary>Why the player was just sent here from a game (the host removed them), shown once on arrival.</summary>
@@ -219,6 +267,7 @@ public partial class MainMenu : Control
 
 	public override void _ExitTree()
 	{
+		PhoneLayout.Changed -= ApplyLayout;
 		if (SteamworksApi.Instance != null)
 		{
 			SteamworksApi.Instance.JoinRequested  -= OnSteamJoinRequested;

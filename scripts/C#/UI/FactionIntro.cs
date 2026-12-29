@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 /// <summary>
 /// The opening fly-over: once the loading cover lifts, the camera visits each faction's capital in turn
 /// order and names the faction and who plays it. Local presentation only, built in code in the menu
-/// style (see STYLE_GUIDE.md). Escape skips it. The host holds the first prompt until every peer is done
+/// style (see STYLE_GUIDE.md). Escape skips it, or on the phone a finger held anywhere (<see cref="HoldToTarget"/>). The host holds the first prompt until every peer is done
 /// (<see cref="FactionIntroBarrier"/>).
 /// </summary>
 public partial class FactionIntro : CanvasLayer
@@ -31,6 +31,7 @@ public partial class FactionIntro : CanvasLayer
     private readonly List<(CanvasItem item, Color modulate)> _hudItems = new();
     private Vector2 _homePosition, _homeZoom;
     private bool _skipped;
+    private bool _ending;
     private Tween _cameraTween, _beatTween;
 
     private ColorRect _barTop, _barBottom;
@@ -111,6 +112,7 @@ public partial class FactionIntro : CanvasLayer
 
     private async Task Outro()
     {
+        _ending = true;
         _focus = null;
         _beatTween?.Kill();
         _cameraTween?.Kill();
@@ -139,6 +141,12 @@ public partial class FactionIntro : CanvasLayer
 
     public override void _Input(InputEvent @event)
     {
+        if (PhoneLayout.IsActive && !_ending && @event is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } press)
+        {
+            HoldToTarget.Press(() => _skipped = true, () => IsInstanceValid(this) && !_ending, press.Position);
+            return;
+        }
+
         if (@event is not InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape }) return;
         GetViewport().SetInputAsHandled(); // or the in-game menu opens behind the intro
         _skipped = true;
@@ -250,9 +258,11 @@ public partial class FactionIntro : CanvasLayer
 
         _barTop = Bar(new Vector2(0, 0), view.X);
         _barBottom = Bar(new Vector2(0, view.Y - BarHeight), view.X);
-        Label skip = Caps("HUD_INTRO_SKIP", 15, Muted);
-        skip.Position = new Vector2(view.X - 260 - PhoneLayout.CornerInset, (BarHeight - 22) / 2);
-        skip.Size = new Vector2(220, 22);
+        bool phone = PhoneLayout.IsActive;
+        Label skip = Caps(phone ? "HUD_INTRO_SKIP_PHONE" : "HUD_INTRO_SKIP", phone ? 30 : 15, phone ? Cream : Muted);
+        Vector2 skipSize = phone ? new Vector2(800, 44) : new Vector2(220, 22);
+        skip.Position = new Vector2(view.X - 40 - skipSize.X - PhoneLayout.CornerInset, (BarHeight - skipSize.Y) / 2);
+        skip.Size = skipSize;
         skip.HorizontalAlignment = HorizontalAlignment.Right;
         _barBottom.AddChild(skip);
 

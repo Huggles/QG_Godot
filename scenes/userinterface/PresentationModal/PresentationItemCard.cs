@@ -64,7 +64,6 @@ public partial class PresentationItemCard : PresentationItem
         CardSceneInstance.CustomMinimumSize = CardSize;
         CardSceneInstance.ShowCard(cardId);
         CardSceneInstance.SetClickable(Selectable);
-        CardSceneInstance.TriggersEmphasis(false);
         CardSceneInstance.Selected += (cardId) => { EmitSignal(SignalName.ItemClicked, Identifier); };
         if (DimCaption != null)
         {

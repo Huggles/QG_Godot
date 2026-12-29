@@ -48,6 +48,8 @@ public partial class SkirmishScreen : Control
 	private CheckBox _factionIntroCheckBox;
 	private ExpansionToggles _expansionToggles;
 	private RulesetPicker _rulesetPicker;
+	private PanelContainer _card;
+	private Theme _desktopTheme;
 
 	/// <summary>
 	/// Who plays each faction: null is the player, else the AI at that difficulty. This is the whole
@@ -82,7 +84,10 @@ public partial class SkirmishScreen : Control
 	{
 		public TextureRect Flag;
 		public Label Name;
+		public OptionButton Controller;
 		public OptionButton Persona;
+		public MarginContainer PersonaSlot;
+		public PanelContainer Panel;
 		public StyleBoxFlat Style;
 	}
 
@@ -152,9 +157,113 @@ public partial class SkirmishScreen : Control
 
 		BuildSeats();
 
+		_card = GetNode<PanelContainer>("Card");
+		_desktopTheme = _card.Theme;
+		_header = GetNode<Control>("%Header");
+		_footer = GetNode<Control>("%Footer");
+		ApplyLayout();
+		PhoneLayout.Changed += ApplyLayout;
+
 		_scenarioPicker.ItemSelected += OnScenarioSelected;
 		_startGameButton.Pressed += OnStartGamePressed;
 		_backButton.Pressed += OnBackPressed;
+	}
+
+	public override void _ExitTree() => PhoneLayout.Changed -= ApplyLayout;
+
+	// ── Phone layout ──────────────────────────────────────────────────────────
+
+	/// <summary>Height of everything a finger has to hit on the phone.</summary>
+	private const int PhoneRowHeight = 100;
+
+	private Control _header;
+	private Control _footer;
+
+	/// <summary>Lifts the card while the on-screen keyboard would cover the seed being typed.</summary>
+	public override void _Process(double delta)
+	{
+		if (!PhoneLayout.IsActive || _card == null) return;
+
+		float keyboard = _seedInput.HasFocus() ? PhoneHud.KeyboardHeight(GetViewport()) : 0f;
+		float seedBottom = _seedInput.GetGlobalRect().End.Y - _card.OffsetTop + 20;
+		float lift = keyboard > 0 ? Mathf.Max(0f, seedBottom - (GetViewportRect().Size.Y - keyboard)) : 0f;
+		if (Mathf.IsEqualApprox(-lift, _card.OffsetTop)) return;
+		_card.OffsetTop = _card.OffsetBottom = -lift;
+	}
+
+	/// <summary>
+	/// The phone uses the whole screen: title, game settings and buttons on the left, the six factions
+	/// over the full height on the right. The section headers, hints and checkboxes are left out;
+	/// <see cref="StartGame"/> fills in what the checkboxes would have said.
+	/// </summary>
+	private void ApplyLayout()
+	{
+		bool phone = PhoneLayout.IsActive;
+
+		foreach (string node in new[] { "%Kicker", "%HeaderRule", "%ScenarioLabel", "%OptionsGap", "%OptionsLabel" })
+			GetNode<Control>(node).Visible = !phone;
+		foreach (Control control in new Control[] { _seatsLabel, _seatsHint, _seatsSummary, _openingDiscardCheckBox })
+			control.Visible = !phone;
+		_factionIntroCheckBox.Visible = !phone && GameContext.IsDebugMode;
+		_expansionToggles.SetVisible(!phone);
+
+		_card.Theme = phone ? PhoneMenu.Enlarged(_desktopTheme) : _desktopTheme;
+		_card.SetAnchorsPreset(phone ? LayoutPreset.FullRect : LayoutPreset.Center);
+		_card.OffsetLeft   = phone ? 0 : -680;
+		_card.OffsetTop    = phone ? 0 : -430;
+		_card.OffsetRight  = phone ? 0 : 680;
+		_card.OffsetBottom = phone ? 0 : 430;
+		GetNode<Control>("%CardFrame").Visible = !phone;
+
+		// On top of the 32 x 28 the card's own style already keeps free.
+		var margin = GetNode<MarginContainer>("%Margin");
+		margin.AddThemeConstantOverride("margin_left",   phone ? (int)PhoneLayout.SideInset - 24 : 24);
+		margin.AddThemeConstantOverride("margin_right",  phone ? (int)PhoneLayout.SideInset - 24 : 24);
+		margin.AddThemeConstantOverride("margin_top",    phone ? 0 : 12);
+		margin.AddThemeConstantOverride("margin_bottom", phone ? Mathf.Max(0, (int)PhoneLayout.BottomInset - 20) : 8);
+
+		// The title and the buttons move into the left column, which leaves the right one the full height.
+		var layout = GetNode<Control>("%Layout");
+		var left = GetNode<VBoxContainer>("%Left");
+		Control target = phone ? left : layout;
+		if (_header.GetParent() != target)
+		{
+			_header.Reparent(target, false);
+			_footer.Reparent(target, false);
+			target.MoveChild(_header, 0);
+		}
+		left.AddThemeConstantOverride("separation", phone ? 18 : 14);
+		GetNode<Control>("%Right").SizeFlagsStretchRatio = phone ? 1.5f : 1f;
+
+		int row = phone ? PhoneRowHeight : 50;
+		_scenarioPicker.CustomMinimumSize = new Vector2(0, phone ? PhoneRowHeight : 56);
+		_seedInput.CustomMinimumSize = new Vector2(0, row);
+		_randomizeSeedButton.CustomMinimumSize = new Vector2(150, row);
+		GetNode<Control>("%SeedLabel").CustomMinimumSize = new Vector2(phone ? 150 : 130, 0);
+		_rulesetPicker.SetSize(phone ? 150 : 130, row);
+		GetNode<Control>("%DescriptionPanel").SizeFlagsVertical = phone ? SizeFlags.ExpandFill : SizeFlags.Fill;
+		_descriptionLabel?.AddThemeFontSizeOverride("normal_font_size", phone ? 34 : 21);
+
+		_backButton.CustomMinimumSize = new Vector2(220, phone ? 120 : 60);
+		_startGameButton.CustomMinimumSize = new Vector2(340, phone ? 120 : 64);
+		_startGameButton.SizeFlagsHorizontal = phone ? SizeFlags.ExpandFill : SizeFlags.Fill;
+		GetNode<Control>("%FooterSpacer").Visible = !phone;
+		_backButton.GetNode<Label>("ContentContainer/Label").AddThemeFontSizeOverride("font_size", phone ? 44 : 26);
+		_startGameButton.GetNode<Label>("ContentContainer/Label").AddThemeFontSizeOverride("font_size", phone ? 48 : 28);
+
+		_seatGrid.SizeFlagsVertical = phone ? SizeFlags.ExpandFill : SizeFlags.Fill;
+		foreach (Seat seat in _seats.Values)
+		{
+			float flagHeight = phone ? 104 : SeatFlagHeight;
+			seat.Panel.SizeFlagsVertical = phone ? SizeFlags.ExpandFill : SizeFlags.Fill;
+			seat.Flag.CustomMinimumSize = new Vector2(flagHeight * 1.5f, flagHeight);
+			seat.Name.CustomMinimumSize = new Vector2(phone ? 300 : NameWidth, 0);
+			if (phone) seat.Name.AddThemeFontSizeOverride("font_size", 42);
+			else seat.Name.RemoveThemeFontSizeOverride("font_size");
+			seat.Controller.CustomMinimumSize = new Vector2(phone ? 260 : ControllerPickerWidth, 0);
+			seat.PersonaSlot.CustomMinimumSize = new Vector2(phone ? 330 : PersonaPickerWidth, 0);
+			seat.Controller.SizeFlagsVertical = seat.Persona.SizeFlagsVertical = phone ? SizeFlags.Fill : SizeFlags.ShrinkCenter;
+		}
 	}
 
 	// ── The seat grid ─────────────────────────────────────────────────────────
@@ -212,11 +321,12 @@ public partial class SkirmishScreen : Control
 			VerticalAlignment = VerticalAlignment.Center,
 		};
 
+		OptionButton controller = ControllerPicker(faction);
 		OptionButton persona = PersonaPicker(faction);
 
 		row.AddChild(flag);
 		row.AddChild(name);
-		row.AddChild(ControllerPicker(faction));
+		row.AddChild(controller);
 
 		// The slot keeps its width while the dropdown is hidden, so the controller dropdown does not move.
 		MarginContainer personaSlot = new() { CustomMinimumSize = new Vector2(PersonaPickerWidth, 0) };
@@ -225,7 +335,11 @@ public partial class SkirmishScreen : Control
 		panel.AddChild(row);
 
 		_seatGrid.AddChild(panel);
-		_seats[faction] = new Seat { Flag = flag, Name = name, Persona = persona, Style = style };
+		_seats[faction] = new Seat
+		{
+			Panel = panel, Flag = flag, Name = name, Controller = controller,
+			Persona = persona, PersonaSlot = personaSlot, Style = style,
+		};
 	}
 
 	/// <summary>The dropdown saying who plays a seat: you, or the AI at a difficulty. Item ids are 0 for you, else the difficulty + 1.</summary>
@@ -400,10 +514,12 @@ public partial class SkirmishScreen : Control
 		// picker change, but it only runs when the player actually CHANGES the picker — so writing the
 		// box's value unconditionally is also what stops an override left over from a lobby session
 		// earlier in the same process from leaking into this game.
-		GameManager.PendingOpeningDiscard = _openingDiscardCheckBox.ButtonPressed;
-		GameManager.PendingFactionIntro = !GameContext.IsDebugMode || _factionIntroCheckBox.ButtonPressed;
+		// The phone has no checkboxes: always the discard and the intro, never an expansion.
+		bool phone = PhoneLayout.IsActive;
+		GameManager.PendingOpeningDiscard = phone || _openingDiscardCheckBox.ButtonPressed;
+		GameManager.PendingFactionIntro = phone || !GameContext.IsDebugMode || _factionIntroCheckBox.ButtonPressed;
 		// A definite list for the same reason: never let a lobby's choice leak into a skirmish.
-		GameManager.PendingExpansions = _expansionToggles.Checked;
+		GameManager.PendingExpansions = phone ? new List<string>() : _expansionToggles.Checked;
 		// A tutorial's script is written against the standard rules, so it never runs under another.
 		GameManager.PendingRuleset = GetNode<GameManager>("/root/GameManager").SelectedScenario?.IsTutorial == true
 			? null

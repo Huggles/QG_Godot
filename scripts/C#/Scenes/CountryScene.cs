@@ -32,7 +32,9 @@ public partial class CountryScene : Control
 
 	public Label CountryLabel => GetNode<Label>("CountryLabel");
 	public VpScoreLabel VpScoreLabel => GetNode<VpScoreLabel>("%VpScoreLabel");
-	public static readonly PackedScene CountryScenePacked = GD.Load<PackedScene>("res://scenes/World/Country.tscn");
+	// On first use: Android runs static initializers while this very scene is still loading its script.
+	private static PackedScene _countryScenePacked;
+	public static PackedScene CountryScenePacked => _countryScenePacked ??= GD.Load<PackedScene>("res://scenes/World/Country.tscn");
 	private static readonly Texture2D SupplyStarTexture = GD.Load<Texture2D>("res://assets/textures/Other/SupplyStar.png");
 	private static readonly Texture2D SupplyStarLostTexture = GD.Load<Texture2D>("res://assets/textures/Other/SupplyStarLost.png");
 

@@ -94,7 +94,12 @@ public partial class MiniMenu : Control
 
 		AddFactionButtons();
 		RefreshShowActionButton();
+		AddChild(new ToolbarHider(GetNode<Control>("%MiniMenuContainer"), IsInUse));
 	}
+
+	/// <summary>Whether something opened from here is still up, or the chat button has an unread message to show.</summary>
+	private bool IsInUse() => VisibilityModalOpen || BrowsingFaction != Faction.NONE || DeckCompositionPanel.Visible
+		|| ChatBox.Current is { } chat && (chat.Visible || chat.HasUnread);
 
 	public override void _ExitTree()
 	{

@@ -35,7 +35,6 @@ public partial class PresentationItemBulletin : PresentationItem
         CardSceneInstance.ShowFace(_face);
         CardSceneInstance.SetClickable(false);
         CardSceneInstance.SetActivatable(true); // clears the red "cannot use this" scrim
-        CardSceneInstance.TriggersEmphasis(false);
     }
 
     public static List<PresentationItem> Single(CardFace face) =>

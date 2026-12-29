@@ -86,6 +86,8 @@ public static class DisplaySettings
     public static void Apply(WindowDisplayMode mode, Vector2I resolution)
     {
         if (GameContext.IsHeadless) return;
+        // A phone app has no window to size, and on Android "windowed" brings the system bars back.
+        if (OS.HasFeature("mobile")) return;
 
         switch (mode)
         {

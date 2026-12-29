@@ -122,11 +122,21 @@ public partial class GameHistoryList : VBoxContainer
         }
     }
 
+    /// <summary>
+    /// The messages that still need a badge. State changes from before the first turn (starting units,
+    /// opening hands, the opening discard) are setup, not play, and get none. Read off the log rather
+    /// than GameFlow.GameTurn so a restored or rejoined game leaves out the same ones. Presentation
+    /// messages stay: this strip is where a player re-reads an opening commander message.
+    /// </summary>
     private List<GameMessage> GetUnprocessedChangeEvents()
     {
         List<GameMessage> unprocessed = new();
+        bool firstTurnStarted = false;
         foreach (GameMessage ev in MultiplayerSession.Instance.GameState.GameMessages)
         {
+            if (ev is ChangeRoundChangeEvent) firstTurnStarted = true;
+            if (!firstTurnStarted && ev is ChangeEvent) continue;
+
             if (!DisplayedChangeEventIds.Contains(ev.Id) && ev.ToHistoryItem)
             {
                 unprocessed.Add(ev);

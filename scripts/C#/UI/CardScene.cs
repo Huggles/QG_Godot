@@ -5,7 +5,9 @@ using System.Diagnostics;
 
 public partial class CardScene : Control
 {
-	public static readonly PackedScene CardScenePackedPath = GD.Load<PackedScene>("res://scenes/cards/CardScene.tscn");
+	// On first use: Android runs static initializers while this very scene is still loading its script.
+	private static PackedScene _cardScenePackedPath;
+	public static PackedScene CardScenePackedPath => _cardScenePackedPath ??= GD.Load<PackedScene>("res://scenes/cards/CardScene.tscn");
 	public static Vector2 DEFAULT_SIZE = new Vector2(500, 700);
 	public static Vector2 DEFAULT_TEXT_BLOCK_SIZE = new Vector2(500, 250);
 	public float CalculatedScale => Size.Y / DEFAULT_SIZE.Y;
@@ -13,8 +15,6 @@ public partial class CardScene : Control
 	public int CardId = -1;
 	public CardState CardState => CardState.ForId(CardId);
 	public FactionState FactionState => FactionState.ForEnum(CardState.Faction);
-
-	private bool triggersEmphasis = true;
 
 	/// <summary>
 	/// How the card is drawn. Both non-Available states use the CardCaution shader: <c>Unavailable</c>
@@ -65,6 +65,9 @@ public partial class CardScene : Control
 	/// <summary>Asked before a press reaches the card; true takes the press, so the card is not chosen. Works on an unclickable card too.</summary>
 	public Func<bool> InterceptPress { get; set; }
 
+	/// <summary>Told when the mouse comes onto the card (true) and leaves it (false).</summary>
+	public Action<bool> HoverChanged { get; set; }
+
 	/// <summary>The frame of the last press <see cref="InterceptPress"/> took, or null when it left the press to the card.</summary>
 	private ulong? takenPressFrame;
 
@@ -89,35 +92,23 @@ public partial class CardScene : Control
 		// An option's CardId is -1, which would read as a pass.
 		EmitSignal(SignalName.Selected, option?.OptionId ?? CardId);
 	}
-	// Both handlers are null-guarded on Current: a CardScene can now be rendered outside the hand
-	// (a Bulletin in a modal or the trigger context), where FactionHandDisplay.Current may not exist.
-	// MouseExited in particular ignored triggersEmphasis, so TriggersEmphasis(false) was not enough.
-	private void CardButton_MouseEntered()
-	{
-		if (triggersEmphasis && option != null)
-		{
-			FactionHandDisplay.Current?.ShowFaceEmphasis(optionFace);
-			CardTargetPreviewDisplay.ShowOption(option);
-		}
-		else if (triggersEmphasis)
-		{
-			FactionHandDisplay.Current?.ShowCardEmphasis(CardId);
-			// Inside the triggersEmphasis guard on purpose: the CardScene copies rendered in the
-			// trigger-context panel, the history popup and the presentation modals all clear that flag,
-			// and none of them should be able to paint the board.
-			CardTargetPreviewDisplay.Show(CardId);
-		}
+	private void CardButton_MouseEntered() => HoverChanged?.Invoke(true);
+	private void CardButton_MouseExited() => HoverChanged?.Invoke(false);
 
-	}
-	private void CardButton_MouseExited()
+	/// <summary>Lights this card's targets on the board, or takes them away again. Clearing leaves another card's targets alone.</summary>
+	public void PreviewTargets(bool shown)
 	{
-		DebugUtilities.PrintPeerFinest($"Mouse exited card with ID: {CardId}");
-		FactionHandDisplay.Current?.HideCardEmphasis();
-		// Ownership-checked rather than unconditional: Godot can deliver this exit after the next
-		// card's MouseEntered, and clearing then would blank a preview that has already moved on.
-		// Unguarded by triggersEmphasis so a card that stops emphasising mid-hover still cleans up.
-		if (option != null) CardTargetPreviewDisplay.ClearOption(option.OptionId);
+		if (option != null && shown) CardTargetPreviewDisplay.ShowOption(option);
+		else if (option != null) CardTargetPreviewDisplay.ClearOption(option.OptionId);
+		else if (shown) CardTargetPreviewDisplay.Show(CardId);
 		else CardTargetPreviewDisplay.Clear(CardId);
+	}
+
+	/// <summary>Draws the same face as another card, option or not.</summary>
+	public void ShowCopyOf(CardScene other)
+	{
+		if (other.option != null) ShowFace(other.optionFace);
+		else ShowCard(other.CardId);
 	}
 
 	public void ShowCard(int cardId)
@@ -239,15 +230,6 @@ public partial class CardScene : Control
 	{
 		SetAvailability(activatable ? CardAvailability.Available : CardAvailability.Unavailable);
 	}
-	/// <summary>
-	/// Nothing to do with <see cref="SetEmphasized"/> despite the shared word: this is about whether
-	/// hovering the card drives the hand's enlarged preview and the board target overlay.
-	/// </summary>
-	public void TriggersEmphasis(bool triggersEmphasis)
-	{
-		this.triggersEmphasis = triggersEmphasis;
-	}
-
 	/// <summary>The folded corner for a card drawn this round or last. Only the hand fan sets it.</summary>
 	public void SetRecentlyDrawn(bool recentlyDrawn) => GetNode<Control>("%RecentlyDrawnFold").Visible = recentlyDrawn;
 
@@ -260,8 +242,6 @@ public partial class CardScene : Control
 	/// The sweep runs off the shader's own clock, which every card shares — so cards emphasised together
 	/// gleam together, and one turned on mid-cycle joins the sweep wherever it already is rather than
 	/// starting a pass of its own. See CardReflection.gdshader for why that clock cannot be reset.
-	///
-	/// Not to be confused with <see cref="TriggersEmphasis"/>.
 	/// </summary>
 	public void SetEmphasized(bool emphasized)
 	{

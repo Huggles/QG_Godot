@@ -5,6 +5,7 @@ using System;
 public sealed class RulesetPicker
 {
     private readonly OptionButton _option;
+    private readonly Label _label;
 
     /// <summary>The player picked a ruleset, by id, or null for the standard game. Not raised by <see cref="Select"/>.</summary>
     public event Action<string> Changed;
@@ -14,7 +15,7 @@ public sealed class RulesetPicker
         HBoxContainer row = new() { Name = "RulesetRow" };
         row.AddThemeConstantOverride("separation", 12);
 
-        Label label = new()
+        _label = new Label
         {
             Text = "GAMEOPTS_RULESET_LABEL",
             CustomMinimumSize = new Vector2(130, 0),
@@ -29,7 +30,7 @@ public sealed class RulesetPicker
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
         };
 
-        row.AddChild(label);
+        row.AddChild(_label);
         row.AddChild(_option);
         after.AddSibling(row);
 
@@ -82,6 +83,13 @@ public sealed class RulesetPicker
         _option.Select(0);
         _option.Disabled = true;
         _option.TooltipText = "GAMEOPTS_RULESET_FIXED_TOOLTIP";
+    }
+
+    /// <summary>The label's width and the dropdown's height, for a screen that lays its rows out larger.</summary>
+    public void SetSize(float labelWidth, float height)
+    {
+        _label.CustomMinimumSize = new Vector2(labelWidth, 0);
+        _option.CustomMinimumSize = new Vector2(160, height);
     }
 
     public void SetEditable(bool editable) => _option.Disabled = !editable;

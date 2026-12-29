@@ -43,7 +43,7 @@ public partial class FactionInfoRow : Control
 	private const float SlideRate = 14f;
 	private const float Notch = 18f;
 	/// <summary>The pennant's height at rest, and the headroom its cloth gets for the ripple.</summary>
-	private const float Height = 52f;
+	public const float Height = 52f;
 	private const float RippleMargin = 8f;
 
 	private ShaderMaterial _cloth;
@@ -161,6 +161,7 @@ public partial class FactionInfoRow : Control
 	{
 		// The row is rebuilt when players join or leave: drop the popup if one of these pills owns it.
 		if (HasPilePopup) foreach (Control pile in Piles) PileDetailPopup.Current.HideFor(pile);
+		PhoneLayout.Changed -= RefreshFans;
 		if (EventBus.Instance != null)
 		{
 			EventBus.Instance.FactionScoredPoints -= OnFactionScoredPoints;
@@ -243,6 +244,7 @@ public partial class FactionInfoRow : Control
 		SetUnitCounts();
 		SetCardCounts();
 
+		PhoneLayout.Changed += RefreshFans;
 		EventBus.Instance.FactionScoredPoints += OnFactionScoredPoints;
 		EventBus.Instance.UnitDeployed += OnUnitDeployed;
 		EventBus.Instance.UnitRemoved += OnUnitRemoved;
@@ -496,7 +498,8 @@ public partial class FactionInfoRow : Control
 
 	// ── Mini fans of cards in play ───────────────────────────────────────────
 
-	private static readonly Vector2 FanCardSize = new(15f, 21f);
+	/// <summary>Larger on the phone, where a fan has to be big enough to tap.</summary>
+	private static Vector2 FanCardSize => PhoneLayout.IsActive ? new(23f, 32f) : new(15f, 21f);
 	/// <summary>How far each card's bottom edge sits below the flag's top edge, tucked behind the cloth.</summary>
 	private const float FanTuck = 6f;
 	/// <summary>How far below a card's bottom edge the cards turn around, which spreads them like a hand.</summary>
@@ -508,16 +511,20 @@ public partial class FactionInfoRow : Control
 	private const float FanMaxTilt = 15f;
 	/// <summary>Clearance kept between a fan and the edges of its half of the flag.</summary>
 	private const float FanEdgeMargin = 2f;
+	/// <summary>How far down the flag a fan can still be tapped on the phone: to just above the deck count.</summary>
+	private const float PhoneFanReach = 17f;
 
 	/// <summary>
 	/// One fan of played cards sticking out of the top of the flag (see <see cref="MiniCardTextures"/>):
 	/// status cards face up over the left half, response cards face down (their card back) over the
 	/// right. <see cref="Zone"/> is the hover target, an unrotated box around the part of the fan that
-	/// shows above the flag.
+	/// shows above the flag; on the phone it fills this half of the flag's width and reaches onto the flag.
 	/// </summary>
 	private sealed class CardFan
 	{
 		public Control Zone;
+		/// <summary>Holds the drawn cards, behind the flag; the zone itself is in front of it.</summary>
+		public Control Holder;
 		public Texture2D Texture;
 		/// <summary>The middle of this fan's half of the flag.</summary>
 		public float CenterX;
@@ -533,14 +540,28 @@ public partial class FactionInfoRow : Control
 		CardFan fan = new()
 		{
 			Zone = new Control { Name = name, MouseFilter = MouseFilterEnum.Stop, Visible = false },
+			Holder = new Control { Name = name + "Cards", MouseFilter = MouseFilterEnum.Ignore, Visible = false },
 			Texture = texture,
 			CenterX = centerX,
 		};
 		AddChild(fan.Zone);
+		AddChild(fan.Holder);
 		// Behind the cloth, so the flag covers the cards' bottom edge and the player name stays clear.
-		MoveChild(fan.Zone, 0);
+		MoveChild(fan.Holder, 0);
 		WirePileHover(fan.Zone);
 		return fan;
+	}
+
+	/// <summary>Lays both fans out again for the size this layout draws them at.</summary>
+	private void RefreshFans()
+	{
+		foreach (CardFan fan in new[] { _statusFan, _responseFan })
+		{
+			if (fan == null) continue;
+			int count = fan.Shown;
+			fan.Shown = -1;
+			SetFan(fan, count);
+		}
 	}
 
 	/// <summary>
@@ -559,15 +580,13 @@ public partial class FactionInfoRow : Control
 				Texture = fan.Texture,
 				ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
 				StretchMode = TextureRect.StretchModeEnum.Scale,
-				Size = FanCardSize,
-				PivotOffset = new Vector2(FanCardSize.X / 2, FanCardSize.Y + FanPivotDrop),
 				MouseFilter = MouseFilterEnum.Ignore,
 			};
-			fan.Zone.AddChild(card);
+			fan.Holder.AddChild(card);
 			fan.Cards.Add(card);
 		}
 		for (int i = 0; i < fan.Cards.Count; i++) fan.Cards[i].Visible = i < count;
-		fan.Zone.Visible = count > 0;
+		fan.Zone.Visible = fan.Holder.Visible = count > 0;
 		if (count == 0)
 		{
 			if (HasPilePopup) PileDetailPopup.Current.HideFor(fan.Zone);
@@ -587,14 +606,23 @@ public partial class FactionInfoRow : Control
 		// that the pennant's own button takes the mouse.
 		float extent = half * step + swing;
 		float top = FanTuck - FanCardSize.Y - 1f;
-		fan.Zone.Position = new Vector2(fan.CenterX - extent, top);
-		fan.Zone.Size = new Vector2(2 * extent, -top);
+		float bottom = 0f;
+		float reach = extent;
+		if (PhoneLayout.IsActive)
+		{
+			bottom = PhoneFanReach;
+			reach = Head / 4;
+		}
+		fan.Zone.Position = new Vector2(fan.CenterX - reach, top);
+		fan.Zone.Size = new Vector2(2 * reach, bottom - top);
 
-		Vector2 pivot = new Vector2(fan.CenterX, FanTuck + FanPivotDrop) - fan.Zone.Position;
+		Vector2 pivot = new Vector2(fan.CenterX, FanTuck + FanPivotDrop);
 		for (int i = 0; i < count; i++)
 		{
 			TextureRect card = fan.Cards[i];
 			float offset = i - half;
+			card.Size = FanCardSize;
+			card.PivotOffset = new Vector2(FanCardSize.X / 2, FanCardSize.Y + FanPivotDrop);
 			card.Position = pivot + new Vector2(offset * step, 0) - card.PivotOffset;
 			card.RotationDegrees = offset * tilt;
 		}

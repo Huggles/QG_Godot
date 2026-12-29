@@ -1774,6 +1774,10 @@ msgstr "{0} is aan de beurt"
 msgid "HUD_INTRO_SKIP"
 msgstr "Esc   intro overslaan"
 
+#. en: Tap and hold   skip intro
+msgid "HUD_INTRO_SKIP_PHONE"
+msgstr "Tik en houd vast   intro overslaan"
+
 #. en: You
 msgid "HUD_INTRO_YOU"
 msgstr "Jij"

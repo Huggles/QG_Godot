@@ -109,6 +109,14 @@ public static class ExpansionLoader
     private static void Load(LoadedExpansion expansion)
     {
         string id = expansion.Manifest.Id;
+        if (OS.HasFeature("mobile"))
+        {
+            // No DLC depot on a phone, and Android has no install folder to look in.
+            expansion.Error = "not available on phones";
+            DebugUtilities.PrintPeer($"Expansions: '{id}' unavailable, phones have no expansions");
+            return;
+        }
+
         List<string> candidates = CandidatePaths(expansion.Manifest.Assembly);
         string path = candidates.FirstOrDefault(File.Exists);
         if (path == null)

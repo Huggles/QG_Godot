@@ -101,13 +101,11 @@ public partial class TriggerContextDisplay : Control, LoadableUI
 
 	public void LoadUI()
 	{
-		CardSceneNode.TriggersEmphasis(false);
 		CardSceneNode.SetClickable(false);
 		// Hovering the slot card does nothing, so clicks go through it to the country or unit it covers.
 		CardSceneNode.SetMousePassthrough(true);
 		Panel.Visible = false;
 
-		FlightCard.TriggersEmphasis(false);
 		FlightCard.SetClickable(false);
 		FlightCard.SetMousePassthrough(true);
 		// Built at pop-in size and scaled down on landing, so its text never renders upscaled.
@@ -351,7 +349,6 @@ public partial class TriggerContextDisplay : Control, LoadableUI
 		AddChild(copy);
 		copy.SetAnchorsPreset(LayoutPreset.TopLeft);
 		copy.PivotOffset = Vector2.Zero;
-		copy.TriggersEmphasis(false);
 		copy.SetClickable(false);
 		copy.SetMousePassthrough(true);
 		copy.Size = slot.Size;

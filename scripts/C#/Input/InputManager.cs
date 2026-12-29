@@ -418,6 +418,7 @@ public partial class InputManager : Node2D
 		{
 			Current = this;
 			Camera.Enabled = true;
+			AddChild(new BoardTouch { Name = "BoardTouch" });
 			// Deferred: the board sits under containers whose layout pass has not necessarily run by
 			// the time the Player scene is ready, and framing it means measuring its rect.
 			Callable.From(FrameBoard).CallDeferred();
@@ -486,16 +487,32 @@ public partial class InputManager : Node2D
 		if (bounds == null) return;
 
 		Rect2 board = bounds.Value;
-		Camera.LimitLeft = Mathf.RoundToInt(board.Position.X);
-		Camera.LimitTop = Mathf.RoundToInt(board.Position.Y);
-		Camera.LimitRight = Mathf.RoundToInt(board.End.X);
-		Camera.LimitBottom = Mathf.RoundToInt(board.End.Y);
+		Vector2 extra = ExtraReach(board);
+		Camera.LimitLeft = Mathf.RoundToInt(board.Position.X - extra.X);
+		Camera.LimitTop = Mathf.RoundToInt(board.Position.Y - extra.Y);
+		Camera.LimitRight = Mathf.RoundToInt(board.End.X + extra.X);
+		Camera.LimitBottom = Mathf.RoundToInt(board.End.Y + extra.Y);
 
 		Camera.GlobalPosition = ClampToBoard(Camera.GlobalPosition, board);
 	}
 
 	/// <summary>Where the camera ends up when put at <paramref name="at"/>, which a running tween may take past the board.</summary>
 	public Vector2 ClampToBoard(Vector2 at) => NodeUtilities.Instance?.BoardBounds is Rect2 board ? ClampToBoard(at, board) : at;
+
+	/// <summary>How far, in board units, the phone can always pan from the middle of the board, sideways and up or down.</summary>
+	private static readonly Vector2 PHONE_ROOM = new(500f, 750f);
+
+	/// <summary>
+	/// What the phone may show past each edge of the backdrop: just enough to leave
+	/// <see cref="PHONE_ROOM"/> when zoomed out, where the backdrop is hardly larger than the screen.
+	/// Game.tscn paints the backdrop past its own edges for this. Zero on the desktop.
+	/// </summary>
+	private Vector2 ExtraReach(Rect2 board)
+	{
+		if (!PhoneLayout.IsActive) return Vector2.Zero;
+		Vector2 halfView = GetViewport().GetVisibleRect().Size / (2f * Camera.Zoom);
+		return (PHONE_ROOM + halfView - board.Size / 2f).Max(Vector2.Zero);
+	}
 
 	private Vector2 ClampToBoard(Vector2 at, Rect2 board)
 	{
@@ -504,11 +521,12 @@ public partial class InputManager : Node2D
 		// half-extent under half the board, but Max guards the degenerate case anyway — an inverted
 		// range would otherwise snap the camera to the far edge.
 		Vector2 halfExtent = GetViewport().GetVisibleRect().Size / (2f * Camera.Zoom);
-		Vector2 min = board.Position + halfExtent;
-		Vector2 max = board.End - halfExtent;
+		Vector2 extra = ExtraReach(board);
+		Vector2 min = board.Position + halfExtent - extra;
+		Vector2 max = board.End - halfExtent + extra;
 		// The tilted 3D view reaches further north than the flat one, so it has to stop sooner,
 		// except to show a country: that one belongs in the middle, as in 2D.
-		if (Board3D.Active is { IsVisiting: false } tilted) min.Y = Mathf.Max(min.Y, tilted.NorthLimit(Camera.Zoom.Y, CameraLocked));
+		if (Board3D.Active is { IsVisiting: false } tilted) min.Y = Mathf.Max(min.Y, tilted.NorthLimit(Camera.Zoom.Y, CameraLocked) - (CameraLocked ? 0 : extra.Y));
 		return new Vector2(
 			Mathf.Clamp(at.X, min.X, Mathf.Max(min.X, max.X)),
 			Mathf.Clamp(at.Y, min.Y, Mathf.Max(min.Y, max.Y)));
@@ -549,7 +567,8 @@ public partial class InputManager : Node2D
 
 	/// <summary>
 	/// The furthest out the player may zoom: whatever still keeps the whole viewport inside the board,
-	/// falling back to <see cref="MIN_ZOOM_LEVEL"/> when there is no board to measure against.
+	/// falling back to <see cref="MIN_ZOOM_LEVEL"/> when there is no board to measure against. On the
+	/// phone it is the opening view: the whole map, which any further out would only make smaller.
 	/// </summary>
 	private float MinZoomLevel
 	{
@@ -558,6 +577,8 @@ public partial class InputManager : Node2D
 			Rect2? bounds = NodeUtilities.Instance?.BoardBounds;
 			if (bounds == null || bounds.Value.Size.X <= 0 || bounds.Value.Size.Y <= 0)
 				return MIN_ZOOM_LEVEL;
+			if (PhoneLayout.IsActive && NodeUtilities.Instance.BoardFrameBounds is Rect2 frame)
+				return Mathf.Max(MIN_ZOOM_LEVEL, FitZoom(frame));
 
 			Vector2 viewport = GetViewport().GetVisibleRect().Size;
 			float fitZoom = Mathf.Max(viewport.X / bounds.Value.Size.X, viewport.Y / bounds.Value.Size.Y);
@@ -584,6 +605,30 @@ public partial class InputManager : Node2D
 		// Global, to agree with ApplyCameraBounds — see the note there on the Player's parent offset.
 		Camera.GlobalPosition += delta;
 	}
+
+	/// <summary>Moves the camera so the board point at <paramref name="from"/> on the screen comes to <paramref name="to"/>.</summary>
+	public void PanBoard(Vector2 from, Vector2 to)
+	{
+		if (Camera == null) return;
+		Camera.GlobalPosition += BoardPointAt(from) - BoardPointAt(to);
+		ApplyCameraBounds();
+	}
+
+	/// <summary>Zooms by <paramref name="factor"/>, keeping the board point at <paramref name="around"/> on the screen in place.</summary>
+	public void ZoomBoard(float factor, Vector2 around)
+	{
+		if (Camera == null) return;
+		Vector2 reach = BoardPointAt(around) - BoardPointAt(GetViewport().GetVisibleRect().Size / 2f);
+		// The camera's own zoom, not the field: an animation moves the one without the other.
+		float before = Camera.Zoom.X;
+		zoom = before * factor;
+		ApplyZoom();
+		Camera.GlobalPosition += reach * (1f - before / Camera.Zoom.X);
+		ApplyCameraBounds();
+	}
+
+	private Vector2 BoardPointAt(Vector2 screen) => Board3D.Active?.BoardPointAt(screen)
+		?? Camera.GlobalPosition + (screen - GetViewport().GetVisibleRect().Size / 2f) / Camera.Zoom;
 
 	public override void _UnhandledInput(InputEvent e)
 	{

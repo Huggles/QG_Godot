@@ -101,6 +101,14 @@ public partial class Board3D : Node3D
 
     public Vector2 ToScreen(Vector2 boardPoint) => _camera.UnprojectPosition(ToWorld(boardPoint));
 
+    /// <summary>The 2D board point seen at a point on the screen, taking the board as flat.</summary>
+    public Vector2 BoardPointAt(Vector2 screen)
+    {
+        Vector3 origin = _camera.ProjectRayOrigin(screen), direction = _camera.ProjectRayNormal(screen);
+        Vector3 ground = origin + direction * (origin.Y / Mathf.Max(-direction.Y, 0.05f));
+        return new Vector2(ground.X, ground.Z) / BoardTerrain.Unit + _mapOrigin;
+    }
+
     /// <summary>Puts an effect over a 2D board point, so many units above the ground there. It goes when the 3D board does.</summary>
     public void Place(Node3D effect, Vector2 boardPoint, float above)
     {
@@ -145,6 +153,9 @@ public partial class Board3D : Node3D
         _stripesDue = 0;
         ShowFlatBoard(false);
         _active = this;
+        // The phone may pan past the north limit, but the board opens on it.
+        Camera2D source = InputManager.Current.Camera;
+        source.GlobalPosition = source.GlobalPosition with { Y = Mathf.Max(source.GlobalPosition.Y, NorthLimit(source.Zoom.Y, false)) };
         foreach (CountryScene scene in scenes) scene.MirrorSmoke();
         SetProcessUnhandledInput(true);
         DebugUtilities.PrintPeer($"Board3D built in {Time.GetTicksMsec() - started} ms");

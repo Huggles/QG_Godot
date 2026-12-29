@@ -51,6 +51,11 @@ public sealed class ExpansionToggles
             box.SetPressedNoSignal(wanted.Contains(id) && ExpansionRegistry.Find(id)?.IsAvailable == true);
     }
 
+    public void SetVisible(bool visible)
+    {
+        foreach (CheckBox box in _boxes.Values) box.Visible = visible;
+    }
+
     /// <summary>Whether this player may change the boxes. The lobby's never are: the host dialog fixed them.</summary>
     public void SetEditable(bool editable)
     {

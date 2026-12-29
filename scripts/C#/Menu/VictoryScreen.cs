@@ -15,7 +15,9 @@ public partial class VictoryScreen : MenuModal
     /// <summary>True while the screen is up; the game's Escape menu stays shut meanwhile.</summary>
     public static bool IsOpen { get; private set; }
 
-    private static readonly PackedScene Scene = GD.Load<PackedScene>("res://scenes/menu/VictoryScreen.tscn");
+    // On first use: Android runs static initializers while this very scene is still loading its script.
+    private static PackedScene _scene;
+    private static PackedScene Scene => _scene ??= GD.Load<PackedScene>("res://scenes/menu/VictoryScreen.tscn");
 
     private static readonly Color AxisColor   = new("#d98a8a");
     private static readonly Color AlliesColor = new("#8aa9d9");

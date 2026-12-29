@@ -284,6 +284,12 @@ places, the current turn step's fill and the prompt bar's border, so it still re
 **Not restyled:** the commander message (tutorial art), the turn badge (art), and the debug
 overlays.
 
+### Hand pop-up
+
+The card under the mouse (or finger) is shown large just above the hand: 400×560 on the desktop,
+500×700 on the phone, growing from 90% in 0.1 seconds. The hand itself does not move or restack, and the
+pop-up lets the mouse through, so each card keeps its own strip to hover.
+
 ### Phone layout
 
 `PhoneLayout` (autoload) turns it on for a mobile device, or a window whose short side is under 440
@@ -292,19 +298,40 @@ layout; `PhoneHud` moves things while the phone layout is on and puts them back 
 
 - **Nothing in the corners.** They are rounded and one side has the camera. Keep HUD at least
   `PhoneLayout.SideInset` from the left and right edges, and `PhoneLayout.CornerInset` when it also
-  touches the top or bottom edge. Both are for the phone; `CornerInset` is 0 on a desktop.
+  touches the top or bottom edge. Both are for the phone; `CornerInset` is 0 on a desktop. The toolbar is
+  the exception: it stands at `SideInset`, in line with the flags above it.
+- **Main menu.** No multiplayer and no extras. The other buttons are 124 high with a 60 caption, on Olive
+  glass with an 8px Brass bar; Settings and Quit share a row.
+- **Menu screens.** The card fills the screen, its content `PhoneLayout.SideInset` from the sides, without
+  section headers, hints or a BrassFrame. `PhoneMenu.Enlarged` gives the menu theme at 1.6× text with a 64
+  gap between dropdown rows. Controls are at least 100 high, Back and the primary button 120.
+- **Skirmish.** Title, scenario, description, seed, ruleset and the buttons on the left; the six factions over
+  the full height on the right. No checkboxes: the opening discard and the faction intro are always on,
+  expansions always off.
 - **Touch size.** The toolbar, prompt bar and skip buttons are drawn at 1.5×.
+- **Toolbar.** Fades to 20% after 4 seconds without use (`ToolbarHider`). The first tap on it only brings it
+  back; its buttons work once it shows. It stays while something it opened is up or a chat message is unread.
+- **Flags.** The flagpole is drawn at up to 1.75×, as large as fits above the toolbar. The status and response
+  cards on a flag are half as large again (23×32), and can also be tapped on the top third of the flag.
 - **Prompt bar.** Under the turn steps while a hand is up, at the bottom otherwise, so it never lies
   over a country the player has to hold.
-- **Hand.** The first tap on a card only grows the hand to half the screen. From there a card is
-  played only by dragging it above the hand, as on the desktop. A discard still picks with taps. A tap anywhere else shrinks the hand. The toolbar and skip buttons hide
-  while it is grown.
+- **Hand.** Cards are 1.25× the desktop size and stand 1.45× as far apart, fanned 7° instead of 10° per
+  card, so each shows a strip a fingertip can hit. The hand is always centred on the screen; one too wide to
+  clear the toolbar closes up a little. A finger held on it shows the card under it as a large
+  pop-up, 500×700, and sliding sideways goes from card to card. Moving up picks the card up; it is
+  played by letting go above the hand. The pop-up goes when the finger lifts. A discard picks with a
+  short tap (under 0.3 seconds), so holding a card only reads it.
 - **History strip.** The newest 10 badges only, 124 wide, filling the screen's height. Place what
   stands beside it at `PhoneLayout.HistoryInset` from the right edge.
 - **Chat.** Closed until the toolbar's chat button opens it, drawn at 1.5× over the toolbar, and lifted
   over the on-screen keyboard while typing. A Brass dot on the button marks an unread player message.
+- **Camera.** One finger pans the board and two pinch to zoom (`BoardTouch`). The board point under the
+  fingers stays under them. A press that starts on the HUD never moves the board.
+  Zoomed out is the opening view of the whole map, with room to pan to all sides.
 - **Hold ring.** A board target is held for 1 second (`HoldToTarget`): a Brass arc, 12 thick at a
-  radius of 78, fills clockwise from the top on an Olive glass track. Lifting or sliding off cancels.
+  radius of 78, fills clockwise from the top on an Olive glass track, 210 beside the finger on the side with the most
+  screen left. Lifting or sliding off cancels.
+  Holding anywhere skips the faction intro the same way.
 
 ### In-game modals
 

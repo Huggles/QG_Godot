@@ -81,7 +81,6 @@ public partial class HistoryDetailPopup : Control, LoadableUI
     /// <summary>How every card in this popup is drawn, source card and target cards alike.</summary>
     private static void AsHistoryCard(CardScene card)
     {
-        card.TriggersEmphasis(false);   // a history hover must not drive the hand's card preview
         card.SetClickable(false);
         card.SetActivatable(true);      // clears the red "cannot use this" scrim
         card.SetMousePassthrough(true); // the popup floats over the board; it must not eat clicks

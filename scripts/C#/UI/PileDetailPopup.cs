@@ -82,7 +82,6 @@ public partial class PileDetailPopup : Control, LoadableUI
 		if (index < handCards.Count) return handCards[index];
 		CardScene card = CardScene.CardScenePackedPath.Instantiate<CardScene>();
 		handGrid.AddChild(card);
-		card.TriggersEmphasis(false);
 		card.SetClickable(false);
 		card.SetActivatable(true);
 		card.SetMousePassthrough(true);
@@ -162,7 +161,7 @@ public partial class PileDetailPopup : Control, LoadableUI
 		Grid.Columns = Mathf.Max(count, 1);
 		if (count <= 1) return FullCardSize;
 
-		Rect2 bounds = GetGlobalRect();
+		Rect2 bounds = Bounds;
 		float chrome = MarginChrome + (DetailPanel.GetThemeStylebox("panel")?.GetMinimumSize().X ?? 0f);
 		float width = bounds.End.X - ScreenMargin - (flag.GetGlobalRect().End.X + GapFromFlag) - chrome;
 		float height = bounds.Size.Y - 2 * ScreenMargin - chrome - TextReserve;
@@ -183,13 +182,15 @@ public partial class PileDetailPopup : Control, LoadableUI
 		return (FullCardSize * Mathf.Max(bestScale, 0.1f)).Floor();
 	}
 
+	/// <summary>The screen, less the toolbar on the phone: the lowest flags are right above it there.</summary>
+	private Rect2 Bounds => GetGlobalRect().GrowSide(Side.Bottom, -PhoneHud.ToolbarReserve);
+
 	private CardScene CardAt(int index)
 	{
 		if (index < cards.Count) return cards[index];
 
 		CardScene card = CardScene.CardScenePackedPath.Instantiate<CardScene>();
 		Grid.AddChild(card);
-		card.TriggersEmphasis(false);   // must not drive the hand's card preview
 		card.SetClickable(false);
 		card.SetActivatable(true);      // clears the red "cannot use this" scrim
 		card.SetMousePassthrough(true); // the popup must not take the mouse off the pill
@@ -229,7 +230,7 @@ public partial class PileDetailPopup : Control, LoadableUI
 		DetailPanel.Size = size;
 
 		Rect2 anchor = flag.GetGlobalRect();
-		Rect2 bounds = GetGlobalRect();
+		Rect2 bounds = Bounds;
 		float x = Mathf.Min(anchor.End.X + GapFromFlag, bounds.End.X - size.X - ScreenMargin);
 		float y = Mathf.Clamp(
 			anchor.Position.Y + anchor.Size.Y * 0.5f - size.Y * 0.5f,

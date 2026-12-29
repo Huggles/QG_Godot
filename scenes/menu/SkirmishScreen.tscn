@@ -47,6 +47,7 @@ grow_vertical = 2
 theme = ExtResource("4_theme")
 
 [node name="Margin" type="MarginContainer" parent="Card" unique_id=1502117002]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/margin_left = 24
 theme_override_constants/margin_top = 12
@@ -54,14 +55,17 @@ theme_override_constants/margin_right = 24
 theme_override_constants/margin_bottom = 8
 
 [node name="Layout" type="VBoxContainer" parent="Card/Margin" unique_id=1502117003]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 22
 
 [node name="Header" type="VBoxContainer" parent="Card/Margin/Layout" unique_id=1502117004]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = -4
 
 [node name="Kicker" type="Label" parent="Card/Margin/Layout/Header" unique_id=1502117005]
+unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"MenuKicker"
 text = "SKIRMISH_KICKER"
@@ -72,6 +76,7 @@ theme_type_variation = &"MenuTitle"
 text = "SKIRMISH_TITLE"
 
 [node name="HeaderRule" type="HSeparator" parent="Card/Margin/Layout" unique_id=1502117006]
+unique_name_in_owner = true
 layout_mode = 2
 
 [node name="Columns" type="HBoxContainer" parent="Card/Margin/Layout" unique_id=1502117007]
@@ -80,11 +85,13 @@ size_flags_vertical = 3
 theme_override_constants/separation = 48
 
 [node name="Left" type="VBoxContainer" parent="Card/Margin/Layout/Columns" unique_id=1502117008]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 14
 
 [node name="ScenarioLabel" type="Label" parent="Card/Margin/Layout/Columns/Left" unique_id=866633671]
+unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"MenuSection"
 text = "SKIRMISH_HDR_SCENARIO"
@@ -95,6 +102,7 @@ custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 
 [node name="DescriptionPanel" type="PanelContainer" parent="Card/Margin/Layout/Columns/Left" unique_id=2129022782]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 150)
 layout_mode = 2
 theme_type_variation = &"MenuInset"
@@ -109,11 +117,13 @@ text = "SKIRMISH_DESCRIPTION_PLACEHOLDER"
 fit_content = true
 
 [node name="OptionsGap" type="Control" parent="Card/Margin/Layout/Columns/Left" unique_id=1502117009]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 8)
 layout_mode = 2
 mouse_filter = 2
 
 [node name="OptionsLabel" type="Label" parent="Card/Margin/Layout/Columns/Left" unique_id=1502117010]
+unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"MenuSection"
 text = "SKIRMISH_HDR_OPTIONS"
@@ -123,6 +133,7 @@ layout_mode = 2
 theme_override_constants/separation = 12
 
 [node name="SeedLabel" type="Label" parent="Card/Margin/Layout/Columns/Left/SeedRow" unique_id=1197556295]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(130, 0)
 layout_mode = 2
 text = "GAMEOPTS_SEED_LABEL"
@@ -153,6 +164,7 @@ tooltip_text = "GAMEOPTS_FACTION_INTRO_TOOLTIP"
 text = "GAMEOPTS_FACTION_INTRO"
 
 [node name="Right" type="VBoxContainer" parent="Card/Margin/Layout/Columns" unique_id=1502117013]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 14
@@ -184,6 +196,7 @@ theme_type_variation = &"MenuMuted"
 text = "You command 6 factions"
 
 [node name="Footer" type="HBoxContainer" parent="Card/Margin/Layout" unique_id=1502117015]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 16
 
@@ -192,6 +205,7 @@ unique_name_in_owner = true
 layout_mode = 2
 
 [node name="FooterSpacer" type="Control" parent="Card/Margin/Layout/Footer" unique_id=1502117016]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
@@ -201,7 +215,8 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(340, 64)
 layout_mode = 2
 
-[node name="BrassFrame" type="ColorRect" parent="Card"]
+[node name="CardFrame" type="ColorRect" parent="Card"]
+unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("bf_script")

@@ -9,6 +9,10 @@
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_kb8kt"]
 resource_local_to_scene = true
 bg_color = Color(0, 0, 0, 1)
+expand_margin_left = 1000.0
+expand_margin_top = 1000.0
+expand_margin_right = 1000.0
+expand_margin_bottom = 1000.0
 
 [node name="Game" type="Node2D" unique_id=349124145]
 
