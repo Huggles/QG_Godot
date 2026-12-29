@@ -16,6 +16,7 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 config/name="Quartermaster General WW2"
 config/version="0.9.14"
+config/quit_on_go_back=false
 run/main_scene="res://scenes/menu/MainScene.tscn"
 config/features=PackedStringArray("4.7", "C#", "Forward Plus")
 boot_splash/show_image=false
@@ -141,6 +142,7 @@ locale/translations=PackedStringArray("res://localization/en.po", "res://localiz
 
 [rendering]
 
+renderer/rendering_method.android="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
 environment/defaults/default_clear_color=Color(1, 1, 1, 1)
 
