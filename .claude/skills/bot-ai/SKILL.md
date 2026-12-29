@@ -77,7 +77,7 @@ Rules (`Rules/`), with the prompt kinds they answer:
    `bot_plan_keep` (3) first cards; each kept card carries its plan (the cards for our turns 2 and 3).
    Logged `PLANS X 3 turns in N ms: A > B > C = v; ...`. `bot_own_plans=none` restores the pre-plan search.
 4. **Search** each kept card against enemy replies: `IsmctsSearch.Values` (AI seats) or `PimcSearch.Values`. The result is
-   each card's **gain over passing**, in VP. Since 2026-12-03 the gain is the mean of the per-deal differences (card lane minus pass lane on the same deal) with the top and bottom `bot_ismcts_trim` (10%) cut: one enemy tree choice flipping between lanes swung single deals by 34 VP. Logged `ISMCTS X 2x24 passes, depth D (plans), N cards in M ms: card=v ...`.
+   each card's **gain over passing**, in VP. Since 2026-12-03 the gain is the mean of the per-deal differences (card lane minus pass lane on the same deal) with the top and bottom `bot_ismcts_trim` (10%) cut: one enemy tree choice flipping between lanes swung single deals by 34 VP. Logged `ISMCTS X 2x12 passes (n dropped early), depth D (plans), N cards in M ms: card=v ...`.
 5. Total = `search + later + threat`. **Reallocate Resources** stays only if it beats the best other play by
    `bot_reallocate_lead` (1.5x). Logged `REALLOCATE ...` when dropped.
 6. **The die** (`bot_die`, default all): every play within `max(bot_die_margin 1 VP, bot_die_margin_share 15% of best)` of
@@ -161,8 +161,13 @@ Pieces of supporting code: `VpMath` (exact VP formula and reach), `MapDistance` 
 - **Lanes**: every root choice (each card + pass) is searched over the **same deals and dice**, in its own subtree, so the
   luck of the deal cannot decide (before lanes, do-nothing cards came out ±10 VP). Lanes share nothing: thread count
   never changes a pick. Each lane still grows its own enemy tree, so an enemy choice can flip between lanes on one deal (the UK battling Western Europe on the last ply, past Germany's answer); the trimmed paired gain keeps such a flip from deciding.
-- **Tree**: `bot_ismcts_trees` (2) × `bot_ismcts_iterations` (24) passes. Enemy choices minimise our value, teammates
+- **Tree**: `bot_ismcts_trees` (2) × at most `bot_ismcts_iterations` (12) passes. Enemy choices minimise our value, teammates
   maximise it (UCB, `bot_ismcts_c` 0.7, widening 1+√n). Past the tree, every other faction plays its best build or battle a turn (`bot_ismcts_build_battle_replies`, all: one copy each of Build Army, Build Navy, Land Battle, Sea Battle on a fork, the worst board for us kept for an enemy, the best for a teammate; a random card if it holds none). A random card let the Soviets leave Moscow and the Ukraine open, so Italy's march there looked worth 25 VP (2026-12-03).
+- **Stops when clear** (2026-12-29): after 4 and 8 passes a tree (`bot_ismcts_checks`, `none` = off) a card further behind the best than the die's
+  margin and `bot_ismcts_clear` (1.5) standard errors of their paired difference is dropped, and the search ends once one card is left
+  (`StillClose`). It keeps its gap to the card it lost to. Reallocate and over-budget cards may be refused later, so they never drop another card.
+  Counted in passes, not time, so a seed still replays anywhere. Against 24 passes on the same positions: 30% of the board copies, 56 of 58 picks the
+  same, no worse by an independent search. `bot_ismcts_iterations=24 bot_ismcts_checks=none` restores the old search.
 - **Empty-space battles in the search**: a projection tries an empty space only where it sets off one of the battler's table cards (one empty space if nothing else is left), and `Legal` leaves out a battle card with nothing to hit or trigger. 90% of the battle targets tried were empty spaces, all worth exactly 0; dropping them cut applies 17% and the search 21% on the same positions (2026-12-07).
 - **Our own later turns**: with plans, the lane plays its plan's card on our turns 2 and 3 (the best card on a fork when
   the planned one is no longer legal). Without plans, `bot_ismcts_own_all`: try every legal card, keep the best board.
@@ -182,7 +187,7 @@ Pieces of supporting code: `VpMath` (exact VP formula and reach), `MapDistance` 
   back (keep value below an average draw); at the searching faction's Discard step on a fork, Rosie puts back those
   still in hand. Other factions' hands are dealt, so they put back nothing.
 - A Status/Response root that our own next turn fires gets a small bonus (`bot_own_trigger`, 5% of its gain × fired share).
-- Cost (16 threads, 8-round base game, 2026-12-07): a search takes ~1 s in round 1 and ~4–5 s in rounds 4–6 (27–36 s of
+- Cost before the 2026-12-29 speed work (stopping when clear, no nested threads on forks; 16 threads, 8-round base game, 2026-12-07): a search takes ~1 s in round 1 and ~4–5 s in rounds 4–6 (27–36 s of
   CPU), then falls as the game end shortens it. The growth is reaction forecasts: as Status/Response cards fill the tables,
   each projected play opens reactions (Blitzkrieg, Bias for Action...) with their own greedy target picks; from round 2 to 5
   valuations went 83k → 293k and empty-space battles 0.6k → 53k. `bot_perf=true` profiles.

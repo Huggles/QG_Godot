@@ -614,7 +614,7 @@ public class GameStateCalculator
         {
             // Board factions, minor ones included: a French Army needs supply and build tags too.
             BoardState.MaskContext masks = board.BeginMasks();
-            System.Threading.Tasks.Parallel.ForEach(StaticGameData.BoardFactions,
+            ForEachFaction(board, StaticGameData.BoardFactions,
                 faction => CalculateBoardTagsForFaction(board, faction, masks));
 
             // Straight control writes global (non-faction-scoped) tags — run once after parallel
@@ -623,7 +623,7 @@ public class GameStateCalculator
         }
 
         if (scope.HasFlag(RecalcScope.Decks))
-            System.Threading.Tasks.Parallel.ForEach(StaticGameData.PlayableFactions,
+            ForEachFaction(board, StaticGameData.PlayableFactions,
                 faction => CalculatePlayedCardsForFaction(situation, faction));
 
         // Downstream of both heads, so it runs whenever anything at all moved.
@@ -635,9 +635,21 @@ public class GameStateCalculator
             foreach (Faction faction in StaticGameData.PlayableFactions)
                 ApplyExecutableStepTags(board, steps, executable, faction);
 
-            System.Threading.Tasks.Parallel.ForEach(StaticGameData.PlayableFactions,
+            ForEachFaction(board, StaticGameData.PlayableFactions,
                 faction => CalculateCardTagsForFaction(situation, faction));
         }
+    }
+
+    /// <summary>
+    /// Run <paramref name="calculate"/> for each faction: side by side on the live board, one after another on a fork.
+    /// The bot's search recalculates tens of thousands of forks a decision and already runs on every core, so
+    /// starting threads for each one cost more than the work itself. Factions write only their own tags, so the
+    /// order never changes the result.
+    /// </summary>
+    private static void ForEachFaction(BoardState board, List<Faction> factions, Action<Faction> calculate)
+    {
+        if (board.IsLive) System.Threading.Tasks.Parallel.ForEach(factions, calculate);
+        else foreach (Faction faction in factions) calculate(faction);
     }
 
     /// <summary>

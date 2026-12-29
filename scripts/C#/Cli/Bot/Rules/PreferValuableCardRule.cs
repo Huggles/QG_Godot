@@ -105,6 +105,9 @@ public sealed class PreferValuableCardRule : IBotLateRule
     /// <summary>Or this share of the best play's value, when more (<c>bot_die_margin_share</c>, 0.15).</summary>
     public static double MarginShare => CliArgs.GetDouble("bot_die_margin_share", 0.15);
 
+    /// <summary>How far below a best play worth <paramref name="best"/> a play may be and still go on the die.</summary>
+    private static double Margin(double best) => Math.Max(MarginVp, MarginShare * Math.Abs(best));
+
     /// <summary>Whether close plays are drawn by lot rather than the best always taken (<c>bot_die=all|none|AXIS|ALLIES</c>, all by default).</summary>
     public static bool RollsDie(Faction faction) => BotSides.Includes("bot_die", "all", faction);
 
@@ -177,8 +180,20 @@ public sealed class PreferValuableCardRule : IBotLateRule
             top = top.Where(i => kept.Contains(decision.Options[i].Id)).ToList();
             ids = top.Select(i => decision.Options[i].Id).ToList();
         }
+        // The search stops early on a card it compares as the pick below does: by its total, down to the die's margin.
+        Dictionary<int, int> optionOf = top.ToDictionary(i => decision.Options[i].Id, i => i);
+        IsmctsSearch.Comparison comparison = new(
+            gains =>
+            {
+                if (gains.Count == 0) return new Dictionary<int, double>();
+                Dictionary<int, double> sums = gains.ToDictionary(g => g.Key, g => g.Value + later[optionOf[g.Key]]);
+                double step = Math.Max(sums.Values.Max() - sums.Values.Min(), 1) / 9;
+                return sums.ToDictionary(s => s.Key, s => s.Value + BotThreats.Bonus(s.Key, faction) * step);
+            },
+            Margin,
+            top.Where(i => over.ContainsKey(i) || IsReallocate(decision.Options[i].Id)).Select(i => decision.Options[i].Id).ToHashSet());
         Dictionary<int, double> searched = top.Count < 2 && plans == null ? top.ToDictionary(i => decision.Options[i].Id, i => values[i].Value)
-            : tree ? IsmctsSearch.Values(ids, faction, plans) : PimcSearch.Values(ids, faction);
+            : tree ? IsmctsSearch.Values(ids, faction, plans, comparison) : PimcSearch.Values(ids, faction);
         List<int> found = top.Where(i => searched.ContainsKey(decision.Options[i].Id)).ToList();
         if (found.Count == 0) return;
 
@@ -229,7 +244,7 @@ public sealed class PreferValuableCardRule : IBotLateRule
         int pick = found.OrderByDescending(Total).ThenBy(i => i).First();
         Dictionary<int, double> chance = new();
         string note = null;
-        double best = Total(pick), margin = Math.Max(MarginVp, MarginShare * Math.Abs(best)), floor = best - margin;
+        double best = Total(pick), margin = Margin(best), floor = best - margin;
         // Copies of one card are one play: the best-valued copy goes on the die.
         List<int> near = found.Where(i => Total(i) > floor).OrderByDescending(Total).ThenBy(i => i)
             .GroupBy(i => decision.Options[i].Label).Select(g => g.First()).ToList();

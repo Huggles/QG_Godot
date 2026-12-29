@@ -20,8 +20,30 @@ using System.Threading.Tasks;
 /// </summary>
 public static class IsmctsSearch
 {
-    /// <summary>Passes through each root choice's subtree, per tree (<c>bot_ismcts_iterations</c>).</summary>
-    public static int Iterations => Math.Max(CliArgs.GetInt("bot_ismcts_iterations", 24), 1);
+    /// <summary>
+    /// Most passes through each root choice's subtree, per tree (<c>bot_ismcts_iterations</c>, 12). Over 126 card plays 12 made
+    /// the pick 24 did 94% of the time, for half the work (2026-12-29).
+    /// </summary>
+    public static int Iterations => Math.Max(CliArgs.GetInt("bot_ismcts_iterations", 12), 1);
+
+    /// <summary>
+    /// The passes after which cards clearly behind are dropped (<see cref="StillClose"/>), the search ending once one is left
+    /// (<c>bot_ismcts_checks</c>, "4,8"; "none" always plays every pass). Counted in passes, never in time, so a seed
+    /// replays the same game on a phone and a PC.
+    /// </summary>
+    private static List<int> Checks => CliArgs.Get("bot_ismcts_checks", "4,8").Split(',')
+        .Select(part => int.TryParse(part, out int passes) ? passes : 0).Where(passes => passes > 0 && passes < Iterations).Distinct().OrderBy(passes => passes).ToList();
+
+    /// <summary>How many standard errors behind the best card another must be to be dropped at a check (<c>bot_ismcts_clear</c>, 1.5).</summary>
+    public static double ClearErrors => CliArgs.GetDouble("bot_ismcts_clear", 1.5);
+
+    /// <summary>
+    /// What a check needs from the rule that picks. <paramref name="Totals"/> turns each card's gain into what the pick compares;
+    /// a card within <paramref name="Margin"/> of the best total may still be picked. A card in <paramref name="Conditional"/>
+    /// (Reallocate Resources, one over the card budget) may be refused afterwards, so being behind it drops no other card.
+    /// </summary>
+    public sealed record Comparison(Func<IReadOnlyDictionary<int, double>, Dictionary<int, double>> Totals, Func<double, double> Margin,
+        IReadOnlySet<int> Conditional);
 
     /// <summary>Trees, each its own run of deals, merged at the root (<c>bot_ismcts_trees</c>).</summary>
     public static int Trees => Math.Max(CliArgs.GetInt("bot_ismcts_trees", 2), 1);
@@ -93,8 +115,10 @@ public static class IsmctsSearch
     /// <summary>
     /// Each card's mean gain over passing, merged over the trees; a card no pass could play is left out. With <paramref name="plans"/>
     /// (<see cref="OwnPlans"/>), each root choice's lane plays its plan on our later turns, deep enough to reach the last of them.
+    /// With <paramref name="comparison"/>, a card clearly behind at one of the <see cref="Checks"/> gets no more passes.
     /// </summary>
-    public static Dictionary<int, double> Values(IReadOnlyList<int> cardIds, Faction faction, IReadOnlyDictionary<int, List<int>> plans = null)
+    public static Dictionary<int, double> Values(IReadOnlyList<int> cardIds, Faction faction, IReadOnlyDictionary<int, List<int>> plans = null,
+        Comparison comparison = null)
     {
         Stopwatch clock = Stopwatch.StartNew();
         PimcSearch.NotePutBacks(faction);
@@ -108,6 +132,10 @@ public static class IsmctsSearch
             lanes[l] = new Lane { Top = new Node(rootActions[l % rootActions.Count], faction), Seed = unchecked(seed * 17 + l / rootActions.Count * 104729),
                                   Later = plans?.GetValueOrDefault(rootActions[l % rootActions.Count]), Depth = depth };
 
+        // The cards still searched, and each dropped one with the card it was behind and by how much gain.
+        List<int> open = cardIds.Distinct().ToList();
+        List<(int Card, int Leader, double Behind)> dropped = new();
+        Dictionary<int, double> fired = new();
         try
         {
             // Filled here, once: a cache filled on several threads would not be the same from one run to the next.
@@ -115,16 +143,26 @@ public static class IsmctsSearch
                 if (FactionState.ForEnum(each) != null) ProjectionValuer.CardWorth(each);
             IReadOnlyDictionary<int, double> prices = ProjectionValuer.HandPrices(faction);
 
-            // Lanes share nothing they write, so they run side by side in any order.
-            void Search(int l)
+            int done = 0;
+            foreach (int until in (comparison == null ? new List<int>() : Checks).Append(Iterations))
             {
-                for (int i = 0; i < Iterations; i++) Iterate(lanes[l], i, faction, prices);
-            }
-            if (PimcSearch.Threads <= 1) for (int l = 0; l < lanes.Length; l++) Search(l);
-            else
-            {
-                try { Parallel.For(0, lanes.Length, new ParallelOptions { MaxDegreeOfParallelism = PimcSearch.Threads }, Search); }
-                catch (AggregateException e) { ExceptionDispatchInfo.Capture(e.InnerExceptions[0]).Throw(); }
+                // Lanes share nothing they write, so they run side by side in any order.
+                List<Lane> running = lanes.Where(lane => lane.Top.Action == Pass || open.Contains(lane.Top.Action)).ToList();
+                int from = done;
+                void Search(int l)
+                {
+                    for (int i = from; i < until; i++) Iterate(running[l], i, faction, prices);
+                }
+                if (PimcSearch.Threads <= 1) for (int l = 0; l < running.Count; l++) Search(l);
+                else
+                {
+                    try { Parallel.For(0, running.Count, new ParallelOptions { MaxDegreeOfParallelism = PimcSearch.Threads }, Search); }
+                    catch (AggregateException e) { ExceptionDispatchInfo.Capture(e.InnerExceptions[0]).Throw(); }
+                }
+                done = until;
+                if (done == Iterations) break;
+                open = StillClose(open, Gains(lanes, rootActions, open, faction, fired), lanes, rootActions, comparison, dropped);
+                if (open.Count <= 1) break;
             }
         }
         finally
@@ -133,34 +171,79 @@ public static class IsmctsSearch
             foreach (Lane lane in lanes) StepChoice.Release(lane.Built);
         }
 
-        Dictionary<int, (double Total, int Visits, int Fired)> merged = new();
-        foreach (Lane lane in lanes)
-        {
-            merged.TryGetValue(lane.Top.Action, out var sum);
-            merged[lane.Top.Action] = (sum.Total + lane.Top.Total, sum.Visits + lane.Top.Visits, sum.Fired + lane.OwnFired);
-        }
         if (Tracing)
             for (int l = 0; l < lanes.Length; l++)
                 foreach (string line in lanes[l].Trace)
                     DebugUtilities.PrintAi($"TRACE tree {l / rootActions.Count} {Name(lanes[l].Top.Action)} {line}");
-        Dictionary<int, double> gains = new();
-        Dictionary<int, double> fired = new();
-        bool bonus = BotSides.Includes("bot_own_trigger", "all", faction);
-        if (merged.TryGetValue(Pass, out var pass) && pass.Visits > 0)
-            foreach (int id in cardIds)
-                if (merged.TryGetValue(id, out var arm) && arm.Visits > 0)
-                {
-                    // A card put down now that our own next turn sets off is ours to fire: a small share of its gain on top.
-                    double gain = PairedGain(lanes, rootActions, rootActions.IndexOf(id));
-                    fired[id] = (double)arm.Fired / arm.Visits;
-                    gains[id] = gain + (bonus ? OwnTriggerShare * Math.Max(gain, 0) * fired[id] : 0);
-                }
+        Dictionary<int, double> gains = Gains(lanes, rootActions, open, faction, fired);
+        // A dropped card stays as far behind the card it lost to as it was: its own gain is over fewer deals than that one's
+        // now, and could come out ahead by the luck of them. Last dropped first, as its leader may have been dropped later.
+        foreach ((int card, int leader, double behind) in Enumerable.Reverse(dropped))
+            if (gains.TryGetValue(leader, out double ahead)) gains[card] = ahead - behind;
 
         if (CliArgs.Verbose)
-            DebugUtilities.PrintAi($"ISMCTS {faction} {Trees}x{Iterations} passes, depth {depth}{(plans != null ? " (plans)" : "")}, {cardIds.Count} cards in {clock.ElapsedMilliseconds} ms: " +
+            DebugUtilities.PrintAi($"ISMCTS {faction} {Trees}x{lanes.Max(lane => lane.Values.Count)} passes{(dropped.Count > 0 ? $" ({dropped.Count} dropped early)" : "")}, depth {depth}{(plans != null ? " (plans)" : "")}, {cardIds.Count} cards in {clock.ElapsedMilliseconds} ms: " +
                 string.Join(", ", cardIds.Select(id => $"{CardState.ForId(id).CardName}=" + (gains.TryGetValue(id, out double g) ? g.ToString("0.##") : "?")
                     + (fired.GetValueOrDefault(id) > 0 ? $" (own-fired {100 * fired[id]:0}%)" : ""))));
         return gains;
+    }
+
+    /// <summary>Each of <paramref name="cards"/>' gain over passing in the passes played so far, and in <paramref name="fired"/> how often our own turns set it off.</summary>
+    private static Dictionary<int, double> Gains(Lane[] lanes, List<int> rootActions, IReadOnlyList<int> cards, Faction faction, Dictionary<int, double> fired)
+    {
+        Dictionary<int, double> gains = new();
+        bool bonus = BotSides.Includes("bot_own_trigger", "all", faction);
+        if (lanes.Where(lane => lane.Top.Action == Pass).Sum(lane => lane.Top.Visits) == 0) return gains;
+        foreach (int id in cards)
+        {
+            List<Lane> own = lanes.Where(lane => lane.Top.Action == id).ToList();
+            int visits = own.Sum(lane => lane.Top.Visits);
+            if (visits == 0) continue;
+            // A card put down now that our own next turn sets off is ours to fire: a small share of its gain on top.
+            double gain = PairedGain(lanes, rootActions, rootActions.IndexOf(id));
+            fired[id] = (double)own.Sum(lane => lane.OwnFired) / visits;
+            gains[id] = gain + (bonus ? OwnTriggerShare * Math.Max(gain, 0) * fired[id] : 0);
+        }
+        return gains;
+    }
+
+    /// <summary>
+    /// The cards of <paramref name="open"/> that could still be the pick: a card is dropped when it is further behind the best
+    /// than both the pick's own margin and <see cref="ClearErrors"/> standard errors of the difference between the two on the
+    /// same deals. The best is always kept, and noted in <paramref name="dropped"/> with each card dropped.
+    /// </summary>
+    private static List<int> StillClose(List<int> open, Dictionary<int, double> gains, Lane[] lanes, List<int> rootActions,
+        Comparison comparison, List<(int Card, int Leader, double Behind)> dropped)
+    {
+        Dictionary<int, double> totals = comparison.Totals(gains);
+        List<int> certain = open.Where(id => totals.ContainsKey(id) && !comparison.Conditional.Contains(id)).ToList();
+        if (certain.Count == 0) return open;
+        int leader = certain.OrderByDescending(id => totals[id]).First();
+        double margin = comparison.Margin(totals[leader]);
+
+        List<int> close = new();
+        foreach (int id in open)
+        {
+            if (id == leader || !totals.TryGetValue(id, out double total)) { close.Add(id); continue; }
+            double behind = totals[leader] - total;
+            if (behind <= margin || behind <= ClearErrors * DifferenceError(lanes, rootActions, leader, id)) close.Add(id);
+            else dropped.Add((id, leader, gains[leader] - gains[id]));
+        }
+        return close;
+    }
+
+    /// <summary>The standard error of the mean difference between two root choices, over the deals both were played on.</summary>
+    private static double DifferenceError(Lane[] lanes, List<int> rootActions, int one, int other)
+    {
+        List<double> diffs = new();
+        for (int t = 0; t * rootActions.Count < lanes.Length; t++)
+        {
+            Lane a = lanes[t * rootActions.Count + rootActions.IndexOf(one)], b = lanes[t * rootActions.Count + rootActions.IndexOf(other)];
+            for (int i = 0; i < Math.Min(a.Values.Count, b.Values.Count); i++) diffs.Add(a.Values[i] - b.Values[i]);
+        }
+        if (diffs.Count < 2) return double.PositiveInfinity;
+        double mean = diffs.Average();
+        return Math.Sqrt(diffs.Sum(d => (d - mean) * (d - mean)) / (diffs.Count - 1) / diffs.Count);
     }
 
     /// <summary>
