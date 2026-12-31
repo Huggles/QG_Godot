@@ -93,6 +93,7 @@ public partial class MiniMenu : Control
 		EventBus.Instance.GameSessionStarted += AddFactionButtons;
 		EventBus.Instance.UserInterfaceReady += AddFactionButtons;
 
+		HotSeat.HolderChanged += OnHotSeatHolderChanged;
 		EventBus.Instance.CardPromptOpened += OnCardPromptOpened;
 		EventBus.Instance.RecallablePromptChanged += RefreshShowActionButton;
 
@@ -111,6 +112,7 @@ public partial class MiniMenu : Control
 		// next game's FactionHandDisplay refusing to follow the turn.
 		HandBrowsing.Reset();
 		PhoneLayout.Changed -= RefreshChatButton;
+		HotSeat.HolderChanged -= OnHotSeatHolderChanged;
 		ChatBox.UnreadChanged -= RefreshChatButton;
 
 		if (EventBus.Instance != null)
@@ -126,9 +128,16 @@ public partial class MiniMenu : Control
 	private readonly Dictionary<Faction, MarginTextureButton> _factionButtons = new Dictionary<Faction, MarginTextureButton>();
 	private List<Faction> _displayedFactions = new List<Faction>();
 
+	/// <summary>Only the player holding the device gets a button, for their own hand.</summary>
+	private void OnHotSeatHolderChanged()
+	{
+		BrowsingFaction = Faction.NONE;
+		AddFactionButtons();
+	}
+
 	private void AddFactionButtons()
 	{
-		List<Faction> localPlayerFactions = PlayerFactionRegistry.GetLocalPlayerFactions();
+		List<Faction> localPlayerFactions = PlayerFactionRegistry.GetLocalPlayerFactions().Where(HotSeat.MaySee).ToList();
 		if (_displayedFactions.SequenceEqual(localPlayerFactions))
 		{
 			return;

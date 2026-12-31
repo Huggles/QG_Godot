@@ -236,6 +236,7 @@ public partial class LoadGameScreen : Control
         GameManager.ArmRestore(save);
         GameManager.PendingFactionIntro = false;
         GameManager.PendingNormalAiFactions = save.ResolvedNormalAiFactions;
+        GameManager.PendingHotSeat = save.HotSeat;
 
         GetNode<GameManager>("/root/GameManager").SetPendingPlayerFactionAssignments(BuildSkirmishAssignments(save));
 

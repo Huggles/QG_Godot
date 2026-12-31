@@ -103,6 +103,9 @@ public class SaveGame
     /// <summary>The factions whose AI plays at Normal, so a reloaded skirmish keeps it. Null in older saves.</summary>
     public List<Faction> NormalAiFactions { get; set; }
 
+    /// <summary>Whether it was a <see cref="global::HotSeat"/>, so loading it does not show everyone's cards. False in older saves.</summary>
+    public bool HotSeat { get; set; }
+
     /// <summary><see cref="NormalAiFactions"/>, or for an older save all of them or none, by its <see cref="AiDifficulty"/> (Hard without one).</summary>
     [JsonIgnore]
     public HashSet<Faction> ResolvedNormalAiFactions =>

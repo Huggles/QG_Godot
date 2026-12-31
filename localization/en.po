@@ -492,6 +492,12 @@ msgstr "FACTIONS"
 msgid "SKIRMISH_SEATS_HINT"
 msgstr "Choose who plays each faction: you, or an AI persona."
 
+msgid "SKIRMISH_HOT_SEAT"
+msgstr "Hot seat"
+
+msgid "SKIRMISH_HOT_SEAT_TOOLTIP"
+msgstr "For several people on one device: whenever another faction has to choose, the screen asks to pass the device on and hides the cards."
+
 msgid "SKIRMISH_BTN_START"
 msgstr "Start Game"
 
@@ -1269,6 +1275,14 @@ msgstr "Click to show or hide the hand, score and pieces"
 
 msgid "HUD_COMMANDER_BTN_CONTINUE"
 msgstr "CONTINUE  ▶"
+
+# ---- Hot seat ----
+
+msgid "HUD_HOT_SEAT_PASS"
+msgstr "Pass me to {0}"
+
+msgid "HUD_HOT_SEAT_CONTINUE"
+msgstr "Continue"
 
 # ---- Presentation modal ----
 

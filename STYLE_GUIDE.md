@@ -306,7 +306,7 @@ layout; `PhoneHud` moves things while the phone layout is on and puts them back 
   section headers, hints or a BrassFrame. `PhoneMenu.Enlarged` gives the menu theme at 1.6× text with a 64
   gap between dropdown rows. Controls are at least 100 high, Back and the primary button 120.
 - **Skirmish.** Title, scenario, description, seed, ruleset and the buttons on the left; the six factions over
-  the full height on the right. No checkboxes: the opening discard and the faction intro are always on,
+  the full height on the right. The hot seat is the only checkbox: the opening discard and the faction intro are always on,
   expansions always off.
 - **Touch size.** The toolbar, prompt bar and skip buttons are drawn at 1.5×, the confirm button above the hand at
   1.8× (1.25× on the desktop).
@@ -350,9 +350,13 @@ There are three tiers, from biggest to smallest:
 
 | Tier | Used by | Panel | Trim | Text |
 |---|---|---|---|---|
-| **Dialog** | Score History, in-game menu, Connection Lost | `MenuModalShell`: frosted olive glass 82%, Brass border 40%, whole screen blurred behind | Full BrassFrame (brackets, sweep, glow) | `MenuTheme` |
+| **Dialog** | Score History, in-game menu, Connection Lost, Pass me to (hot seat) | `MenuModalShell`: frosted olive glass 82%, Brass border 40%, whole screen blurred behind | Full BrassFrame (brackets, sweep, glow) | `MenuTheme` |
 | **Board modal** | Presentation modal, Card Distribution | Frosted olive glass 84%, Brass border 40%, radius 4, no shadow; the map stays sharp around it | Quieter BrassFrame: brackets and a faint glow, **no sweep** (`Inset 12`, `BracketLength 26`, `GlowAlpha 0.16`) | `MenuTheme` on the header and footer only |
 | **Popup** | History detail, trigger context, players panel, chat, view dropdown | [`GlassPopupPanel.tres`](scenes/menu/theme/GlassPopupPanel.tres): olive glass 88%, Brass border 38%, no content margins | None | [`InGameTheme.tres`](scenes/menu/theme/InGameTheme.tres) |
+
+**Pass me to (hot seat):** the faction's flag, the title "Pass me to Germany" and one primary button, Continue. While it is
+up no hand is on screen, and afterwards only the hand and toolbar button of the faction holding the device. On the phone the
+title is 72 and the button 520 × 120.
 
 **Board modal layout:** header row of title on the left (Display, 32, uppercase, Cream with a
 soft shadow) and the window buttons on the right; a Brass `HSeparator`; the content; then the

@@ -45,6 +45,7 @@ public partial class SkirmishScreen : Control
 	private Label _seatsHint;
 	private Label _seatsSummary;
 	private CheckBox _openingDiscardCheckBox;
+	private CheckBox _hotSeatCheckBox;
 	private CheckBox _factionIntroCheckBox;
 	private ExpansionToggles _expansionToggles;
 	private RulesetPicker _rulesetPicker;
@@ -111,6 +112,7 @@ public partial class SkirmishScreen : Control
 		_seatsHint        = GetNode<Label>("%SeatsHint");
 		_seatsSummary     = GetNode<Label>("%SeatsSummary");
 		_openingDiscardCheckBox = GetNode<CheckBox>("%OpeningDiscardCheckBox");
+		_hotSeatCheckBox = GetNode<CheckBox>("%HotSeatCheckBox");
 		_factionIntroCheckBox   = GetNode<CheckBox>("%FactionIntroCheckBox");
 		_factionIntroCheckBox.Visible = GameContext.IsDebugMode; // a release build always plays it, unless in debug mode
 		_expansionToggles = new ExpansionToggles(_openingDiscardCheckBox);
@@ -193,7 +195,7 @@ public partial class SkirmishScreen : Control
 
 	/// <summary>
 	/// The phone uses the whole screen: title, game settings and buttons on the left, the six factions
-	/// over the full height on the right. The section headers, hints and checkboxes are left out;
+	/// over the full height on the right. The section headers, hints and all checkboxes but the hot seat are left out;
 	/// <see cref="StartGame"/> fills in what the checkboxes would have said.
 	/// </summary>
 	private void ApplyLayout()
@@ -241,6 +243,7 @@ public partial class SkirmishScreen : Control
 		_randomizeSeedButton.CustomMinimumSize = new Vector2(150, row);
 		GetNode<Control>("%SeedLabel").CustomMinimumSize = new Vector2(phone ? 150 : 130, 0);
 		_rulesetPicker.SetSize(phone ? 150 : 130, row);
+		_hotSeatCheckBox.CustomMinimumSize = new Vector2(0, phone ? PhoneRowHeight : 0);
 		GetNode<Control>("%DescriptionPanel").SizeFlagsVertical = phone ? SizeFlags.ExpandFill : SizeFlags.Fill;
 		_descriptionLabel?.AddThemeFontSizeOverride("normal_font_size", phone ? 34 : 21);
 
@@ -514,16 +517,16 @@ public partial class SkirmishScreen : Control
 		// picker change, but it only runs when the player actually CHANGES the picker — so writing the
 		// box's value unconditionally is also what stops an override left over from a lobby session
 		// earlier in the same process from leaking into this game.
-		// The phone has no checkboxes: always the discard and the intro, never an expansion.
+		// The phone shows none of these checkboxes: always the discard and the intro, never an expansion.
 		bool phone = PhoneLayout.IsActive;
 		GameManager.PendingOpeningDiscard = phone || _openingDiscardCheckBox.ButtonPressed;
 		GameManager.PendingFactionIntro = phone || !GameContext.IsDebugMode || _factionIntroCheckBox.ButtonPressed;
 		// A definite list for the same reason: never let a lobby's choice leak into a skirmish.
 		GameManager.PendingExpansions = phone ? new List<string>() : _expansionToggles.Checked;
-		// A tutorial's script is written against the standard rules, so it never runs under another.
-		GameManager.PendingRuleset = GetNode<GameManager>("/root/GameManager").SelectedScenario?.IsTutorial == true
-			? null
-			: _rulesetPicker.SelectedId;
+		// A tutorial's script is written against the standard rules, so it never runs under another, and for one player.
+		bool tutorial = GetNode<GameManager>("/root/GameManager").SelectedScenario?.IsTutorial == true;
+		GameManager.PendingRuleset = tutorial ? null : _rulesetPicker.SelectedId;
+		GameManager.PendingHotSeat = !tutorial && _hotSeatCheckBox.ButtonPressed;
 		GameManager.PendingNormalAiFactions = _ai.Where(seat => seat.Value == AiDifficulty.Normal).Select(seat => seat.Key).ToHashSet();
 		BotPersonas.Chosen = _seats.Keys.Where(faction => !EffectiveHuman(faction) && PersonaFor(faction) != null)
 			.ToDictionary(faction => faction, faction => PersonaFor(faction).Id);

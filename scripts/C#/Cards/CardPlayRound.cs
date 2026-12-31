@@ -494,7 +494,7 @@ public partial class CardPlayRound : GodotObject
         Faction winningFaction = Faction.NONE;
         int winningCardId = -1;
 
-        List<Task> groups = candidates
+        IEnumerable<Task> groups = candidates
             .GroupBy(InputServices.PromptGroupKey)
             .Select(group => group.ToList())
             // A group cannot be empty coming out of GroupBy, but an empty one would send a prompt with
@@ -546,14 +546,19 @@ public partial class CardPlayRound : GodotObject
                     turnDecided.Cancel();
                     throw;
                 }
-            })
-            .ToList();
+            });
 
         // Every prompt in this turn must be closed before the caller resolves the winning card.
         // Resolving while another peer is still deciding would let DoCard mutate state alongside a
         // live prompt, and the peers' GameMessage ids and state hashes would stop agreeing — the same
         // hazard OpeningDiscard gathers in parallel but applies serially to avoid.
-        await Task.WhenAll(groups);
+        //
+        // On a hot seat one device answers for everyone, so its factions are asked one after another: the sequence is lazy,
+        // and a group is only asked once the loop reaches it.
+        if (HotSeat.IsOn)
+            foreach (Task group in groups) await group;
+        else
+            await Task.WhenAll(groups.ToList());
 
         return (winningFaction, winningCardId);
     }

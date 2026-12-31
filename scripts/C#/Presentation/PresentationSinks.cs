@@ -79,7 +79,7 @@ public sealed class GodotNotificationSink : INotificationSink
             : ModalConfig.Display(title, items).WithAutoDismiss());
 
     public bool LocalPlayerControls(Faction faction)
-        => PlayerScene.Current?.ControlledFactions.Contains(faction) ?? false;
+        => HotSeat.MaySee(faction) && (PlayerScene.Current?.ControlledFactions.Contains(faction) ?? false);
 }
 
 public sealed class GodotWorldPresenter : IWorldPresenter

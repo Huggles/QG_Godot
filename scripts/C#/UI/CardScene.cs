@@ -51,6 +51,15 @@ public partial class CardScene : Control
 
 	[Signal] public delegate void SelectedEventHandler(int cardId);
 
+	public override void _EnterTree() => HotSeat.HolderChanged += OnHotSeatHolderChanged;
+	public override void _ExitTree() => HotSeat.HolderChanged -= OnHotSeatHolderChanged;
+
+	/// <summary>Turns a hidden card face down for the next player, or face up for its own.</summary>
+	private void OnHotSeatHolderChanged()
+	{
+		if (CardId > -1 && Visible) ShowCard(CardId);
+	}
+
 	public override void _Ready()
 	{     
 		cardButton.Pressed += CardButton_Pressed;

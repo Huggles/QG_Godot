@@ -151,6 +151,12 @@ custom_minimum_size = Vector2(150, 50)
 layout_mode = 2
 text = "GAMEOPTS_RANDOMIZE"
 
+[node name="HotSeatCheckBox" type="CheckBox" parent="Card/Margin/Layout/Columns/Left"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "SKIRMISH_HOT_SEAT_TOOLTIP"
+text = "SKIRMISH_HOT_SEAT"
+
 [node name="OpeningDiscardCheckBox" type="CheckBox" parent="Card/Margin/Layout/Columns/Left" unique_id=311420004]
 unique_name_in_owner = true
 layout_mode = 2

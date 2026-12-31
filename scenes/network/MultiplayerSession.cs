@@ -118,6 +118,9 @@ public partial class MultiplayerSession : Node
             UnitPool.ResetIdStream();
             DebugUtilities.PrintPeer($"RNG seed: {GameRandom.Seed}");
 
+            HotSeat.Begin(GameManager.PendingHotSeat);
+            GameManager.PendingHotSeat = false;
+
             // Consumed here rather than read repeatedly, so a failure part-way through cannot leave the
             // next game trying to restore this save again. Host-only: PendingSave is never set on a
             // client, which rebuilds a restored game from the log the host sends (ReceiveRestoreLog).

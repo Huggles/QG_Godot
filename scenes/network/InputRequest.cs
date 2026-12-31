@@ -365,6 +365,21 @@ public abstract partial class InputRequest
 
         if(IsForCurrentPeer)
         {
+            // Everything it gates below says "you are being asked" in one form or another, so none of
+            // it is true when a bot on this peer is the one deciding. One flag rather than four
+            // conditionals, and the same flag guards the matching teardown in the finally — two of
+            // those are concurrency fixes rather than cosmetics, see there.
+            // Nor when this peer passes the prompt unseen (an armed skip): the chime is for input that is actually needed.
+            bool asked = !IsForLocalBot && !WillAutoSkip && !WillAutoPlace;
+
+            // Before anything of the prompt shows. Withdrawn while the device was being passed: answered as every cancelled prompt is.
+            if (asked && !await HotSeat.PassTo(TargetFaction))
+            {
+                WasSkipped = true;
+                MarkPromptClosed(Answering);
+                return;
+            }
+
             // Showing the mutator's context here rather than in each Handle() covers every request
             // subclass at once — including the unit and country selections a mutator actually raises,
             // which have never had any trigger context of their own.
@@ -385,13 +400,6 @@ public abstract partial class InputRequest
                     CardFace.Bulletin(TriggerBulletinLabel, TriggerBulletinText), TriggerBulletinLabel);
                 showedBulletin = true;
             }
-
-            // Everything in this block says "you are being asked" in one form or another, so none of
-            // it is true when a bot on this peer is the one deciding. One flag rather than four
-            // conditionals, and the same flag guards the matching teardown in the finally — two of
-            // those are concurrency fixes rather than cosmetics, see there.
-            // Nor when this peer passes the prompt unseen (an armed skip): the chime is for input that is actually needed.
-            bool asked = !IsForLocalBot && !WillAutoSkip && !WillAutoPlace;
 
             // Inside the IsForCurrentPeer branch on purpose: only the player actually being asked
             // hears it. Every request subclass funnels through here, so this covers card, country,

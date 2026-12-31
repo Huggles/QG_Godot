@@ -86,6 +86,8 @@ public static class SceneFlow
             // faction the player may no longer control.
             ReactionSkipPreference.ClearAll();
 
+            HotSeat.Reset();
+
             // A tutorial's input provider is a static that nothing else clears, so without this the
             // NEXT game's prompts would be answered from a script that ended with the last one.
             // Reset() only drops the override when a tutorial actually installed it — a CLI session

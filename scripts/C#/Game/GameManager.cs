@@ -85,6 +85,9 @@ public partial class GameManager : Node
     /// </summary>
     public static HashSet<Faction> PendingNormalAiFactions { get; set; } = new();
 
+    /// <summary>Whether the next session is a <see cref="HotSeat"/>. Only a skirmish sets it, and the session clears it as it starts.</summary>
+    public static bool PendingHotSeat { get; set; } = false;
+
     /// <summary>
     /// Scenario JSON for the next session, overriding <see cref="PendingScenarioPath"/>. Set when a save
     /// is being restored: a save carries its scenario rather than pointing at one, so it does not matter

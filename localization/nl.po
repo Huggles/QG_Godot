@@ -632,6 +632,14 @@ msgstr "FACTIES"
 msgid "SKIRMISH_SEATS_HINT"
 msgstr "Kies wie elke factie speelt: jij, of een AI-persona."
 
+#. en: Hot seat
+msgid "SKIRMISH_HOT_SEAT"
+msgstr "Hotseat"
+
+#. en: For several people on one device: whenever another faction has to choose, the screen asks to pass the device on and hides the cards.
+msgid "SKIRMISH_HOT_SEAT_TOOLTIP"
+msgstr "Voor meerdere mensen op één apparaat: zodra een andere factie moet kiezen, vraagt het scherm om het apparaat door te geven en verbergt het de kaarten."
+
 #. en: Start Game
 msgid "SKIRMISH_BTN_START"
 msgstr "Spel starten"
@@ -1651,6 +1659,16 @@ msgstr "Klik om hand, score en stukken te tonen of te verbergen"
 #. en: CONTINUE  ▶
 msgid "HUD_COMMANDER_BTN_CONTINUE"
 msgstr "DOORGAAN  ▶"
+
+# ---- Hot seat ----
+
+#. en: Pass me to {0}
+msgid "HUD_HOT_SEAT_PASS"
+msgstr "Geef mij aan {0}"
+
+#. en: Continue
+msgid "HUD_HOT_SEAT_CONTINUE"
+msgstr "Doorgaan"
 
 # ---- Presentation modal ----
 

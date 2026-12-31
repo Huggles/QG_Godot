@@ -1,0 +1,28 @@
+[gd_scene format=3 uid="uid://bpassdevicedl"]
+
+[ext_resource type="PackedScene" uid="uid://bqmodalshelf" path="res://scenes/menu/MenuModalShell.tscn" id="1_shell"]
+[ext_resource type="Script" path="res://scripts/C#/UI/PassDeviceDialog.cs" id="2_script"]
+
+[node name="PassDeviceDialog" instance=ExtResource("1_shell")]
+script = ExtResource("2_script")
+
+[node name="Box" parent="Root/Centre/Panel/ContentContainer" index="0"]
+theme_override_constants/separation = 28
+
+[node name="Flag" type="TextureRect" parent="Root/Centre/Panel/ContentContainer/Box" index="0"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 120)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ContinueButton" type="Button" parent="Root/Centre/Panel/ContentContainer/Box" index="2"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 60)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_type_variation = &"MenuPrimaryButton"
+text = "HUD_HOT_SEAT_CONTINUE"
+
+[editable path="Root/Centre/Panel"]

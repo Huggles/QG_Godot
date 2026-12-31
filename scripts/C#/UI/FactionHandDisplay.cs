@@ -176,6 +176,7 @@ public partial class FactionHandDisplay : Control
 		EventBus.Instance.CardsDiscarded += OnCardsDiscarded;
 		EventBus.Instance.NextStepStarted += OnTurnStepStarted;
 		PhoneLayout.Changed += OnPhoneLayoutChanged;
+		HotSeat.HolderChanged += OnHotSeatHolderChanged;
 		_subscribed = true;
 		CreatePickButton();
 
@@ -334,6 +335,8 @@ public partial class FactionHandDisplay : Control
 
 	public void Show(Faction faction)
 	{
+		if (!HotSeat.MaySee(faction)) return;
+
 		showingFaction = faction;
 		activePick = null;
 		ResetVisibility();
@@ -1014,6 +1017,13 @@ public partial class FactionHandDisplay : Control
 		EventBus.Instance.CardsDiscarded -= OnCardsDiscarded;
 		EventBus.Instance.NextStepStarted -= OnTurnStepStarted;
 		PhoneLayout.Changed -= OnPhoneLayoutChanged;
+		HotSeat.HolderChanged -= OnHotSeatHolderChanged;
+	}
+
+	private void OnHotSeatHolderChanged()
+	{
+		if (HotSeat.Holder == Faction.NONE) Hide();
+		else Show(HotSeat.Holder);
 	}
 
 	private void OnPhoneLayoutChanged()
