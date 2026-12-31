@@ -57,7 +57,7 @@ public partial class PileDetailPopup : Control, LoadableUI
 
 	// ── Upper section ───────────────────────────────────────────────────
 
-	/// <summary>A second pile above the first: the status cards over the responses on the phone, or in a debug build a faction's hand over its discards.</summary>
+	/// <summary>A second pile above the first: the status cards over the responses, on the phone.</summary>
 	private Label upperTitle;
 	private GridContainer upperGrid;
 	private readonly List<CardScene> upperCards = new();
@@ -91,8 +91,8 @@ public partial class PileDetailPopup : Control, LoadableUI
 		return card;
 	}
 
-	/// <summary>Shows <paramref name="ids"/> under their own title, or hides the section when null. <paramref name="revealed"/> turns every card face up.</summary>
-	private void ShowUpper(string title, IReadOnlyList<int> ids, bool revealed, Vector2 cardSize, int columns)
+	/// <summary>Shows <paramref name="ids"/> under their own title, or hides the section when null.</summary>
+	private void ShowUpper(string title, IReadOnlyList<int> ids, Vector2 cardSize, int columns)
 	{
 		bool show = ids != null;
 		upperTitle.Visible = show;
@@ -106,8 +106,7 @@ public partial class PileDetailPopup : Control, LoadableUI
 			slot.CustomMinimumSize = cardSize;
 			slot.Size = cardSize;
 			slot.Visible = true;
-			if (revealed) slot.ShowCardRevealed(ids[i]);
-			else slot.ShowCard(ids[i]);
+			slot.ShowCard(ids[i]);
 		}
 		for (int i = ids.Count; i < upperCards.Count; i++) upperCards[i].Visible = false;
 	}
@@ -123,7 +122,7 @@ public partial class PileDetailPopup : Control, LoadableUI
 	/// <paramref name="upper"/> is a second pile, in its own section above the first.
 	/// </summary>
 	public void ShowFor(Control pill, Control flag, string title, IEnumerable<int> cardIds, string footer = null,
-						string upperTitleText = null, IEnumerable<int> upper = null, bool upperRevealed = false)
+						string upperTitleText = null, IEnumerable<int> upper = null)
 	{
 		owner = pill;
 		this.flag = flag;
@@ -134,12 +133,12 @@ public partial class PileDetailPopup : Control, LoadableUI
 
 		TitleLabel.Text = $"{title} ({ids.Count})";
 		// With two piles the counts in their titles say it.
-		EmptyLabel.Visible = ids.Count == 0 && (upperIds == null || upperRevealed);
+		EmptyLabel.Visible = ids.Count == 0 && upperIds == null;
 		Grid.Visible = ids.Count > 0;
 
 		// Both sections share one size and column count, so the two grids line up.
 		Vector2 cardSize = LayoutGrid(ids.Count, upperIds?.Count ?? 0, flag);
-		ShowUpper(upperTitleText, upperIds, upperRevealed, cardSize, Grid.Columns);
+		ShowUpper(upperTitleText, upperIds, cardSize, Grid.Columns);
 		for (int i = 0; i < ids.Count; i++)
 		{
 			CardScene slot = CardAt(i);

@@ -434,11 +434,7 @@ public partial class FactionInfoRow : Control
 	{
 		if (!HasPilePopup || FactionState?.DeckState is not { } deckState) return;
 		Faction faction = FactionState.FactionData.Faction;
-		if (pile == DeckButton && GameContext.IsDebugMode)
-			// In debug mode the deck pill also shows the hand, face up in its own section: what an AI holds.
-			PileDetailPopup.Current.ShowFor(pile, HeadArea, GameTerms.FactionDiscardPileLabel(faction), deckState.DiscardedCardIds,
-				upperTitleText: $"{FactionState.FactionData.FactionAdjactiveLabel} Hand (debug)", upper: deckState.HandCardIds.ToList(), upperRevealed: true);
-		else if (pile == DeckButton)
+		if (pile == DeckButton)
 			PileDetailPopup.Current.ShowFor(pile, HeadArea, GameTerms.FactionDiscardPileLabel(faction), deckState.DiscardedCardIds);
 		else if (pile == _statusFan?.Zone)
 			PileDetailPopup.Current.ShowFor(pile, HeadArea, GameTerms.FactionStatusCardsLabel(faction), deckState.StatusCardIds, IgnoredFooter(deckState.StatusCardIds));
