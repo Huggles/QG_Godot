@@ -136,47 +136,29 @@ msgstr "Realistisch"
 msgid "SETTINGS_GENERAL_BOARD_LOOK_HINT"
 msgstr "Toont het land en de zee van het 3D-bord als geschilderde kaart, of als realistisch terrein."
 
-msgid "SETTINGS_GENERAL_CLOUDS_LABEL"
-msgstr "Wolken"
+#. en: GRAPHICS
+msgid "SETTINGS_GENERAL_GRAPHICS_SECTION"
+msgstr "GRAFISCH"
 
-msgid "SETTINGS_GENERAL_CLOUDS_NONE"
-msgstr "Geen wolken"
+#. en: Graphical Detail
+msgid "SETTINGS_GENERAL_DETAIL_LABEL"
+msgstr "Grafische details"
 
-msgid "SETTINGS_GENERAL_CLOUDS_FEW"
-msgstr "Weinig wolken"
+#. en: Low
+msgid "SETTINGS_GENERAL_DETAIL_LOW"
+msgstr "Laag"
 
-msgid "SETTINGS_GENERAL_CLOUDS_MANY"
-msgstr "Veel wolken"
+#. en: Medium
+msgid "SETTINGS_GENERAL_DETAIL_MEDIUM"
+msgstr "Gemiddeld"
 
-msgid "SETTINGS_GENERAL_CLOUDS_HINT"
-msgstr "Doorzichtige wolken die over het bord drijven. Alleen te zien als het bord in 3D staat."
+#. en: High
+msgid "SETTINGS_GENERAL_DETAIL_HIGH"
+msgstr "Hoog"
 
-msgid "SETTINGS_GENERAL_WAVES_LABEL"
-msgstr "Golven"
-
-msgid "SETTINGS_GENERAL_WAVES_NONE"
-msgstr "Geen golven"
-
-msgid "SETTINGS_GENERAL_WAVES_FEW"
-msgstr "Weinig golven"
-
-msgid "SETTINGS_GENERAL_WAVES_MANY"
-msgstr "Veel golven"
-
-msgid "SETTINGS_GENERAL_WAVES_HINT"
-msgstr "Bewegende golven met schuimkoppen op zee. Alleen te zien als het bord in 3D staat."
-
-#. en: PERFORMANCE
-msgid "SETTINGS_GENERAL_PERFORMANCE_SECTION"
-msgstr "PRESTATIES"
-
-#. en: Limit to 60 FPS
-msgid "SETTINGS_GENERAL_LIMIT_FPS_LABEL"
-msgstr "Beperken tot 60 FPS"
-
-#. en: Draws at most 60 frames a second. Saves battery; movement looks a little less smooth on a faster screen.
-msgid "SETTINGS_GENERAL_LIMIT_FPS_HINT"
-msgstr "Tekent hooguit 60 beelden per seconde. Spaart de batterij; bewegingen zijn iets minder vloeiend op een sneller scherm."
+#. en: Low draws 60 frames a second, which saves battery. Medium draws up to 120. High also adds clouds and waves to the 3D board.
+msgid "SETTINGS_GENERAL_DETAIL_HINT"
+msgstr "Laag tekent 60 beelden per seconde, wat de batterij spaart. Gemiddeld tekent er tot 120. Hoog voegt ook wolken en golven toe aan het 3D-bord."
 
 # ---- Settings: Video ----
 

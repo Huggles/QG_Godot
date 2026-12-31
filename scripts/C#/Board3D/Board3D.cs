@@ -15,8 +15,7 @@ public partial class Board3D : Node3D
     private const float LabelFullSizeZoom = 0.6f;
     private const float CloudTop = 2.2f;                      // CLOUD_BASE + CLOUD_DEPTH in Clouds3D.gdshaderinc
     private const float CloudsFar = 0.36f, CloudsNear = 0.2f;  // opacity zoomed out, and close up where they would hide pieces
-    private const float ManyCloudsCover = 0.56f, FewCloudsCover = 0.785f, NoCloudsCover = 10f; // noise level a cloud starts at
-    private const float ManyWavesRarity = 0.52f, FewWavesRarity = 0.58f; // noise level a whitecap starts at
+    private const float CloudsCover = 0.785f, NoCloudsCover = 10f; // noise level a cloud starts at
     private const float CloudShade = 0.28f;
     private const float CloudsLeave = 4f, CloudsReturn = 1.2f; // fade per second, around a visit
     private static readonly Color NobodyColor = new(0.16f, 0.17f, 0.17f); // the tactical view of unoccupied ground
@@ -38,7 +37,7 @@ public partial class Board3D : Node3D
     private ShaderMaterial _clouds;
     private MeshInstance3D _cloudLayer;
     private readonly List<ShaderMaterial> _cloudShaded = new(); // land and water, which show the shadows
-    private BoardEffectAmount? _cloudAmount;
+    private bool? _cloudsOn;
     private float _cloudFade = 1; // 0 while a visit has the clouds out of the way
     private BoardTerrain _terrain;
     private BoardLook _look; // what is built now
@@ -81,10 +80,10 @@ public partial class Board3D : Node3D
         if (_content == null) return;
 
         FollowCamera((float)delta);
-        ShowClouds(GameSettings.Clouds);
+        bool effects = GameSettings.Detail == GraphicalDetail.High;
+        ShowClouds(effects);
         FadeClouds((float)delta);
-        _water.SetShaderParameter("waves", GameSettings.Waves != BoardEffectAmount.None);
-        _water.SetShaderParameter("foam_rarity", GameSettings.Waves == BoardEffectAmount.Few ? FewWavesRarity : ManyWavesRarity);
+        _water.SetShaderParameter("waves", effects);
         UpdateHover();
         MirrorPieces();
         MirrorCountries(delta);
@@ -176,7 +175,7 @@ public partial class Board3D : Node3D
         _clouds = null;
         _cloudLayer = null;
         _cloudShaded.Clear();
-        _cloudAmount = null;
+        _cloudsOn = null;
         _cloudFade = 1;
     }
 
@@ -275,13 +274,13 @@ public partial class Board3D : Node3D
         foreach (ShaderMaterial material in _cloudShaded) material.SetShaderParameter("cloud_shade", CloudShade * shown);
     }
 
-    /// <summary>Applies the clouds setting, to the clouds and to their shadows.</summary>
-    private void ShowClouds(BoardEffectAmount amount)
+    /// <summary>Shows or hides the clouds, and their shadows.</summary>
+    private void ShowClouds(bool on)
     {
-        if (amount == _cloudAmount) return;
-        _cloudAmount = amount;
-        _cloudLayer.Visible = amount != BoardEffectAmount.None;
-        float cover = amount switch { BoardEffectAmount.Many => ManyCloudsCover, BoardEffectAmount.Few => FewCloudsCover, _ => NoCloudsCover };
+        if (on == _cloudsOn) return;
+        _cloudsOn = on;
+        _cloudLayer.Visible = on;
+        float cover = on ? CloudsCover : NoCloudsCover;
         foreach (ShaderMaterial material in _cloudShaded.Append(_clouds)) material.SetShaderParameter("cloud_cover", cover);
     }
 

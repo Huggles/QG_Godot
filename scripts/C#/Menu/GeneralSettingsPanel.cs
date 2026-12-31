@@ -1,8 +1,8 @@
 using Godot;
 
 /// <summary>
-/// The General tab of <see cref="SettingsDialog"/>: the language the game is shown in, the look,
-/// clouds and waves of the 3D board, which picks them up on its next frame, and the frame rate limit.
+/// The General tab of <see cref="SettingsDialog"/>: the language the game is shown in, the look of
+/// the 3D board and the graphical detail. The board picks both up on its next frame.
 ///
 /// Applied live, like <see cref="GameplaySettingsPanel"/>: switching the locale re-translates this
 /// dialog and the menu behind it in place, and the picker shows every language in its own name, so a
@@ -12,9 +12,7 @@ public partial class GeneralSettingsPanel : VBoxContainer
 {
     private OptionButton _language;
     private OptionButton _look;
-    private OptionButton _clouds;
-    private OptionButton _waves;
-    private CheckButton _limitFps;
+    private OptionButton _detail;
 
     public override void _Ready() => Guard.Try(ReadyInternal, "GeneralSettingsPanel._Ready");
 
@@ -41,16 +39,8 @@ public partial class GeneralSettingsPanel : VBoxContainer
         _look.Selected = _look.GetItemIndex((int)GameSettings.BoardLook);
         _look.ItemSelected += index => GameSettings.Instance.SetBoardLook((BoardLook)_look.GetItemId((int)index));
 
-        _clouds = GetNode<OptionButton>("%CloudsOption");
-        _clouds.Selected = _clouds.GetItemIndex((int)GameSettings.Clouds);
-        _clouds.ItemSelected += index => GameSettings.Instance.SetClouds((BoardEffectAmount)_clouds.GetItemId((int)index));
-
-        _waves = GetNode<OptionButton>("%WavesOption");
-        _waves.Selected = _waves.GetItemIndex((int)GameSettings.Waves);
-        _waves.ItemSelected += index => GameSettings.Instance.SetWaves((BoardEffectAmount)_waves.GetItemId((int)index));
-
-        _limitFps = GetNode<CheckButton>("%LimitFpsToggle");
-        _limitFps.ButtonPressed = GameSettings.LimitFps;
-        _limitFps.Toggled += value => GameSettings.Instance.SetLimitFps(value);
+        _detail = GetNode<OptionButton>("%DetailOption");
+        _detail.Selected = _detail.GetItemIndex((int)GameSettings.Detail);
+        _detail.ItemSelected += index => GameSettings.Instance.SetDetail((GraphicalDetail)_detail.GetItemId((int)index));
     }
 }

@@ -110,44 +110,23 @@ msgstr "Realistic"
 msgid "SETTINGS_GENERAL_BOARD_LOOK_HINT"
 msgstr "Draws the land and sea of the 3D board with the painted map, or with realistic terrain."
 
-msgid "SETTINGS_GENERAL_CLOUDS_LABEL"
-msgstr "Clouds"
+msgid "SETTINGS_GENERAL_GRAPHICS_SECTION"
+msgstr "GRAPHICS"
 
-msgid "SETTINGS_GENERAL_CLOUDS_NONE"
-msgstr "No clouds"
+msgid "SETTINGS_GENERAL_DETAIL_LABEL"
+msgstr "Graphical Detail"
 
-msgid "SETTINGS_GENERAL_CLOUDS_FEW"
-msgstr "Few clouds"
+msgid "SETTINGS_GENERAL_DETAIL_LOW"
+msgstr "Low"
 
-msgid "SETTINGS_GENERAL_CLOUDS_MANY"
-msgstr "Many clouds"
+msgid "SETTINGS_GENERAL_DETAIL_MEDIUM"
+msgstr "Medium"
 
-msgid "SETTINGS_GENERAL_CLOUDS_HINT"
-msgstr "See-through clouds that drift over the board. Only shown while the board is in 3D."
+msgid "SETTINGS_GENERAL_DETAIL_HIGH"
+msgstr "High"
 
-msgid "SETTINGS_GENERAL_WAVES_LABEL"
-msgstr "Waves"
-
-msgid "SETTINGS_GENERAL_WAVES_NONE"
-msgstr "No waves"
-
-msgid "SETTINGS_GENERAL_WAVES_FEW"
-msgstr "Few waves"
-
-msgid "SETTINGS_GENERAL_WAVES_MANY"
-msgstr "Many waves"
-
-msgid "SETTINGS_GENERAL_WAVES_HINT"
-msgstr "Moving waves with whitecaps on the sea. Only shown while the board is in 3D."
-
-msgid "SETTINGS_GENERAL_PERFORMANCE_SECTION"
-msgstr "PERFORMANCE"
-
-msgid "SETTINGS_GENERAL_LIMIT_FPS_LABEL"
-msgstr "Limit to 60 FPS"
-
-msgid "SETTINGS_GENERAL_LIMIT_FPS_HINT"
-msgstr "Draws at most 60 frames a second. Saves battery; movement looks a little less smooth on a faster screen."
+msgid "SETTINGS_GENERAL_DETAIL_HINT"
+msgstr "Low draws 60 frames a second, which saves battery. Medium draws up to 120. High also adds clouds and waves to the 3D board."
 
 # ---- Settings: Video ----
 

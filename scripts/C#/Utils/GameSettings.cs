@@ -220,13 +220,11 @@ public partial class GameSettings : SingletonNode<GameSettings>
     public static bool ShowBoard3D = false;
     /// <summary>Whether the 3D board shows the painted map or realistic land and sea.</summary>
     public static BoardLook BoardLook = BoardLook.Realistic;
-    /// <summary>How many clouds drift over the 3D board.</summary>
-    public static BoardEffectAmount Clouds = BoardEffectAmount.None;
-    /// <summary>Rolling waves on the 3D board's sea.</summary>
-    public static BoardEffectAmount Waves = BoardEffectAmount.None;
-    /// <summary>Draws at most <see cref="FpsLimit"/> frames a second, to save battery. On by default on a mobile device only.</summary>
-    public static bool LimitFps;
-    private const int FpsLimit = 60;
+    /// <summary>
+    /// The frame rate, and the clouds and waves of the 3D board. Low by default on a mobile device,
+    /// to save battery, and Medium elsewhere.
+    /// </summary>
+    public static GraphicalDetail Detail = GraphicalDetail.Medium;
 
     public void SetPresentationSpeed(GameSpeed speed) { PresentationSpeed = speed; Save(); }
     public void SetDebugLevel(DebugVerbosity level)   { DebugLevel        = level; Save(); }
@@ -308,12 +306,11 @@ public partial class GameSettings : SingletonNode<GameSettings>
     public void SetShowPlayersPanel(bool value) { ShowPlayersPanel = value; Save(); }
     public void SetShowBoard3D(bool value) { ShowBoard3D = value; Save(); }
     public void SetBoardLook(BoardLook value) { BoardLook = value; Save(); }
-    public void SetClouds(BoardEffectAmount value) { Clouds = value; Save(); }
-    public void SetWaves(BoardEffectAmount value) { Waves = value; Save(); }
-    public void SetLimitFps(bool value) { LimitFps = value; Save(); ApplyFpsLimit(); }
+    public void SetDetail(GraphicalDetail value) { Detail = value; Save(); ApplyFpsLimit(); }
 
     /// <summary>Never on a headless run: that has nothing to draw and should go as fast as it can.</summary>
-    private static void ApplyFpsLimit() => Engine.MaxFps = LimitFps && !GameContext.IsHeadless ? FpsLimit : 0;
+    private static void ApplyFpsLimit() => Engine.MaxFps =
+        GameContext.IsHeadless ? 0 : Detail == GraphicalDetail.Low ? 60 : 120;
 
     /// <summary>False until a display choice has been saved, so a first launch picks its own size.</summary>
     private bool _hasSavedDisplay;
@@ -355,7 +352,7 @@ public partial class GameSettings : SingletonNode<GameSettings>
     {
         var config = new ConfigFile();
         Language = Localization.DefaultLanguage();
-        LimitFps = OS.HasFeature("mobile");
+        Detail = OS.HasFeature("mobile") ? GraphicalDetail.Low : GraphicalDetail.Medium;
         if (config.Load(ConfigPath) == Error.Ok)
         {
             // A hand-edited or stale code (a language since removed) falls back like a first launch.
@@ -384,14 +381,11 @@ public partial class GameSettings : SingletonNode<GameSettings>
             ShowPlayersPanel = config.GetValue(Section, "show_players_panel", true).As<bool>();
             ShowBoard3D = config.GetValue(Section, "show_board_3d", false).As<bool>();
             BoardLook = (BoardLook)Math.Clamp(config.GetValue(Section, "board_3d_look", (int)BoardLook.Realistic).As<int>(), 0, (int)BoardLook.Realistic);
-            Clouds = (BoardEffectAmount)Math.Clamp(config.GetValue(Section, "board_3d_clouds", (int)BoardEffectAmount.None).As<int>(), 0, (int)BoardEffectAmount.Many);
-            // Saved as on or off at first: on is what Many shows now.
-            Variant waves = config.GetValue(Section, "board_3d_waves", (int)BoardEffectAmount.None);
-            Waves = waves.VariantType == Variant.Type.Bool
-                ? (waves.AsBool() ? BoardEffectAmount.Many : BoardEffectAmount.None)
-                : (BoardEffectAmount)Math.Clamp(waves.As<int>(), 0, (int)BoardEffectAmount.Many);
-
-            LimitFps = config.GetValue(Section, "limit_fps", LimitFps).As<bool>();
+            // Clouds and waves were settings of their own: a desktop player who had either on keeps them.
+            if (Detail == GraphicalDetail.Medium && (HadEffect("board_3d_clouds") || HadEffect("board_3d_waves"))) Detail = GraphicalDetail.High;
+            Detail = (GraphicalDetail)Math.Clamp(config.GetValue(Section, "graphical_detail", (int)Detail).As<int>(), 0, (int)GraphicalDetail.High);
+            // The waves were saved as on or off at first, and that reads as 1 or 0.
+            bool HadEffect(string key) => config.GetValue(Section, key, 0).As<int>() > 0;
 
             MasterVolume = Mathf.Clamp(config.GetValue(Section, "master_volume", MasterVolume).As<float>(), 0f, 1f);
             MusicVolume  = Mathf.Clamp(config.GetValue(Section, "music_volume",  MusicVolume).As<float>(), 0f, 1f);
@@ -475,9 +469,7 @@ public partial class GameSettings : SingletonNode<GameSettings>
         config.SetValue(Section, "show_players_panel",    ShowPlayersPanel);
         config.SetValue(Section, "show_board_3d",         ShowBoard3D);
         config.SetValue(Section, "board_3d_look",         (int)BoardLook);
-        config.SetValue(Section, "board_3d_clouds",       (int)Clouds);
-        config.SetValue(Section, "board_3d_waves",        (int)Waves);
-        config.SetValue(Section, "limit_fps",             LimitFps);
+        config.SetValue(Section, "graphical_detail",      (int)Detail);
         config.SetValue(Section, "master_volume",         MasterVolume);
         config.SetValue(Section, "music_volume",          MusicVolume);
         config.SetValue(Section, "sfx_volume",            SfxVolume);
