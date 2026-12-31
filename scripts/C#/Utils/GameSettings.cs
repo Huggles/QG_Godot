@@ -224,6 +224,9 @@ public partial class GameSettings : SingletonNode<GameSettings>
     public static BoardEffectAmount Clouds = BoardEffectAmount.None;
     /// <summary>Rolling waves on the 3D board's sea.</summary>
     public static BoardEffectAmount Waves = BoardEffectAmount.None;
+    /// <summary>Draws at most <see cref="FpsLimit"/> frames a second, to save battery. On by default on a mobile device only.</summary>
+    public static bool LimitFps;
+    private const int FpsLimit = 60;
 
     public void SetPresentationSpeed(GameSpeed speed) { PresentationSpeed = speed; Save(); }
     public void SetDebugLevel(DebugVerbosity level)   { DebugLevel        = level; Save(); }
@@ -307,6 +310,10 @@ public partial class GameSettings : SingletonNode<GameSettings>
     public void SetBoardLook(BoardLook value) { BoardLook = value; Save(); }
     public void SetClouds(BoardEffectAmount value) { Clouds = value; Save(); }
     public void SetWaves(BoardEffectAmount value) { Waves = value; Save(); }
+    public void SetLimitFps(bool value) { LimitFps = value; Save(); ApplyFpsLimit(); }
+
+    /// <summary>Never on a headless run: that has nothing to draw and should go as fast as it can.</summary>
+    private static void ApplyFpsLimit() => Engine.MaxFps = LimitFps && !GameContext.IsHeadless ? FpsLimit : 0;
 
     /// <summary>False until a display choice has been saved, so a first launch picks its own size.</summary>
     private bool _hasSavedDisplay;
@@ -316,6 +323,7 @@ public partial class GameSettings : SingletonNode<GameSettings>
         base._Ready();
         GD.Print("GameSettings Ready");
         Load();
+        ApplyFpsLimit();
         // Before any scene: GameSettings is an early autoload, so the menu is built in this language.
         // A `--language xx` launch or the locale/test project setting (Godot's own test switches) wins
         // over the saved choice for that run.
@@ -347,6 +355,7 @@ public partial class GameSettings : SingletonNode<GameSettings>
     {
         var config = new ConfigFile();
         Language = Localization.DefaultLanguage();
+        LimitFps = OS.HasFeature("mobile");
         if (config.Load(ConfigPath) == Error.Ok)
         {
             // A hand-edited or stale code (a language since removed) falls back like a first launch.
@@ -381,6 +390,8 @@ public partial class GameSettings : SingletonNode<GameSettings>
             Waves = waves.VariantType == Variant.Type.Bool
                 ? (waves.AsBool() ? BoardEffectAmount.Many : BoardEffectAmount.None)
                 : (BoardEffectAmount)Math.Clamp(waves.As<int>(), 0, (int)BoardEffectAmount.Many);
+
+            LimitFps = config.GetValue(Section, "limit_fps", LimitFps).As<bool>();
 
             MasterVolume = Mathf.Clamp(config.GetValue(Section, "master_volume", MasterVolume).As<float>(), 0f, 1f);
             MusicVolume  = Mathf.Clamp(config.GetValue(Section, "music_volume",  MusicVolume).As<float>(), 0f, 1f);
@@ -466,6 +477,7 @@ public partial class GameSettings : SingletonNode<GameSettings>
         config.SetValue(Section, "board_3d_look",         (int)BoardLook);
         config.SetValue(Section, "board_3d_clouds",       (int)Clouds);
         config.SetValue(Section, "board_3d_waves",        (int)Waves);
+        config.SetValue(Section, "limit_fps",             LimitFps);
         config.SetValue(Section, "master_volume",         MasterVolume);
         config.SetValue(Section, "music_volume",          MusicVolume);
         config.SetValue(Section, "sfx_volume",            SfxVolume);

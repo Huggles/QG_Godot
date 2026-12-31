@@ -167,6 +167,37 @@ theme_override_font_sizes/font_size = 17
 text = "SETTINGS_GENERAL_WAVES_HINT"
 autowrap_mode = 3
 
+[node name="PerformanceSection" type="Label" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/General"]
+layout_mode = 2
+theme_type_variation = &"MenuSection"
+text = "SETTINGS_GENERAL_PERFORMANCE_SECTION"
+
+[node name="LimitFpsSetting" type="VBoxContainer" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/General"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="LimitFpsRow" type="HBoxContainer" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/General/LimitFpsSetting"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="LimitFpsLabel" type="Label" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/General/LimitFpsSetting/LimitFpsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "SETTINGS_GENERAL_LIMIT_FPS_LABEL"
+
+[node name="LimitFpsToggle" type="CheckButton" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/General/LimitFpsSetting/LimitFpsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(380, 0)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="LimitFpsHint" type="Label" parent="Root/Centre/Panel/ContentContainer/Box/Tabs/General/LimitFpsSetting"]
+layout_mode = 2
+theme_type_variation = &"MenuMuted"
+theme_override_font_sizes/font_size = 17
+text = "SETTINGS_GENERAL_LIMIT_FPS_HINT"
+autowrap_mode = 3
+
 [node name="Video" type="VBoxContainer" parent="Root/Centre/Panel/ContentContainer/Box/Tabs" index="2" unique_id=665061009]
 visible = false
 layout_mode = 2

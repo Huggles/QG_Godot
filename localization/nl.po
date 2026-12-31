@@ -166,6 +166,18 @@ msgstr "Veel golven"
 msgid "SETTINGS_GENERAL_WAVES_HINT"
 msgstr "Bewegende golven met schuimkoppen op zee. Alleen te zien als het bord in 3D staat."
 
+#. en: PERFORMANCE
+msgid "SETTINGS_GENERAL_PERFORMANCE_SECTION"
+msgstr "PRESTATIES"
+
+#. en: Limit to 60 FPS
+msgid "SETTINGS_GENERAL_LIMIT_FPS_LABEL"
+msgstr "Beperken tot 60 FPS"
+
+#. en: Draws at most 60 frames a second. Saves battery; movement looks a little less smooth on a faster screen.
+msgid "SETTINGS_GENERAL_LIMIT_FPS_HINT"
+msgstr "Tekent hooguit 60 beelden per seconde. Spaart de batterij; bewegingen zijn iets minder vloeiend op een sneller scherm."
+
 # ---- Settings: Video ----
 
 #. en: DISPLAY

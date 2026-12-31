@@ -1,8 +1,8 @@
 using Godot;
 
 /// <summary>
-/// The General tab of <see cref="SettingsDialog"/>: the language the game is shown in, and
-/// the look, clouds and waves of the 3D board, which picks them up on its next frame.
+/// The General tab of <see cref="SettingsDialog"/>: the language the game is shown in, the look,
+/// clouds and waves of the 3D board, which picks them up on its next frame, and the frame rate limit.
 ///
 /// Applied live, like <see cref="GameplaySettingsPanel"/>: switching the locale re-translates this
 /// dialog and the menu behind it in place, and the picker shows every language in its own name, so a
@@ -14,6 +14,7 @@ public partial class GeneralSettingsPanel : VBoxContainer
     private OptionButton _look;
     private OptionButton _clouds;
     private OptionButton _waves;
+    private CheckButton _limitFps;
 
     public override void _Ready() => Guard.Try(ReadyInternal, "GeneralSettingsPanel._Ready");
 
@@ -47,5 +48,9 @@ public partial class GeneralSettingsPanel : VBoxContainer
         _waves = GetNode<OptionButton>("%WavesOption");
         _waves.Selected = _waves.GetItemIndex((int)GameSettings.Waves);
         _waves.ItemSelected += index => GameSettings.Instance.SetWaves((BoardEffectAmount)_waves.GetItemId((int)index));
+
+        _limitFps = GetNode<CheckButton>("%LimitFpsToggle");
+        _limitFps.ButtonPressed = GameSettings.LimitFps;
+        _limitFps.Toggled += value => GameSettings.Instance.SetLimitFps(value);
     }
 }

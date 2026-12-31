@@ -140,6 +140,15 @@ msgstr "Many waves"
 msgid "SETTINGS_GENERAL_WAVES_HINT"
 msgstr "Moving waves with whitecaps on the sea. Only shown while the board is in 3D."
 
+msgid "SETTINGS_GENERAL_PERFORMANCE_SECTION"
+msgstr "PERFORMANCE"
+
+msgid "SETTINGS_GENERAL_LIMIT_FPS_LABEL"
+msgstr "Limit to 60 FPS"
+
+msgid "SETTINGS_GENERAL_LIMIT_FPS_HINT"
+msgstr "Draws at most 60 frames a second. Saves battery; movement looks a little less smooth on a faster screen."
+
 # ---- Settings: Video ----
 
 msgid "SETTINGS_VIDEO_DISPLAY_SECTION"
