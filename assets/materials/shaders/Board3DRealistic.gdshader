@@ -24,6 +24,23 @@ vec3 srgb(float r, float g, float b) {
 	return pow(vec3(r, g, b), vec3(2.2));
 }
 
+const float HOLDER_BAND_PX = 32.0;
+const int HOLDER_ROW = 4, HOLDER_ROWS = 6;
+
+// The color of the factions holding a country, in slanted bands when there are several. Alpha as in the palette, 0 for nobody.
+vec4 holder_color(int id, vec2 at, float px) {
+	if (id == 0) return vec4(0.0);
+	int count = 0;
+	while (count < HOLDER_ROWS && texelFetch(palette, ivec2(id, HOLDER_ROW + count), 0).a > 0.25) count++;
+	if (count == 0) return vec4(0.0);
+	float across = dot(at, vec2(0.7071)) / HOLDER_BAND_PX;
+	int band = int(mod(floor(across), float(count)));
+	vec4 here = texelFetch(palette, ivec2(id, HOLDER_ROW + band), 0);
+	vec4 next = texelFetch(palette, ivec2(id, HOLDER_ROW + (band + 1) % count), 0);
+	float soft = clamp(max(px, 1.5) / HOLDER_BAND_PX, 0.0, 1.0);
+	return mix(here, next, smoothstep(1.0 - soft, 1.0, fract(across)));
+}
+
 void vertex() {
 	height = VERTEX.y;
 	ground_at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
@@ -102,11 +119,14 @@ void fragment() {
 	SPECULAR = mix(0.5, 0.15, land);
 	NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(tilt.x, 0.0, tilt.y, 0.0)).xyz);
 
-	// Homelands: a wash of the faction's color, strongest along the border.
-	int here = id_at(UV);
-	vec4 home = here > 0 ? texelFetch(palette, ivec2(here, 4), 0) : vec4(0.0);
+	// A wash of the colors of the factions in a land country, strongest along the border and stronger still in home spaces.
+	vec4 holder = holder_color(id_at(UV), at, px);
+	float is_home = step(0.75, holder.a);
 	float edge = min(field.g, max(coast, 0.0));
-	albedo = mix(albedo, mix(home.rgb, vec3(dot(home.rgb, vec3(0.333))), 0.15) * (0.25 + 1.4 * dot(albedo, vec3(0.333))), home.a * land * mix(0.42, 0.88, smoothstep(24.0, 3.0, edge)));
+	float gray = dot(holder.rgb, vec3(0.333));
+	vec3 wash = max(mix(holder.rgb, vec3(gray), mix(0.15, -0.25, is_home)), 0.0) * (mix(0.25, 0.42, is_home) + 1.4 * dot(albedo, vec3(0.333)));
+	float strength = mix(mix(0.52, 0.64, is_home), mix(0.88, 0.96, is_home), smoothstep(24.0, 3.0, edge));
+	albedo = mix(albedo, wash, step(0.25, holder.a) * strength * land);
 
 	vec4 glow;
 	int lit;

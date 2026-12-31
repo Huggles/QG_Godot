@@ -1,6 +1,6 @@
 // What both looks of the 3D board share: country glow and tactical stripes, waves and cloud shadows. The two come
 // from `palette`: one column per country (id + 1; 0 is ground no country owns), row 0 the glow (strength in alpha), rows 1-3 the
-// stripes, row 4 the home color (realistic look only).
+// stripes, rows 4-9 the factions holding it (realistic look only): opaque in a home space, half so elsewhere.
 uniform sampler2D id_map : filter_nearest, repeat_disable;
 uniform sampler2D palette : source_color, filter_nearest, repeat_disable;
 uniform sampler2D wave_normals : hint_normal, filter_linear_mipmap, repeat_enable;

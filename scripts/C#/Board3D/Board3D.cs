@@ -9,7 +9,7 @@ using System.Linq;
 /// </summary>
 public partial class Board3D : Node3D
 {
-    private const int PaletteRows = 5, HomeRow = 4;
+    private const int HolderRow = 4, HolderRows = 6, PaletteRows = HolderRow + HolderRows; // see Board3DShared.gdshaderinc
     private const float FieldOfView = 40f;
     private const float CameraEase = 14f;
     private const float LabelFullSizeZoom = 0.6f;
@@ -534,7 +534,7 @@ public partial class Board3D : Node3D
         _stripesDue -= delta;
         bool stripes = _stripesDue <= 0;
         if (stripes) _stripesDue = 0.2;
-        bool changed = stripes && PaintHomes();
+        bool changed = stripes && PaintHolders();
         foreach (CountryView view in _countries)
         {
             CountryScene scene = view.Scene;
@@ -556,15 +556,31 @@ public partial class Board3D : Node3D
         if (changed) _palette.Update(_paletteImage);
     }
 
-    /// <summary>Home spaces in their faction's color, wherever a card has moved them. The painted map has its own.</summary>
-    private bool PaintHomes()
+    /// <summary>
+    /// The color of every faction with a unit in a country, after the faction it is home to, wherever a card has moved
+    /// that home; only the latter with <see cref="GameSettings.ShowOccupiedColors"/> off. Home spaces are opaque, which the shader shows stronger. The painted map has its own colors.
+    /// </summary>
+    private bool PaintHolders()
     {
-        Dictionary<int, Color> homes = new();
+        const float occupied = 0.5f;
+        Dictionary<int, Faction> homes = new();
         foreach (Faction faction in StaticGameData.PlayableFactions)
-            if (BoardState.Live.HomeSpaceOf(faction) is { } home) homes[home.Id] = StaticGameData.FactionDataMap[faction].FactionColor;
+            if (BoardState.Live.HomeSpaceOf(faction) is { } home) homes[home.Id] = faction;
         bool changed = false;
         foreach (CountryView view in _countries)
-            changed |= Paint(view.Scene.CountryId + 1, HomeRow, homes.GetValueOrDefault(view.Scene.CountryId, Colors.Transparent));
+        {
+            List<Faction> holders = GameSettings.ShowOccupiedColors ? view.Scene.OccupyingUnitFactions() : new();
+            bool isHome = homes.TryGetValue(view.Scene.CountryId, out Faction owner);
+            if (isHome)
+            {
+                holders.Remove(owner);
+                holders.Insert(0, owner);
+            }
+            for (int i = 0; i < HolderRows; i++)
+                changed |= Paint(view.Scene.CountryId + 1, HolderRow + i, i < holders.Count
+                    ? StaticGameData.FactionDataMap[holders[i]].FactionColor with { A = isHome ? 1 : occupied }
+                    : Colors.Transparent);
+        }
         return changed;
     }
 
@@ -574,7 +590,7 @@ public partial class Board3D : Node3D
         // Nobody here still shows as tactical: a plain dark ground.
         if (stripes is { Count: 0 }) stripes.Add(NobodyColor);
         bool changed = false;
-        for (int row = 1; row < HomeRow; row++)
+        for (int row = 1; row < HolderRow; row++)
             changed |= Paint(column, row, row <= (stripes?.Count ?? 0) ? stripes[row - 1] with { A = 1 } : Colors.Transparent);
         return changed;
     }

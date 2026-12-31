@@ -13,7 +13,7 @@ public partial class Piece3D : Node3D
     private static readonly Color TargetGlow = new(1f, 0.78f, 0.2f);
     private const float CoinBelowPlane = 0.2f;
     private const float BodyReach = 0.3f; // how far from its middle the unit itself takes the mouse
-    private const float FactionTint = 0.04f; // how much of its faction color a unit itself shows; the coin carries the rest
+    private const float FactionTint = 0.04f; // how much of its faction color a unit's own paint takes on; the markings and the coin carry the rest
     private static readonly Color UnitPaint = new(0.42f, 0.43f, 0.35f);
     private const float PlaneScale = 0.8f; // in 2D an air force and its target are drawn smaller too
     private const float DropScale = 4f; // the 2D drop is 40px, too low to read from a tilted camera
@@ -29,7 +29,7 @@ public partial class Piece3D : Node3D
     public UnitScene Unit { get; private set; }
 
     private MeshInstance3D _body;
-    private ShaderMaterial[] _materials; // one per mesh surface: paint, fittings, trim, outline
+    private ShaderMaterial[] _materials; // one per mesh surface: paint, fittings, trim, markings, outline
     private Color _paint;
     private float _burnt;
     private MeshInstance3D _coin; // shows the faction, and glows while the unit is a target
@@ -42,7 +42,7 @@ public partial class Piece3D : Node3D
     {
         Piece3D piece = new() { Unit = unit, Name = unit.Name };
         piece._body = new MeshInstance3D { Mesh = PieceMeshes.For(unit.UnitType), RotationDegrees = new Vector3(0, 18, 0) };
-        piece._materials = new Shader[] { PieceShader, PieceShader, PieceShader, OutlineShader }.Select(shader => new ShaderMaterial { Shader = shader }).ToArray();
+        piece._materials = new Shader[] { PieceShader, PieceShader, PieceShader, PieceShader, OutlineShader }.Select(shader => new ShaderMaterial { Shader = shader }).ToArray();
         for (int i = 0; i < piece._materials.Length; i++) piece._body.SetSurfaceOverrideMaterial(i, piece._materials[i]);
         piece._materials[1].SetShaderParameter(Albedo, Fittings);
         piece._body.Layers = Board3D.PieceLayer;
@@ -167,7 +167,19 @@ public partial class Piece3D : Node3D
         Color own = UnitPaint.Lerp(Unit.FactionData.FactionColor, FactionTint).Darkened(darkness);
         _materials[0].SetShaderParameter(Albedo, own);
         _materials[2].SetShaderParameter(Albedo, own.Darkened(0.35f));
+        _materials[3].SetShaderParameter(Albedo, MarkingColor(Unit.FactionData.FactionColor).Darkened(darkness));
     }
+
+    /// <summary>
+    /// A muted, military take on the faction's color, which also stands out from the coin. Gray goes dark, or it would
+    /// pass for unit paint; near-white is only lightened.
+    /// </summary>
+    private static Color MarkingColor(Color faction) => faction.S switch
+    {
+        < 0.08f => faction.Darkened(0.6f),
+        < 0.3f => faction.Lightened(0.22f),
+        _ => Color.FromHsv(faction.H, faction.S * 0.74f, Mathf.Lerp(faction.V, 0.46f, 0.65f)),
+    };
 
     /// <summary>Eats the piece away as <paramref name="burnt"/> goes from 0 to 1, each time in a different pattern.</summary>
     private void SetBurn(float burnt)

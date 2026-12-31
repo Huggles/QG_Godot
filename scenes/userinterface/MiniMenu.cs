@@ -21,6 +21,7 @@ public partial class MiniMenu : Control
 	public Button WorldPresentationButton => GetNode<Button>("%WorldPresentationButton");
 	public Button PlayersButton => GetNode<Button>("%PlayersButton");
 	public Button Board3DButton => GetNode<Button>("%Board3DButton");
+	public Button OccupiedColorsButton => GetNode<Button>("%OccupiedColorsButton");
 
 	public bool VisibilityModalOpen = false;
 
@@ -79,6 +80,9 @@ public partial class MiniMenu : Control
 
 		Board3DButton.Pressed += ToggleBoard3D;
 		RefreshBoard3DButton();
+
+		OccupiedColorsButton.ButtonPressed = GameSettings.ShowOccupiedColors;
+		OccupiedColorsButton.Pressed += () => GameSettings.Instance.SetShowOccupiedColors(OccupiedColorsButton.ButtonPressed);
 
 		WorldPresentationButton.Pressed += CycleWorldPresentationMode;
 		RefreshWorldPresentationButton();
@@ -298,6 +302,7 @@ public partial class MiniMenu : Control
 	public void OnVisibilityButtonPressed()
 	{
 		VisibilityModalOpen = !VisibilityModalOpen;
+		RefreshBoard3DButton(); // the settings may have changed the look
 		MiniMenuModal.Visible = VisibilityModalOpen;
 		// The popup opens upward over the chat; clicks follow tree order, so z_index alone is not enough.
 		if (VisibilityModalOpen) MoveToFront();
@@ -333,7 +338,12 @@ public partial class MiniMenu : Control
 		RefreshBoard3DButton();
 	}
 
-	private void RefreshBoard3DButton() => Board3DButton.Text = GameSettings.ShowBoard3D ? "Board: 3D" : "Board: 2D";
+	/// <summary>Also shows the occupied colors row only with the board that has them.</summary>
+	private void RefreshBoard3DButton()
+	{
+		Board3DButton.Text = GameSettings.ShowBoard3D ? "Board: 3D" : "Board: 2D";
+		OccupiedColorsButton.Visible = GameSettings.ShowBoard3D && GameSettings.BoardLook == BoardLook.Realistic;
+	}
 
 	/// <summary>
 	/// Labels the button with the view currently on screen, not the one the next press would bring up:

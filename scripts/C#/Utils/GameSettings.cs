@@ -218,6 +218,8 @@ public partial class GameSettings : SingletonNode<GameSettings>
     public static bool ShowPlayersPanel = true;
     /// <summary>Draws the board in 3D (<see cref="Board3D"/>) instead of the flat map.</summary>
     public static bool ShowBoard3D = false;
+    /// <summary>Whether the realistic 3D board colors occupied countries too, or only the home spaces.</summary>
+    public static bool ShowOccupiedColors = true;
     /// <summary>Whether the 3D board shows the painted map or realistic land and sea.</summary>
     public static BoardLook BoardLook = BoardLook.Realistic;
     /// <summary>
@@ -305,6 +307,7 @@ public partial class GameSettings : SingletonNode<GameSettings>
     public void SetShowCountryLabels(bool value) { ShowCountryLabels = value; Save(); }
     public void SetShowPlayersPanel(bool value) { ShowPlayersPanel = value; Save(); }
     public void SetShowBoard3D(bool value) { ShowBoard3D = value; Save(); }
+    public void SetShowOccupiedColors(bool value) { ShowOccupiedColors = value; Save(); }
     public void SetBoardLook(BoardLook value) { BoardLook = value; Save(); }
     public void SetDetail(GraphicalDetail value) { Detail = value; Save(); ApplyFpsLimit(); }
 
@@ -380,6 +383,7 @@ public partial class GameSettings : SingletonNode<GameSettings>
             ShowCountryLabels = config.GetValue(Section, "show_country_labels", true).As<bool>();
             ShowPlayersPanel = config.GetValue(Section, "show_players_panel", true).As<bool>();
             ShowBoard3D = config.GetValue(Section, "show_board_3d", false).As<bool>();
+            ShowOccupiedColors = config.GetValue(Section, "show_occupied_colors", true).As<bool>();
             BoardLook = (BoardLook)Math.Clamp(config.GetValue(Section, "board_3d_look", (int)BoardLook.Realistic).As<int>(), 0, (int)BoardLook.Realistic);
             // Clouds and waves were settings of their own: a desktop player who had either on keeps them.
             if (Detail == GraphicalDetail.Medium && (HadEffect("board_3d_clouds") || HadEffect("board_3d_waves"))) Detail = GraphicalDetail.High;
@@ -468,6 +472,7 @@ public partial class GameSettings : SingletonNode<GameSettings>
         config.SetValue(Section, "show_country_labels",   ShowCountryLabels);
         config.SetValue(Section, "show_players_panel",    ShowPlayersPanel);
         config.SetValue(Section, "show_board_3d",         ShowBoard3D);
+        config.SetValue(Section, "show_occupied_colors",  ShowOccupiedColors);
         config.SetValue(Section, "board_3d_look",         (int)BoardLook);
         config.SetValue(Section, "graphical_detail",      (int)Detail);
         config.SetValue(Section, "master_volume",         MasterVolume);
