@@ -32,9 +32,6 @@ public partial class TriggerContextDisplay : Control, LoadableUI
 	/// <summary>How much bigger than the slot an announced card first pops in.</summary>
 	private const float PopInScale = 1.4f;
 
-	/// <summary>Where the popped-in card stops, from the screen's right edge: clear of the 48px history strip.</summary>
-	[Export] private float PopInRightMargin = 70f;
-
 	/// <summary>How opaque the slot goes while hovered, so the country or unit under it can be seen and clicked.</summary>
 	[Export] private float HoverAlpha = 0.4f;
 	private const float HoverFadeSeconds = 0.15f;
@@ -45,7 +42,14 @@ public partial class TriggerContextDisplay : Control, LoadableUI
 	private bool _showingAnnouncement;
 	private Tween _flight;
 	private TaskCompletionSource _flightDone;
-
+	/// <summary>The card in flight never takes the slot: wherever its flight ends, it goes to the finished cards.</summary>
+	private bool _flightIsFinished;
+	private FinishedCardQueue _finishedCards;
+	/// <summary>How far left the slot is told to stand to clear the finished cards, and the tween taking it there.</summary>
+	private float _slotShift;
+	private Tween _slotMove;
+	/// <summary>The scene's right offset of the slot's column.</summary>
+	private float _columnOffset;
 
 	/// <summary>
 	/// The picture-in-picture camera, aimed at the trigger's target while this panel is up. Public
@@ -101,6 +105,7 @@ public partial class TriggerContextDisplay : Control, LoadableUI
 
 	public void LoadUI()
 	{
+		_columnOffset = Column.OffsetRight;
 		CardSceneNode.SetClickable(false);
 		// Hovering the slot card does nothing, so clicks go through it to the country or unit it covers.
 		CardSceneNode.SetMousePassthrough(true);
@@ -110,6 +115,10 @@ public partial class TriggerContextDisplay : Control, LoadableUI
 		FlightCard.SetMousePassthrough(true);
 		// Built at pop-in size and scaled down on landing, so its text never renders upscaled.
 		Flight.Size = Panel.CustomMinimumSize * PopInScale;
+
+		_finishedCards = new FinishedCardQueue { Name = "FinishedCardQueue" };
+		AddChild(_finishedCards);
+		MoveChild(_finishedCards, 0);
 	}
 
 	// AnimationQueue is an autoload: a flight cut short by leaving the game must not leave it awaiting forever.
@@ -256,13 +265,21 @@ public partial class TriggerContextDisplay : Control, LoadableUI
 
 	/// <summary>
 	/// A played, activated or used card slides out from behind the history strip, holds a moment, then shrinks into the
-	/// slot and rests there until a prompt about another card or a step change clears it. Completes once it has landed.
-	/// <paramref name="intoHistory"/>: zoom into the history strip instead and leave the slot alone.
+	/// slot and rests there until a prompt about another card, a newer card or a step change sends it to the
+	/// <see cref="FinishedCardQueue"/>. Completes once it has landed.
+	/// <paramref name="finished"/>: go on to that queue straight from the pop-in and leave the slot alone.
 	/// </summary>
-	public Task AnnounceCard(int cardId, string title, bool intoHistory = false)
+	public Task AnnounceCard(int cardId, string title, bool finished = false)
 	{
 		if (Panel == null) return Task.CompletedTask;
-		if (intoHistory) return ZoomIntoHistory(cardId);
+		if (finished || cardId != _announcedCardId) ClearAnnouncement();
+		if (finished)
+		{
+			if (GameSettings.ShowHideSeconds <= 0) return Task.CompletedTask;
+			EndFlight();
+			_flightIsFinished = true;
+			return PopIn(cardId, EndFlight);
+		}
 
 		_announcedCardId = cardId;
 		_announcedTitle = title;
@@ -276,29 +293,51 @@ public partial class TriggerContextDisplay : Control, LoadableUI
 		return PopIn(cardId, ShrinkIntoSlot);
 	}
 
-	/// <summary>A card that goes straight on into history: it pops in, holds, then folds into the newest badge.</summary>
-	private Task ZoomIntoHistory(int cardId)
+	/// <summary>Where the popped-in card stops, from the screen's right edge: beside the finished cards, or on the phone under them while there is room.</summary>
+	private float PopInInset => PhoneLayout.IsActive && !SlotIsInTheWay ? PhoneLayout.HistoryInset : FinishedCardQueue.ReservedInset;
+
+	/// <summary>On the phone the slot stands under the finished cards, until they reach down to it.</summary>
+	private bool SlotIsInTheWay => PhoneLayout.IsActive && FinishedCardQueue.Reaches(Column.GlobalPosition.Y);
+
+	/// <summary>Moves the slot aside while the finished cards need its place, and back once they have moved up again.</summary>
+	private void KeepSlotClear()
 	{
-		// The card before it leaves the slot as it would for any newly announced card.
-		ClearAnnouncement();
-		if (GameSettings.ShowHideSeconds <= 0) return Task.CompletedTask;
-		return PopIn(cardId, FoldIntoBadge);
+		float shift = SlotIsInTheWay ? FinishedCardQueue.ReservedInset - PhoneLayout.HistoryInset : 0f;
+		if (Mathf.IsEqualApprox(shift, _slotShift)) return;
+		_slotShift = shift;
+		_slotMove?.Kill();
+		_slotMove = CreateTween();
+		// Back only once a card has slid off and the rest have moved up.
+		if (shift == 0f) _slotMove.TweenInterval(GameSettings.ShowHideSeconds * 2);
+		_slotMove.TweenMethod(Callable.From<float>(SetColumnOffset), Column.OffsetRight, _columnOffset - shift, GameSettings.ShowHideSeconds)
+			.SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
 	}
 
-	/// <summary>Slide the flight copy out from behind the history strip, hold it, then hand it to <paramref name="then"/>.</summary>
+	private void SetColumnOffset(float offset)
+	{
+		Column.OffsetLeft = offset;
+		Column.OffsetRight = offset;
+	}
+
+	/// <summary>Bring the flight copy in from behind the history strip, hold it, then hand it to <paramref name="then"/>.</summary>
 	private Task PopIn(int cardId, System.Action then)
 	{
 		double slide = GameSettings.ShowHideSeconds;
 		FlightCard.ShowCard(cardId);
 		float screenRight = GetViewportRect().Size.X;
 		Flight.Scale = Vector2.One;
-		Flight.GlobalPosition = new Vector2(screenRight, Column.GlobalPosition.Y);
+		float restX = screenRight - PopInInset - Flight.Size.X;
+		// It fades in on the spot when the finished cards are in the way, rather than sliding over them.
+		bool fadesIn = FinishedCardQueue.Reaches(Column.GlobalPosition.Y);
+		Flight.GlobalPosition = new Vector2(fadesIn ? restX : screenRight, Column.GlobalPosition.Y);
+		Flight.Modulate = fadesIn ? Colors.Transparent : Colors.White;
 		Flight.Visible = true;
 
 		_flightDone = new TaskCompletionSource();
 		_flight = CreateTween();
-		_flight.TweenProperty(Flight, "global_position:x", screenRight - (PhoneLayout.IsActive ? PhoneLayout.HistoryInset : PopInRightMargin) - Flight.Size.X, slide)
+		_flight.TweenProperty(Flight, "global_position:x", restX, slide)
 			.SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+		_flight.Parallel().TweenProperty(Flight, "modulate:a", 1f, slide);
 		_flight.TweenInterval(GameSettings.DurationMediumSeconds);
 		_flight.TweenCallback(Callable.From(then));
 		return _flightDone.Task;
@@ -313,50 +352,15 @@ public partial class TriggerContextDisplay : Control, LoadableUI
 		if (!cardIds.Contains(_announcedCardId)) ClearAnnouncement();
 	}
 
-	/// <summary>Drop the announced card outright, as a turn step change does.</summary>
+	/// <summary>The announced card is finished with, as on a turn step change: it goes from the slot to the finished cards.</summary>
 	public void ClearAnnouncement()
 	{
 		if (_announcedCardId < 0) return;
-		if (_showingAnnouncement) SlideShownCardOff();
+		// Caught mid-flight it goes from there, and otherwise at the slot's faded strength rather than flashing back to full.
+		if (_showingAnnouncement && Flight.Visible) _finishedCards.Add(_announcedCardId, Flight.GetGlobalRect());
+		else _finishedCards.Add(_announcedCardId, CardSceneNode.GetGlobalRect(), Panel.Modulate.A);
 		_announcedCardId = -1;
 		if (_showingAnnouncement) Hide();
-	}
-
-	/// <summary>The way back out for a card leaving an empty slot: off to the right, behind the history strip.</summary>
-	private void SlideShownCardOff()
-	{
-		double seconds = GameSettings.ShowHideSeconds;
-		if (seconds <= 0) return;
-		int cardId = _announcedCardId;
-		Rect2 slot = CardSceneNode.GetGlobalRect();
-
-		// Deferred: the prompt that cleared it may put its own card in the slot straight after, and then it is just replaced.
-		Callable.From(() =>
-		{
-			if (!IsInstanceValid(this) || Panel.Visible) return;
-			CardScene copy = DepartingCopy(cardId, slot);
-			Tween tween = copy.CreateTween();
-			tween.TweenProperty(copy, "global_position:x", GetViewportRect().Size.X, seconds)
-				.SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.In);
-			tween.TweenCallback(Callable.From(copy.QueueFree));
-		}).CallDeferred();
-	}
-
-	/// <summary>A throwaway copy of the slot's card to animate away, so it can still be going while the next card arrives.</summary>
-	private CardScene DepartingCopy(int cardId, Rect2 slot)
-	{
-		CardScene copy = CardScene.CardScenePackedPath.Instantiate<CardScene>();
-		AddChild(copy);
-		copy.SetAnchorsPreset(LayoutPreset.TopLeft);
-		copy.PivotOffset = Vector2.Zero;
-		copy.SetClickable(false);
-		copy.SetMousePassthrough(true);
-		copy.Size = slot.Size;
-		copy.GlobalPosition = slot.Position;
-		copy.ShowCard(cardId);
-		// Leaves at the slot's faded strength rather than flashing back to full.
-		copy.Modulate = new Color(1, 1, 1, Panel.Modulate.A);
-		return copy;
 	}
 
 	private void ShowAnnouncement()
@@ -370,7 +374,8 @@ public partial class TriggerContextDisplay : Control, LoadableUI
 	// Polled rather than signalled: the slot is click-through, so it never gets mouse_entered.
 	public override void _Process(double delta)
 	{
-		if (Panel == null) return;
+		if (_finishedCards == null) return;
+		KeepSlotClear();
 		Vector2 mouse = GetGlobalMousePosition();
 		bool hovered = Panel.IsVisibleInTree() && (Panel.GetGlobalRect().HasPoint(mouse)
 			|| (TriggerLabelPanel.IsVisibleInTree() && TriggerLabelPanel.GetGlobalRect().HasPoint(mouse)));
@@ -382,33 +387,12 @@ public partial class TriggerContextDisplay : Control, LoadableUI
 	private void ShrinkIntoSlot()
 	{
 		Rect2 slot = CardSceneNode.GetGlobalRect();
+		// Where the slot is going, if it is still moving aside.
+		slot.Position += new Vector2(_columnOffset - _slotShift - Column.OffsetRight, 0f);
 		double shrink = GameSettings.ShowHideSeconds;
 		_flight = CreateTween().SetParallel().SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.InOut);
 		_flight.TweenProperty(Flight, "global_position", slot.Position, shrink);
 		_flight.TweenProperty(Flight, "scale", Vector2.One * (slot.Size.X / Flight.Size.X), shrink);
-		_flight.Chain().TweenCallback(Callable.From(EndFlight));
-	}
-
-	/// <summary>
-	/// Travel over the strip into the newest badge, badge-high, and only then fade, the way a timed-out
-	/// reveal folds away in <see cref="RevealDock"/>. With no strip it just goes off the right edge.
-	/// </summary>
-	private void FoldIntoBadge()
-	{
-		Control badge = GameHistoryList.Current is { } strip && IsInstanceValid(strip) ? strip.NewestBadge : null;
-		Vector2 screen = GetViewportRect().Size;
-		Rect2 landing = badge != null && IsInstanceValid(badge)
-			? badge.GetGlobalRect()
-			: new Rect2(new Vector2(screen.X, Flight.GlobalPosition.Y + Flight.Size.Y / 2), Vector2.Zero);
-
-		float scale = Mathf.Max(landing.Size.Y, 8f) / Flight.Size.Y;
-		double seconds = GameSettings.ShowHideSeconds * 1.2;
-		// Drawn above the strip for this leg, so it is seen arriving at the badge rather than ducking under it.
-		Flight.ZIndex = 1;
-		_flight = CreateTween().SetParallel().SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.InOut);
-		_flight.TweenProperty(Flight, "global_position", landing.GetCenter() - Flight.Size * scale / 2, seconds);
-		_flight.TweenProperty(Flight, "scale", Vector2.One * scale, seconds);
-		_flight.Chain().TweenProperty(Flight, "modulate:a", 0f, GameSettings.ShowHideSeconds * 0.4);
 		_flight.Chain().TweenCallback(Callable.From(EndFlight));
 	}
 
@@ -421,11 +405,11 @@ public partial class TriggerContextDisplay : Control, LoadableUI
 	/// <summary>Land at once: drop the flying copy, reveal the slot and release the animation awaiting it.</summary>
 	private void EndFlight()
 	{
+		if (_flightIsFinished) _finishedCards.Add(FlightCard.CardId, Flight.GetGlobalRect());
+		_flightIsFinished = false;
 		_flight?.Kill();
 		_flight = null;
 		Flight.Visible = false;
-		Flight.Modulate = Colors.White;
-		Flight.ZIndex = 0;
 		Column.Modulate = Colors.White;
 		_flightDone?.TrySetResult();
 		_flightDone = null;

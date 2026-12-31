@@ -122,6 +122,58 @@ public partial class GameHistoryList : VBoxContainer
         }
     }
 
+    // Phone: a finger slides over the strip and the detail of each badge it crosses opens, as cards do in the hand.
+    /// <summary>How far beside the narrow strip the finger may stray and still read it.</summary>
+    private const float SlideReach = 48f;
+    private bool sliding;
+    private ulong slideStartedAt;
+    private Vector2 slideStartedFrom;
+    /// <summary>The badge whose detail the finger has open, or null beside the strip.</summary>
+    private GameHistoryItem slidOver;
+
+    /// <summary>A finger went down on a badge: its detail opens, and <see cref="_Input"/> follows the finger from there.</summary>
+    public void StartSlide(GameHistoryItem badge, Vector2 at)
+    {
+        sliding = true;
+        slideStartedAt = Time.GetTicksMsec();
+        slideStartedFrom = at;
+        slidOver = badge;
+        badge.ShowDetail();
+    }
+
+    public override void _Input(InputEvent e)
+    {
+        if (!sliding) return;
+        if (e is InputEventMouseMotion motion) SlideTo(motion.Position);
+        else if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false } release) EndSlide(release.Position);
+    }
+
+    private void SlideTo(Vector2 at)
+    {
+        GameHistoryItem under = GetChildren().OfType<GameHistoryItem>()
+            .FirstOrDefault(item => item.Visible && item.GetGlobalRect().GrowIndividual(SlideReach, 0, SlideReach, 0).HasPoint(at));
+        if (under == slidOver) return;
+        LeaveBadge();
+        slidOver = under;
+        under?.ShowDetail();
+    }
+
+    /// <summary>Lifting the finger ends the reading, but after a short tap the detail stays until the next tap.</summary>
+    private void EndSlide(Vector2 at)
+    {
+        sliding = false;
+        bool tapped = Time.GetTicksMsec() - slideStartedAt < FactionHandDisplay.TapMilliseconds
+            && at.DistanceTo(slideStartedFrom) < FactionHandDisplay.TapDrift;
+        if (!tapped) LeaveBadge();
+        slidOver = null;
+    }
+
+    /// <summary>The badge may have been trimmed away under the finger.</summary>
+    private void LeaveBadge()
+    {
+        if (IsInstanceValid(slidOver)) slidOver.HideDetail();
+    }
+
     /// <summary>
     /// The messages that still need a badge. State changes from before the first turn (starting units,
     /// opening hands, the opening discard) are setup, not play, and get none. Read off the log rather

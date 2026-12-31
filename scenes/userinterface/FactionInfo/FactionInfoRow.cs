@@ -160,7 +160,7 @@ public partial class FactionInfoRow : Control
 	public override void _ExitTree()
 	{
 		// The row is rebuilt when players join or leave: drop the popup if one of these pills owns it.
-		if (HasPilePopup) foreach (Control pile in Piles) PileDetailPopup.Current.HideFor(pile);
+		if (HasPilePopup) foreach (Control pile in Piles.Append(FactionInfoButton)) PileDetailPopup.Current.HideFor(pile);
 		PhoneLayout.Changed -= RefreshFans;
 		if (EventBus.Instance != null)
 		{
@@ -261,6 +261,8 @@ public partial class FactionInfoRow : Control
 		// Hover only, like the history badges: the popup never takes the mouse, so enter and exit drive it.
 		WirePileHover(DeckButton);
 		FactionInfoButton.Pressed += OnFactionInfoButtonPressed;
+		WirePhonePress(FactionInfoButton);
+		WirePhonePress(DeckButton);
 		SetModulation();
 	}
 
@@ -374,8 +376,55 @@ public partial class FactionInfoRow : Control
 
 	private void WirePileHover(Control pile)
 	{
-		pile.MouseEntered += () => ShowPile(pile);
-		pile.MouseExited += () => { if (HasPilePopup) PileDetailPopup.Current.HideFor(pile); };
+		pile.MouseEntered += () => { if (!PhoneLayout.IsActive) ShowPile(pile); };
+		pile.MouseExited += () => { if (!PhoneLayout.IsActive && HasPilePopup) PileDetailPopup.Current.HideFor(pile); };
+	}
+
+	// ── Phone: hold the flag ─────────────────────────────────────────────────
+
+	/// <summary>On the phone a press on any part of the flag, its fans included, goes to <see cref="FactionsContainer"/>, which tells a tap from a hold.</summary>
+	private void WirePhonePress(Control part)
+	{
+		part.GuiInput += e =>
+		{
+			if (!PhoneLayout.IsActive) return;
+			// A touch also arrives as a mouse button. Both are kept from the button; one of them counts.
+			if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } press)
+				FactionsContainer.Current?.PressFlag(this, part == DeckButton, part.GetGlobalTransform() * press.Position);
+			else if (e is not InputEventScreenTouch { Pressed: true }) return;
+			part.AcceptEvent();
+		};
+	}
+
+	/// <summary>How far beside the pennant a sliding finger still reads it.</summary>
+	private const float SlideReach = 28f;
+
+	/// <summary>Whether a finger here is on this flag: the pennant and the gap above it, which its fans stand in.</summary>
+	public bool IsUnderFinger(Vector2 at)
+	{
+		const float above = FactionsContainer.PhoneRowGap;
+		return new Rect2(-SlideReach, -above, Head + _tail + 2 * SlideReach, Height + above).HasPoint(GetGlobalTransform().AffineInverse() * at);
+	}
+
+	/// <summary>A tap does what a click does: the deck count shows the discard pile, the rest of the pennant slides the tail.</summary>
+	public void Tap(bool onDeckCount)
+	{
+		if (onDeckCount) ShowPile(DeckButton);
+		else OnFactionInfoButtonPressed();
+	}
+
+	/// <summary>Shows the status and response cards in play together, for as long as the flag is held.</summary>
+	public void ShowCardsInPlay()
+	{
+		if (!HasPilePopup || FactionState?.DeckState is not { } deckState) return;
+		Faction faction = FactionState.FactionData.Faction;
+		PileDetailPopup.Current.ShowFor(FactionInfoButton, HeadArea, GameTerms.FactionResponseCardsLabel(faction), deckState.ResponseCardIds,
+			IgnoredFooter(deckState.StatusCardIds), upperTitleText: GameTerms.FactionStatusCardsLabel(faction), upper: deckState.StatusCardIds);
+	}
+
+	public void HideCardsInPlay()
+	{
+		if (HasPilePopup) PileDetailPopup.Current.HideFor(FactionInfoButton);
 	}
 
 	private static bool HasPilePopup => IsInstanceValid(PileDetailPopup.Current);
@@ -388,7 +437,7 @@ public partial class FactionInfoRow : Control
 		if (pile == DeckButton && GameContext.IsDebugMode)
 			// In debug mode the deck pill also shows the hand, face up in its own section: what an AI holds.
 			PileDetailPopup.Current.ShowFor(pile, HeadArea, GameTerms.FactionDiscardPileLabel(faction), deckState.DiscardedCardIds,
-				handTitleText: $"{FactionState.FactionData.FactionAdjactiveLabel} Hand (debug)", hand: deckState.HandCardIds.ToList());
+				upperTitleText: $"{FactionState.FactionData.FactionAdjactiveLabel} Hand (debug)", upper: deckState.HandCardIds.ToList(), upperRevealed: true);
 		else if (pile == DeckButton)
 			PileDetailPopup.Current.ShowFor(pile, HeadArea, GameTerms.FactionDiscardPileLabel(faction), deckState.DiscardedCardIds);
 		else if (pile == _statusFan?.Zone)
@@ -498,7 +547,7 @@ public partial class FactionInfoRow : Control
 
 	// ── Mini fans of cards in play ───────────────────────────────────────────
 
-	/// <summary>Larger on the phone, where a fan has to be big enough to tap.</summary>
+	/// <summary>Larger on the phone, where the flags are read from further off.</summary>
 	private static Vector2 FanCardSize => PhoneLayout.IsActive ? new(23f, 32f) : new(15f, 21f);
 	/// <summary>How far each card's bottom edge sits below the flag's top edge, tucked behind the cloth.</summary>
 	private const float FanTuck = 6f;
@@ -511,14 +560,12 @@ public partial class FactionInfoRow : Control
 	private const float FanMaxTilt = 15f;
 	/// <summary>Clearance kept between a fan and the edges of its half of the flag.</summary>
 	private const float FanEdgeMargin = 2f;
-	/// <summary>How far down the flag a fan can still be tapped on the phone: to just above the deck count.</summary>
-	private const float PhoneFanReach = 17f;
 
 	/// <summary>
 	/// One fan of played cards sticking out of the top of the flag (see <see cref="MiniCardTextures"/>):
 	/// status cards face up over the left half, response cards face down (their card back) over the
 	/// right. <see cref="Zone"/> is the hover target, an unrotated box around the part of the fan that
-	/// shows above the flag; on the phone it fills this half of the flag's width and reaches onto the flag.
+	/// shows above the flag. On the phone it is part of the flag to hold.
 	/// </summary>
 	private sealed class CardFan
 	{
@@ -549,6 +596,7 @@ public partial class FactionInfoRow : Control
 		// Behind the cloth, so the flag covers the cards' bottom edge and the player name stays clear.
 		MoveChild(fan.Holder, 0);
 		WirePileHover(fan.Zone);
+		WirePhonePress(fan.Zone);
 		return fan;
 	}
 
@@ -606,15 +654,8 @@ public partial class FactionInfoRow : Control
 		// that the pennant's own button takes the mouse.
 		float extent = half * step + swing;
 		float top = FanTuck - FanCardSize.Y - 1f;
-		float bottom = 0f;
-		float reach = extent;
-		if (PhoneLayout.IsActive)
-		{
-			bottom = PhoneFanReach;
-			reach = Head / 4;
-		}
-		fan.Zone.Position = new Vector2(fan.CenterX - reach, top);
-		fan.Zone.Size = new Vector2(2 * reach, bottom - top);
+		fan.Zone.Position = new Vector2(fan.CenterX - extent, top);
+		fan.Zone.Size = new Vector2(2 * extent, -top);
 
 		Vector2 pivot = new Vector2(fan.CenterX, FanTuck + FanPivotDrop);
 		for (int i = 0; i < count; i++)

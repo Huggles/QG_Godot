@@ -23,7 +23,7 @@ public partial class FactionsContainer : Control
     private const float PhoneScale = 1.75f;
     /// <summary>The gap between pennants, which the cards in play stick up into. Larger on the phone, as those cards are.</summary>
     private const int RowGap = 26;
-    private const int PhoneRowGap = 30;
+    public const int PhoneRowGap = 30;
     /// <summary>Pole above the first pennant and below the last.</summary>
     private const float PoleEnds = 16f;
 
@@ -65,6 +65,62 @@ public partial class FactionsContainer : Control
         // A named method, not the lambda this used to be: `-=` can only match a delegate built from
         // the same method, and there is no way to name an inline closure at teardown.
         EventBus.Instance.UserInterfaceReady -= OnUserInterfaceReady;
+    }
+
+    // ── Phone: hold a flag to read its cards in play ─────────────────────────
+
+    /// <summary>The flag under the finger, or null when it has slid off them all.</summary>
+    private FactionInfoRow _underFinger;
+    private bool _pressing;
+    private bool _pressedDeckCount;
+    private bool _reading;
+    private ulong _pressedAt;
+    private Vector2 _pressedFrom;
+
+    /// <summary>
+    /// A finger went down on a flag. Lifted soon it is a tap; held, the flag's status and response cards
+    /// show until it lifts, and sliding goes from flag to flag, as over the hand and the history strip.
+    /// </summary>
+    public void PressFlag(FactionInfoRow row, bool onDeckCount, Vector2 at)
+    {
+        _pressing = true;
+        _reading = false;
+        _underFinger = row;
+        _pressedDeckCount = onDeckCount;
+        _pressedAt = Time.GetTicksMsec();
+        _pressedFrom = at;
+    }
+
+    public override void _Process(double delta)
+    {
+        if (!_pressing || _reading || Time.GetTicksMsec() - _pressedAt < FactionHandDisplay.TapMilliseconds) return;
+        _reading = true;
+        if (IsInstanceValid(_underFinger)) _underFinger.ShowCardsInPlay();
+    }
+
+    public override void _Input(InputEvent e)
+    {
+        if (!_pressing) return;
+        if (e is InputEventMouseMotion motion) SlideTo(motion.Position);
+        else if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false } release) LiftFinger(release.Position);
+    }
+
+    private void SlideTo(Vector2 at)
+    {
+        FactionInfoRow under = FactionInfoNodes.Values.FirstOrDefault(row => IsInstanceValid(row) && row.IsUnderFinger(at));
+        if (under == _underFinger) return;
+        if (_reading && IsInstanceValid(_underFinger)) _underFinger.HideCardsInPlay();
+        _underFinger = under;
+        if (_reading) under?.ShowCardsInPlay();
+    }
+
+    private void LiftFinger(Vector2 at)
+    {
+        _pressing = false;
+        // The rows are rebuilt when players join or leave, which can happen under the finger.
+        if (!IsInstanceValid(_underFinger)) return;
+        if (_reading) _underFinger.HideCardsInPlay();
+        else if (at.DistanceTo(_pressedFrom) < FactionHandDisplay.TapDrift) _underFinger.Tap(_pressedDeckCount);
     }
 
     private void OnUserInterfaceReady()

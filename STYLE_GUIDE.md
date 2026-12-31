@@ -308,11 +308,13 @@ layout; `PhoneHud` moves things while the phone layout is on and puts them back 
 - **Skirmish.** Title, scenario, description, seed, ruleset and the buttons on the left; the six factions over
   the full height on the right. No checkboxes: the opening discard and the faction intro are always on,
   expansions always off.
-- **Touch size.** The toolbar, prompt bar and skip buttons are drawn at 1.5×.
+- **Touch size.** The toolbar, prompt bar and skip buttons are drawn at 1.5×, the confirm button above the hand at
+  1.8× (1.25× on the desktop).
 - **Toolbar.** Fades to 20% after 4 seconds without use (`ToolbarHider`). The first tap on it only brings it
   back; its buttons work once it shows. It stays while something it opened is up or a chat message is unread.
 - **Flags.** The flagpole is drawn at up to 1.75×, as large as fits above the toolbar. The status and response
-  cards on a flag are half as large again (23×32), and can also be tapped on the top third of the flag.
+  cards on a flag are half as large again (23×32). Holding a flag for 0.3 seconds shows both piles beside it, with
+  cards up to 320×448, until the finger lifts, and sliding goes from flag to flag. A short tap slides the tail, or on the deck count shows the discards.
 - **Prompt bar.** Under the turn steps while a hand is up, at the bottom otherwise, so it never lies
   over a country the player has to hold.
 - **Hand.** Cards are 1.25× the desktop size and stand 1.45× as far apart, fanned 7° instead of 10° per
@@ -322,7 +324,11 @@ layout; `PhoneHud` moves things while the phone layout is on and puts them back 
   played by letting go above the hand. The pop-up goes when the finger lifts. A discard picks with a
   short tap (under 0.3 seconds), so holding a card only reads it.
 - **History strip.** The newest 10 badges only, 124 wide, filling the screen's height. Place what
-  stands beside it at `PhoneLayout.HistoryInset` from the right edge.
+  stands beside it at `PhoneLayout.HistoryInset` from the right edge. A finger sliding over it opens the
+  detail of each badge it crosses, until it lifts. After a short tap the detail stays until the next tap.
+- **Finished cards.** Under the input timer, left of the history strip, 210 wide (190 on the desktop).
+  At most three, one under the other and never overlapping: a fourth sends the oldest off early. The current card
+  stands below them, and moves left when they reach it. See `FinishedCardQueue`.
 - **Chat.** Closed until the toolbar's chat button opens it, drawn at 1.5× over the toolbar, and lifted
   over the on-screen keyboard while typing. A Brass dot on the button marks an unread player message.
 - **Camera.** One finger pans the board and two pinch to zoom (`BoardTouch`). The board point under the

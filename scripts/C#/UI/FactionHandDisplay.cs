@@ -69,7 +69,8 @@ public partial class FactionHandDisplay : Control
 	/// </summary>
 	private Faction followedFaction = Faction.NONE;
 
-	private const float PhoneButtonScale = 1.5f;
+	private const float ButtonScale = 1.25f;
+	private const float PhoneButtonScale = 1.8f;
 
 	// A card is played by dragging it out of the hand, onto the map above it.
 	private const float DragThreshold = 12f;
@@ -92,8 +93,8 @@ public partial class FactionHandDisplay : Control
 	// Phone: a finger slides over the hand and each card it crosses is hovered; moving up lifts that card.
 	private const float SlideGapReach = 12f;
 	/// <summary>A press this short that stays this close is a tap, which picks in a pick prompt. Longer is reading.</summary>
-	private const ulong TapMilliseconds = 300;
-	private const float TapDrift = 40f;
+	public const ulong TapMilliseconds = 300;
+	public const float TapDrift = 40f;
 	private const float LiftSteepness = 1.5f;
 	/// <summary>Long enough that a move steep enough to lift has always risen <see cref="DragMinRise"/> by then.</summary>
 	private const float SlideMemory = 90f;
@@ -876,7 +877,7 @@ public partial class FactionHandDisplay : Control
 		pickButton.Disabled = !activePick.CanConfirm;
 		// Placed from the real size, so whatever the label needs the button still ends above the raised cards.
 		pickButton.Size = pickButton.GetCombinedMinimumSize();
-		pickButton.Scale = Vector2.One * (PhoneLayout.IsActive ? PhoneButtonScale : 1f);
+		pickButton.Scale = Vector2.One * (PhoneLayout.IsActive ? PhoneButtonScale : ButtonScale);
 		Vector2 size = pickButton.Size * pickButton.Scale;
 		pickButton.Position = new Vector2(fanCentreX - size.X * 0.5f, fanTopY - PickRise - PickButtonGap - size.Y);
 	}

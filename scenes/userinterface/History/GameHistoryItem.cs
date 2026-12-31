@@ -124,35 +124,34 @@ public partial class GameHistoryItem : Control
 		// Trimmed out of the window, or the whole UI torn down, while this badge owned the popup.
 		// IsInstanceValid because a static handle to a freed Godot object throws on access rather
 		// than reading as null.
-		if (GodotObject.IsInstanceValid(HistoryDetailPopup.Current))
-		{
-			HistoryDetailPopup.Current.HideFor(this);
-		}
+		HideDetail();
 	}
 
 	private void OnMouseEntered()
 	{
-		if (PhoneLayout.IsActive) return;
-		if (GodotObject.IsInstanceValid(HistoryDetailPopup.Current))
-		{
-			HistoryDetailPopup.Current.ShowFor(this, entry);
-		}
+		if (!PhoneLayout.IsActive) ShowDetail();
 	}
 
-	/// <summary>A finger does not hover: on the phone a tap opens the detail, and the popup closes itself on the next tap.</summary>
+	public void ShowDetail()
+	{
+		if (GodotObject.IsInstanceValid(HistoryDetailPopup.Current)) HistoryDetailPopup.Current.ShowFor(this, entry);
+	}
+
+	public void HideDetail()
+	{
+		if (GodotObject.IsInstanceValid(HistoryDetailPopup.Current)) HistoryDetailPopup.Current.HideFor(this);
+	}
+
+	/// <summary>A finger does not hover: the strip follows it from badge to badge, since a held press stays with the one it began on.</summary>
 	public override void _GuiInput(InputEvent e)
 	{
-		if (!PhoneLayout.IsActive || e is not InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true }) return;
-		if (GodotObject.IsInstanceValid(HistoryDetailPopup.Current)) HistoryDetailPopup.Current.ShowFor(this, entry);
+		if (!PhoneLayout.IsActive || e is not InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } press) return;
+		GameHistoryList.Current?.StartSlide(this, GetGlobalTransform() * press.Position);
 		AcceptEvent();
 	}
 
 	private void OnMouseExited()
 	{
-		if (PhoneLayout.IsActive) return;
-		if (GodotObject.IsInstanceValid(HistoryDetailPopup.Current))
-		{
-			HistoryDetailPopup.Current.HideFor(this);
-		}
+		if (!PhoneLayout.IsActive) HideDetail();
 	}
 }

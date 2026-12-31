@@ -22,7 +22,7 @@ public partial class RevealDock : Control
 	/// <summary>The 40px badges sit centred in the 48px strip; the row's right edge lines up with theirs.</summary>
 	private const float BadgeInset = 4f;
 	private const float EntryGap = 6f;
-	/// <summary>The phone's strip runs to the bottom of the screen, so the row stands beside it, this far down.</summary>
+	/// <summary>The phone's strip runs to the bottom of the screen, so the row stands beside it and the finished cards, this far down.</summary>
 	private const float PhoneTop = 200f;
 	private const float HoverZoom = 2.2f;
 	private const float OlderAlpha = 0.75f;
@@ -41,6 +41,9 @@ public partial class RevealDock : Control
 
 	/// <summary>Newest first; laid out the other way round, so the oldest sits rightmost.</summary>
 	private readonly List<Entry> _entries = new();
+
+	/// <summary>Whether the row last stood aside for the finished cards; see <see cref="Anchor"/>.</summary>
+	private bool _stoodAside;
 
 	/// <summary>Only with pacing on and a strip to sit beside — otherwise the modal just fades as before.</summary>
 	public static bool CanAccept =>
@@ -96,7 +99,7 @@ public partial class RevealDock : Control
 		// A modal over the dock owns the mouse; nothing under it should zoom.
 		bool blocked = ModalStack.Current?.Visible == true;
 		Vector2 mouse = GetLocalMousePosition();
-		bool changed = false;
+		bool changed = _stoodAside != StandsAside();
 
 		for (int i = _entries.Count - 1; i >= 0; i--)
 		{
@@ -135,6 +138,7 @@ public partial class RevealDock : Control
 	/// </summary>
 	private void Arrange(double seconds)
 	{
+		_stoodAside = StandsAside();
 		Vector2 topRight = Anchor();
 		float clearOfStrip = StripLeft();
 		for (int i = _entries.Count - 1; i >= 0; i--)
@@ -175,10 +179,17 @@ public partial class RevealDock : Control
 		GameHistoryList strip = GameHistoryList.Current;
 		if (strip == null || !IsInstanceValid(strip))
 			return new Vector2(Size.X - BadgeInset, Size.Y - 250f + StripGap);
-		if (PhoneLayout.IsActive) return new Vector2(StripLeft(), PhoneTop);
+		if (PhoneLayout.IsActive) return new Vector2(Size.X - FinishedCardQueue.ReservedInset, PhoneTop);
 		Rect2 rect = strip.GetGlobalRect();
-		return ToDock(new Vector2(rect.End.X - BadgeInset, rect.End.Y + StripGap));
+		Vector2 corner = ToDock(new Vector2(rect.End.X - BadgeInset, rect.End.Y + StripGap));
+		if (_stoodAside) corner.X = Size.X - FinishedCardQueue.ReservedInset;
+		return corner;
 	}
+
+	/// <summary>On the desktop a full column of finished cards reaches down beside the row, which then moves left of it.</summary>
+	private static bool StandsAside() => !PhoneLayout.IsActive
+		&& GameHistoryList.Current is { } strip && IsInstanceValid(strip)
+		&& FinishedCardQueue.Reaches(strip.GetGlobalRect().End.Y);
 
 	/// <summary>A discard burns where it lingered; then either one folds into the newest badge.</summary>
 	private void Leave(Entry entry)

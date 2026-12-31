@@ -19,9 +19,11 @@ public partial class PileDetailPopup : Control, LoadableUI
 	private const float MarginChrome = 16f;
 	/// <summary>Height kept free for the title, the footer and the gaps between them.</summary>
 	private const float TextReserve = 80f;
+	/// <summary>The upper section's title and the gaps around it.</summary>
+	private const float UpperTitleReserve = 40f;
 	private const float TextWidthAlone = 170f;
-	/// <summary>Between the hand (150x210) and the hover preview (250x350); a big pile shrinks them to fit.</summary>
-	private static readonly Vector2 FullCardSize = new(200, 280);
+	/// <summary>Between the hand (150x210) and the hover preview (250x350), and larger on the phone to be readable; a big pile shrinks them to fit.</summary>
+	private static Vector2 FullCardSize => PhoneLayout.IsActive ? new(320, 448) : new(200, 280);
 
 	private PanelContainer DetailPanel => GetNode<PanelContainer>("%PileDetailPanel");
 	private Label TitleLabel => GetNode<Label>("%PileTitle");
@@ -50,63 +52,64 @@ public partial class PileDetailPopup : Control, LoadableUI
 	{
 		DetailPanel.Visible = false;
 		SetProcess(false);
-		AddHandSection();
+		AddUpperSection();
 	}
 
-	// ── Debug hand section ───────────────────────────────────────────────────
+	// ── Upper section ───────────────────────────────────────────────────
 
-	/// <summary>A faction's hand, face up, above its discard pile: built here, shown only when a debug build asks for it.</summary>
-	private Label handTitle;
-	private GridContainer handGrid;
-	private readonly List<CardScene> handCards = new();
+	/// <summary>A second pile above the first: the status cards over the responses on the phone, or in a debug build a faction's hand over its discards.</summary>
+	private Label upperTitle;
+	private GridContainer upperGrid;
+	private readonly List<CardScene> upperCards = new();
 
-	private void AddHandSection()
+	private void AddUpperSection()
 	{
 		Node box = TitleLabel.GetParent();
-		handTitle = (Label)TitleLabel.Duplicate();
-		handTitle.UniqueNameInOwner = false;
-		handTitle.Name = "HandTitle";
-		handGrid = new GridContainer { Name = "HandGrid", MouseFilter = MouseFilterEnum.Ignore, Visible = false };
-		handGrid.AddThemeConstantOverride("h_separation", (int)CardGap);
-		handGrid.AddThemeConstantOverride("v_separation", (int)CardGap);
-		handTitle.Visible = false;
-		box.AddChild(handTitle);
-		box.AddChild(handGrid);
-		box.MoveChild(handTitle, 0);
-		box.MoveChild(handGrid, 1);
+		upperTitle = (Label)TitleLabel.Duplicate();
+		upperTitle.UniqueNameInOwner = false;
+		upperTitle.Name = "UpperTitle";
+		upperGrid = new GridContainer { Name = "UpperGrid", MouseFilter = MouseFilterEnum.Ignore, Visible = false };
+		upperGrid.AddThemeConstantOverride("h_separation", (int)CardGap);
+		upperGrid.AddThemeConstantOverride("v_separation", (int)CardGap);
+		upperTitle.Visible = false;
+		box.AddChild(upperTitle);
+		box.AddChild(upperGrid);
+		box.MoveChild(upperTitle, 0);
+		box.MoveChild(upperGrid, 1);
 	}
 
-	/// <summary>The hand section's card slots, made like the pile's.</summary>
-	private CardScene HandCardAt(int index)
+	/// <summary>The upper section's card slots, made like the pile's.</summary>
+	private CardScene UpperCardAt(int index)
 	{
-		if (index < handCards.Count) return handCards[index];
+		if (index < upperCards.Count) return upperCards[index];
 		CardScene card = CardScene.CardScenePackedPath.Instantiate<CardScene>();
-		handGrid.AddChild(card);
+		upperGrid.AddChild(card);
 		card.SetClickable(false);
 		card.SetActivatable(true);
 		card.SetMousePassthrough(true);
-		handCards.Add(card);
+		upperCards.Add(card);
 		return card;
 	}
 
-	/// <summary>Shows <paramref name="hand"/> face up under its own title, or hides the section when null.</summary>
-	private void ShowHand(string title, IReadOnlyList<int> hand, Vector2 cardSize, int columns)
+	/// <summary>Shows <paramref name="ids"/> under their own title, or hides the section when null. <paramref name="revealed"/> turns every card face up.</summary>
+	private void ShowUpper(string title, IReadOnlyList<int> ids, bool revealed, Vector2 cardSize, int columns)
 	{
-		bool show = hand != null;
-		handTitle.Visible = show;
-		handGrid.Visible = show && hand.Count > 0;
+		bool show = ids != null;
+		upperTitle.Visible = show;
+		upperGrid.Visible = show && ids.Count > 0;
 		if (!show) return;
-		handTitle.Text = $"{title} ({hand.Count})";
-		handGrid.Columns = columns;
-		for (int i = 0; i < hand.Count; i++)
+		upperTitle.Text = $"{title} ({ids.Count})";
+		upperGrid.Columns = columns;
+		for (int i = 0; i < ids.Count; i++)
 		{
-			CardScene slot = HandCardAt(i);
+			CardScene slot = UpperCardAt(i);
 			slot.CustomMinimumSize = cardSize;
 			slot.Size = cardSize;
 			slot.Visible = true;
-			slot.ShowCardRevealed(hand[i]);
+			if (revealed) slot.ShowCardRevealed(ids[i]);
+			else slot.ShowCard(ids[i]);
 		}
-		for (int i = hand.Count; i < handCards.Count; i++) handCards[i].Visible = false;
+		for (int i = ids.Count; i < upperCards.Count; i++) upperCards[i].Visible = false;
 	}
 
 	public override void _ExitTree()
@@ -116,26 +119,27 @@ public partial class PileDetailPopup : Control, LoadableUI
 	}
 
 	/// <summary>
-	/// Open the popup for <paramref name="pill"/>, against the right side of <paramref name="flag"/>. A debug build may pass
-	/// <paramref name="hand"/>: that faction's hand, face up, in its own section above the pile.
+	/// Open the popup for <paramref name="pill"/>, against the right side of <paramref name="flag"/>.
+	/// <paramref name="upper"/> is a second pile, in its own section above the first.
 	/// </summary>
 	public void ShowFor(Control pill, Control flag, string title, IEnumerable<int> cardIds, string footer = null,
-						string handTitleText = null, IEnumerable<int> hand = null)
+						string upperTitleText = null, IEnumerable<int> upper = null, bool upperRevealed = false)
 	{
 		owner = pill;
 		this.flag = flag;
 		// CardFace.ForCard NREs on an id that is not in game state. ShowCard draws a face-down
 		// Response as its card back, so an opponent's responses stay hidden.
 		List<int> ids = cardIds.Where(id => CardState.ForId(id) != null).ToList();
-		List<int> handIds = hand?.Where(id => CardState.ForId(id) != null).ToList();
+		List<int> upperIds = upper?.Where(id => CardState.ForId(id) != null).ToList();
 
 		TitleLabel.Text = $"{title} ({ids.Count})";
-		EmptyLabel.Visible = ids.Count == 0;
+		// With two piles the counts in their titles say it.
+		EmptyLabel.Visible = ids.Count == 0 && (upperIds == null || upperRevealed);
 		Grid.Visible = ids.Count > 0;
 
-		// Both sections share one size, laid out as if one pile, so the two grids line up.
-		Vector2 cardSize = LayoutGrid(ids.Count + (handIds?.Count ?? 0), flag);
-		ShowHand(handTitleText, handIds, cardSize, Grid.Columns);
+		// Both sections share one size and column count, so the two grids line up.
+		Vector2 cardSize = LayoutGrid(ids.Count, upperIds?.Count ?? 0, flag);
+		ShowUpper(upperTitleText, upperIds, upperRevealed, cardSize, Grid.Columns);
 		for (int i = 0; i < ids.Count; i++)
 		{
 			CardScene slot = CardAt(i);
@@ -145,7 +149,7 @@ public partial class PileDetailPopup : Control, LoadableUI
 		}
 		for (int i = ids.Count; i < cards.Count; i++) cards[i].Visible = false;
 
-		float gridWidth = ids.Count + (handIds?.Count ?? 0) == 0 ? 0f : Grid.Columns * cardSize.X + CardGap * (Grid.Columns - 1);
+		float gridWidth = ids.Count + (upperIds?.Count ?? 0) == 0 ? 0f : Grid.Columns * cardSize.X + CardGap * (Grid.Columns - 1);
 		FooterLabel.Visible = !string.IsNullOrEmpty(footer);
 		FooterLabel.Text = footer ?? "";
 		FooterLabel.CustomMinimumSize = new Vector2(Mathf.Max(TextWidthAlone, gridWidth), 0);
@@ -155,21 +159,22 @@ public partial class PileDetailPopup : Control, LoadableUI
 		SetProcess(true);
 	}
 
-	/// <summary>Picks the column count that draws <paramref name="count"/> cards largest in the room right of the flag.</summary>
-	private Vector2 LayoutGrid(int count, Control flag)
+	/// <summary>Picks the column count that draws the cards of both sections largest in the room right of the flag.</summary>
+	private Vector2 LayoutGrid(int count, int upperCount, Control flag)
 	{
-		Grid.Columns = Mathf.Max(count, 1);
-		if (count <= 1) return FullCardSize;
+		int widest = Mathf.Max(count, upperCount);
+		Grid.Columns = Mathf.Max(widest, 1);
+		if (count + upperCount <= 1) return FullCardSize;
 
 		Rect2 bounds = Bounds;
 		float chrome = MarginChrome + (DetailPanel.GetThemeStylebox("panel")?.GetMinimumSize().X ?? 0f);
 		float width = bounds.End.X - ScreenMargin - (flag.GetGlobalRect().End.X + GapFromFlag) - chrome;
-		float height = bounds.Size.Y - 2 * ScreenMargin - chrome - TextReserve;
+		float height = bounds.Size.Y - 2 * ScreenMargin - chrome - TextReserve - (upperCount > 0 ? UpperTitleReserve : 0f);
 
 		float bestScale = 0f;
-		for (int cols = count; cols >= 1; cols--)
+		for (int cols = widest; cols >= 1; cols--)
 		{
-			int rows = Mathf.CeilToInt(count / (float)cols);
+			int rows = Mathf.CeilToInt(count / (float)cols) + Mathf.CeilToInt(upperCount / (float)cols);
 			float scale = Mathf.Min(1f, Mathf.Min(
 				(width - CardGap * (cols - 1)) / (cols * FullCardSize.X),
 				(height - CardGap * (rows - 1)) / (rows * FullCardSize.Y)));
@@ -182,8 +187,8 @@ public partial class PileDetailPopup : Control, LoadableUI
 		return (FullCardSize * Mathf.Max(bestScale, 0.1f)).Floor();
 	}
 
-	/// <summary>The screen, less the toolbar on the phone: the lowest flags are right above it there.</summary>
-	private Rect2 Bounds => GetGlobalRect().GrowSide(Side.Bottom, -PhoneHud.ToolbarReserve);
+	/// <summary>The screen, less the toolbar and the rounded right edge on the phone: the lowest flags are right above the toolbar there.</summary>
+	private Rect2 Bounds => GetGlobalRect().GrowIndividual(0, 0, PhoneLayout.IsActive ? -PhoneLayout.SideInset : 0f, -PhoneHud.ToolbarReserve);
 
 	private CardScene CardAt(int index)
 	{
@@ -208,12 +213,19 @@ public partial class PileDetailPopup : Control, LoadableUI
 	public override void _Process(double delta)
 	{
 		if (owner == null || !IsInstanceValid(owner) || !owner.IsVisibleInTree()
-			|| !owner.GetGlobalRect().HasPoint(owner.GetGlobalMousePosition()) || !IsInstanceValid(flag))
+			|| (!PhoneLayout.IsActive && !owner.GetGlobalRect().HasPoint(owner.GetGlobalMousePosition())) || !IsInstanceValid(flag))
 		{
 			Release();
 			return;
 		}
 		Reposition(flag);
+	}
+
+	/// <summary>On the phone a pile opened with a tap stays until the next one, anywhere.</summary>
+	public override void _Input(InputEvent e)
+	{
+		if (owner != null && PhoneLayout.IsActive
+			&& e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true }) Release();
 	}
 
 	private void Release()

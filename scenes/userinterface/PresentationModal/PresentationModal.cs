@@ -349,6 +349,7 @@ public partial class PresentationModal : PanelContainer, LoadableUI
 			GridCardContainer.AddChild(control);
 			PresentationItemControls.Add(control);
 			item.LoadControl();
+			LetScrollThrough(control);
 			item.ItemClicked += HandleItemClick;
 
 			if (darkInitially)
@@ -372,6 +373,20 @@ public partial class PresentationModal : PanelContainer, LoadableUI
 		CardScrollContainer.CustomMinimumSize =
 			new Vector2(0, Mathf.Min(itemSize.Y * Mathf.Clamp(rows, 1, 2.1f), maxCardAreaHeight));
 		CardScrollContainer.ScrollVertical = 0;
+		CardScrollContainer.ScrollDeadzone = TapDrift;
+	}
+
+	/// <summary>How far a finger may move and still tap a card rather than scroll the cards.</summary>
+	private const int TapDrift = 24;
+
+	/// <summary>
+	/// Lets a press on an item reach the scroll container as well. An item that keeps the press for itself cannot be
+	/// scrolled by finger; the wheel gets through either way. Once a scroll starts, the engine drops the item's press.
+	/// </summary>
+	private static void LetScrollThrough(Control control)
+	{
+		if (control.MouseFilter == MouseFilterEnum.Stop) control.MouseFilter = MouseFilterEnum.Pass;
+		foreach (Control child in control.GetChildren().OfType<Control>()) LetScrollThrough(child);
 	}
 
 	// ── Click handling ───────────────────────────────────────────────────────
